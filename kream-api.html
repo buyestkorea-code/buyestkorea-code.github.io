@@ -195,14 +195,9 @@
   .cx-search{display:flex;gap:10px;margin:0 0 14px;} .cx-search .kin{max-width:360px;}
   .cx-sub{margin:-4px 0 14px;display:flex;gap:10px;align-items:center;} .cx-sub select{height:36px;border:1px solid #e4e4e7;border-radius:10px;padding:0 10px;background:#fff;font:inherit;font-size:14px;}
   .cx-sub[hidden]{display:none;}
-  .kflow{margin:14px 24px 16px;background:#fff;border:2px solid #18181b;border-radius:12px;padding:0 20px;} body:not(.alt) .kflow{display:none;}
-  .kflow summary{cursor:pointer;padding:14px 0;display:flex;gap:12px;align-items:baseline;} .kflow summary b{font-size:16px;} .kflow summary span{color:#52525b;font-size:13px;}
-  .kflow summary::before{content:'▸';font-size:13px;} .kflow[open] summary::before{content:'▾';} .kflow summary::-webkit-details-marker{display:none;}
-  .kflow ol{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:0;padding:0;list-style:none;}
-  .kflow li{background:#f4f4f5;border-radius:10px;padding:12px;line-height:1.6;} .kflow li p{margin:6px 0 0;color:#3f3f46;font-size:13px;} .kflow li em{font-style:normal;font-weight:700;color:var(--ink);}
-  .kflow .kh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;} .kflow .kh i{font-style:normal;font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px;white-space:nowrap;}
-  .kflow i.ok{background:#dff3e6;color:#12652f;} .kflow i.hand{background:#fdf3e7;color:#8a4b08;} .kflow i.wait{background:#e4e4e7;color:#3f3f46;}
-  .kflow-foot{margin:12px 0 14px;color:#3f3f46;}
+  .cx-hero{border:2px solid #18181b;} .cx-hero h2{font-size:22px;} .cx-hero h2 b{color:#c2261a;font-size:30px;margin-left:6px;} .cx-hero .cx-steps{margin-bottom:0;} .cx-hero .cx-warn{margin:0 0 10px;}
+  .cx-help{margin-top:14px;} .cx-help summary{cursor:pointer;font-weight:600;margin-bottom:10px;}
+  .adm-t{font-size:13px;} body:not(.adm) .modes [data-mode=map],body:not(.adm) .modes [data-mode=stock]{display:none;} body:not(.adm) .modes button+button{border-left:0;}
   .cx-guide h2 .g{color:#c2261a;} .cx-guide h2 .b{color:#17803f;}
   .cx-key{margin:0 0 14px;padding:12px 16px;border:1px solid #f0c9a0;background:#fdf3e7;border-radius:10px;line-height:1.7;} .cx-key ul{margin:4px 0 0;padding-left:20px;} .cx-key em{font-style:normal;font-weight:700;}
   ul.cx-steps{margin-bottom:0;}
@@ -260,14 +255,15 @@
   @media (prefers-reduced-motion:reduce){*{transition:none!important;}}
 </style>
 </head>
-<body class="alt stkmode">
+<body class="alt cxmode">
 
 <header class="top" id="top">
   <div class="titlebar">
     <h1>크림 운영</h1>
     <div class="modes" role="tablist" aria-label="작업 선택">
-      <button type="button" data-mode="map" aria-selected="false">① 연결 정리<span class="mb num" id="mapBadge"></span></button><button type="button" data-mode="stock" aria-selected="true">② 재고·가격 관리</button><button type="button" data-mode="cancel" aria-selected="false">③ 취소할 입찰 찾기</button>
+      <button type="button" data-mode="map" aria-selected="false">① 연결 정리<span class="mb num" id="mapBadge"></span></button><button type="button" data-mode="stock" aria-selected="true">② 재고·가격 관리</button><button type="button" data-mode="cancel" aria-selected="false">지금 뺄 입찰</button>
     </div>
+    <button type="button" class="lnk adm-t" id="admToggle">관리 화면 열기</button>
     <span class="demo" id="demoTag" hidden>시험 데이터 · 실제로 전송하지 않음</span>
     <span class="fresh"><i></i><span id="freshTxt">시세 불러오는 중</span></span>
     <span class="sp"></span>
@@ -348,27 +344,14 @@
   <div class="df"><span class="sp"></span><button class="btn" data-close>취소</button><button class="btn pri" id="mapOk">연결</button></div>
 </dialog>
 
-<!-- 업무 순서 요약(직원 숙지용). 필요 없어지면 여기부터 '업무 순서 요약 끝'까지와 CSS(.kflow), 스크립트(kflow)를 지우면 된다. -->
-<details class="kflow" id="kflow" open>
-  <summary><b>크림 업무 순서</b><span>처음이면 먼저 읽어 주세요 · 눌러서 접고 펼 수 있어요</span></summary>
-  <ol>
-    <li><div class="kh"><b>1. 품번 연결</b><i class="ok">사용 가능</i></div><p><em>③</em> 목록의 <em>우리 품번 연결</em><br>또는 <em>①</em> 자동 찾기 후 <em>확정</em></p></li>
-    <li><div class="kh"><b>2. 재고 반영</b><i class="ok">자동</i></div><p>판매는 <em>이카운트에 입력</em>해야 재고에서 빠져요. 서버가 10~19시 매시, 새벽 3시에 받아요.</p></li>
-    <li><div class="kh"><b>3. 취소할 입찰 찾기</b><i class="ok">사용 가능</i></div><p><em>③</em>에서 <em>입찰 다시 확인</em>을 누르고 <em>취소할 입찰</em>을 봐요.</p></li>
-    <li><div class="kh"><b>4. 입찰 취소</b><i class="ok">사용 가능</i></div><p><em>③</em> 목록의 <em>입찰 취소</em>를 눌러요. 확인창에서 상품·사이즈를 한 번 더 보고 취소해요.</p></li>
-    <li><div class="kh"><b>5. 가격·새 입찰</b><i class="wait">준비 중</i></div><p><em>②</em>에서 시세 읽기와 가격 계산까지만 돼요. 크림에 올리는 기능은 아직 없어요.</p></li>
-  </ol>
-  <p class="kflow-foot">이 화면은 크림에 입찰을 <b>올리거나 가격을 바꾸지 않아요.</b> 직접 눌러 확인한 입찰만 취소해요. 연결하지 않은 상품은 재고와 비교되지 않아요.</p>
-</details>
-<!-- 업무 순서 요약 끝 -->
 
 <section class="mp" id="stkPanel" aria-label="크림 재고·가격 관리">
   <div class="kcard cx-guide">
     <h2><span>② 연결한 상품의 <span class="b">사이즈별 재고와 가격</span>을 보는 곳입니다</span></h2>
     <ul class="cx-steps">
-      <li><b>무엇이 나오나요</b><span>품번을 연결한 상품만 나와요. 아무것도 연결하지 않았으면 비어 있어요. 연결은 <em>③</em>이나 <em>①</em>에서 해요.</span></li>
+      <li><b>무엇이 나오나요</b><span>품번을 연결한 상품만 나와요. 아무것도 연결하지 않았으면 비어 있어요. 연결은 <em>지금 뺄 입찰</em>이나 <em>①</em>에서 해요.</span></li>
       <li><b>재고는 언제 기준인가요</b><span>이카운트 재고예요. 10~19시에는 매시, 밤에는 새벽 3시에 새로 받아요.</span></li>
-      <li><b>크림에 반영되나요</b><span>아니요. 가격은 계산해서 담아 두기만 하고 <b>크림으로 보내지 않아요.</b> 지금은 걸린 입찰 칸이 비어 있을 수 있어요. 걸린 입찰은 <em>③</em>에서 보세요.</span></li>
+      <li><b>크림에 반영되나요</b><span>아니요. 가격은 계산해서 담아 두기만 하고 <b>크림으로 보내지 않아요.</b> 지금은 걸린 입찰 칸이 비어 있을 수 있어요. 걸린 입찰은 <em>지금 뺄 입찰</em>에서 보세요.</span></li>
     </ul>
   </div>
   <div class="note lock" id="stkNote"></div>
@@ -476,44 +459,23 @@
 </dialog>
 
 <section class="mp" id="cxPanel" aria-label="크림 입찰 취소 대상">
-  <div class="kcard cx-guide">
-    <h2><span>이 화면은 <span class="g">취소해야 할 크림 입찰</span>을 찾고, 골라서 취소합니다</span></h2>
-    <p class="finfo">크림에 걸린 입찰을 <b>이카운트 재고</b>와 비교해, 재고가 없거나 재고보다 많이 걸린 입찰을 골라냅니다.</p>
-    <div class="cx-key"><b>꼭 기억할 3가지</b><ul>
-      <li><b>누르면 크림의 실제 입찰이 취소됩니다.</b> <em>되살릴 수 없어요.</em> 자동으로 취소하지는 않아요.</li>
-      <li><b>자동이 아닙니다.</b> <em>입찰 다시 확인</em>을 눌러야 새로 비교해요.</li>
-      <li><b>품번을 연결한 상품만 판정합니다.</b> 목록에 함께 보이는 나머지는 아직 비교하지 못한 입찰이에요. <b>재고가 없다는 뜻이 아니에요.</b></li>
-    </ul></div>
+  <div class="kcard cx-hero">
+    <h2><span>지금 뺄 입찰 <b id="cxBig" class="num">…</b></span></h2>
+    <p class="cx-warn" id="cxLock" hidden>이카운트 재고가 갱신되지 않아 <b>취소 필요 입찰의 취소를 잠갔어요.</b> 재고가 갱신되면 풀려요.</p>
+    <p class="cx-warn" id="cxUncmp" hidden></p>
+    <p class="finfo">재고가 없거나 재고보다 많이 걸린 크림 입찰이에요. <b>이카운트 재고가 새로 들어올 때마다 서버가 자동으로 확인</b>해요(10~19시 매시, 새벽 3시). 열어 둔 화면도 새 결과가 나오면 바뀌어요.<br>크림에서 팔린 상품은 <b>이카운트에 판매를 입력해야</b> 재고에서 빠져요.</p>
     <ol class="cx-steps">
-      <li><b>1. 우리 품번 연결</b><span>목록의 <em>우리 품번 연결</em>을 누르고, 크림 상품과 <b>색상·모델번호가 같은</b> 우리 품번을 골라 연결해요. 연결하면 바로 판정이 나와요.</span></li>
-      <li><b>2. 입찰 다시 확인</b><span>크림 입찰을 새로 읽어 비교해요. 4~5분 걸리고, 그동안 다른 화면을 봐도 계속 진행돼요.</span></li>
-      <li><b>3. 입찰 취소</b><span>입찰의 <em>입찰 취소</em>를 눌러요. 여러 건은 왼쪽 칸을 체크하고 <em>선택한 입찰 취소</em>를 눌러요. 보통 몇 초 안에 처리돼요.</span></li>
+      <li><b>1. 목록 확인</b><span>크림 상품과 <em>우리 품번</em>이 같은 상품인지, 우리 재고 수를 봐요.</span></li>
+      <li><b>2. 전체 선택</b><span>표 왼쪽 위 칸을 누르면 <em>취소 필요</em> 입찰이 모두 선택돼요(한 번에 100건까지). 다른 입찰은 한 줄씩 골라야 해요.</span></li>
+      <li><b>3. 선택한 입찰 취소</b><span>확인창에서 한 번 더 보고 취소해요. <b>되살릴 수 없어요.</b> 그사이 재고가 들어온 것은 빼고 취소해요.</span></li>
     </ol>
-    <dl class="cx-legend">
-      <dt><span class="st bad">취소 필요</span></dt><dd>재고가 0이거나, 재고 1개에 입찰 3건처럼 재고보다 많이 걸린 것</dd>
-      <dt><span class="st ok">유지</span></dt><dd>재고가 있어서 그대로 두면 되는 것</dd>
-      <dt><span class="st warn">아직 비교 못 함</span></dt><dd>품번 연결 전이거나 사이즈를 못 맞춘 것. <b>재고가 없다는 뜻이 아니에요.</b> 취소하려면 재고를 먼저 확인하세요.</dd>
-      <dt><span class="st gray">보관판매</span></dt><dd>물건이 크림 창고에 있어 대상이 아닌 것</dd>
-    </dl>
   </div>
   <div class="kcard">
-    <div class="hd"><h2>크림 입찰과 이카운트 재고 비교</h2></div>
+    <div class="hd"><h2>확인 상태</h2></div>
     <p class="finfo" id="cxInfo">불러오는 중이에요…</p>
-    <div class="cx-scan"><button class="kb pri" type="button" id="cxGo">입찰 다시 확인</button><span class="h">크림에 걸린 입찰을 모두 읽어요. 약 4~5분 걸려요.</span></div>
+    <div class="cx-scan"><button class="kb" type="button" id="cxGo">지금 다시 확인</button><span class="h">보통은 누르지 않아도 돼요. 누르면 크림 입찰을 새로 읽어요(약 4~5분).</span></div>
     <p class="fstat" id="cxStat" role="status" aria-live="polite"></p>
     <div id="cxWarn"></div>
-  </div>
-  <div class="kcard" id="cxLogCard">
-    <div class="hd"><h2>취소 기록 <b class="g num" id="cxLogTotal"></b></h2><button class="kb sm" type="button" id="cxLogReload">새로고침</button></div>
-    <p class="finfo">이 화면에서 누른 취소가 최근 것부터 남아요. <b>판매자센터에서 직접 취소한 것은</b> 여기에 없어요. <b>입찰번호</b>는 크림 판매자센터 <b>통합 입찰 관리 → 입찰 내역 관리</b>의 주문/보관번호와 같아요. 취소해도 같은 사이즈에 다른 입찰이 남아 있으면 그 입찰은 계속 걸려 있고, 가격이 바뀔 수 있어요. <b>남은 입찰 수</b>는 마지막 입찰 다시 확인 기준이에요.</p>
-    <div class="chips" id="cxLogChips" role="tablist" aria-label="취소 결과"></div>
-    <form class="cx-search" id="cxLogForm"><input class="kin" type="search" id="cxLogQ" placeholder="상품명 · 입찰번호 · 상품번호" aria-label="취소 기록 검색"><button class="kb pri" type="submit">검색</button></form>
-    <div class="cx-wrap"><table class="mpt">
-      <colgroup><col style="width:170px"><col><col style="width:110px"><col style="width:110px"><col style="width:130px"><col style="width:100px"><col style="width:250px"></colgroup>
-      <thead><tr><th>누른 시각</th><th>상품</th><th>크림 옵션</th><th class="r">입찰가</th><th>입찰번호</th><th>누른 계정</th><th>결과</th></tr></thead>
-      <tbody id="cxLogBody"><tr><td colspan="7"><div class="empty">불러오는 중이에요…</div></td></tr></tbody>
-    </table></div>
-    <button class="btn more" type="button" id="cxLogMore" hidden></button>
   </div>
   <div class="kcard">
     <div class="hd"><h2>입찰 목록 <b class="g num" id="cxTotal"></b></h2></div>
@@ -525,10 +487,30 @@
     <div class="selbar" id="cxSelbar" hidden><span id="cxSelN"></span><button class="mini del" type="button" id="cxSelGo">선택한 입찰 취소</button><button class="mini" type="button" id="cxSelClr">선택 해제</button></div>
     <div class="cx-wrap"><table class="mpt">
       <colgroup><col style="width:44px"><col><col style="width:130px"><col style="width:120px"><col style="width:110px"><col style="width:90px"><col style="width:90px"><col style="width:230px"></colgroup>
-      <thead><tr><th class="ck"><input type="checkbox" id="cxAll" aria-label="보이는 입찰 모두 선택"></th><th>상품</th><th>크림 옵션</th><th class="r">입찰가</th><th>우리 사이즈</th><th class="r">우리 재고</th><th class="r">같은 사이즈 입찰</th><th>판정</th></tr></thead>
+      <thead><tr><th class="ck"><input type="checkbox" id="cxAll" aria-label="취소 필요 입찰 모두 선택"></th><th>상품</th><th>크림 옵션</th><th class="r">입찰가</th><th>우리 사이즈</th><th class="r">우리 재고</th><th class="r">같은 사이즈 입찰</th><th>판정</th></tr></thead>
       <tbody id="cxBody"></tbody>
     </table></div>
     <button class="btn more" type="button" id="cxMore" hidden></button>
+    <details class="cx-help"><summary>판정이 무슨 뜻인가요?</summary>
+    <dl class="cx-legend">
+      <dt><span class="st bad">취소 필요</span></dt><dd>재고가 0이거나, 재고 1개에 입찰 3건처럼 재고보다 많이 걸린 것</dd>
+      <dt><span class="st ok">유지</span></dt><dd>재고가 있어서 그대로 두면 되는 것</dd>
+      <dt><span class="st warn">아직 비교 못 함</span></dt><dd>품번 연결 전이거나 사이즈를 못 맞춘 것. <b>재고가 없다는 뜻이 아니에요.</b> 취소하려면 재고를 먼저 확인하세요.</dd>
+      <dt><span class="st gray">보관판매</span></dt><dd>물건이 크림 창고에 있어 대상이 아닌 것</dd>
+    </dl>
+    </details>
+  </div>
+  <div class="kcard" id="cxLogCard">
+    <div class="hd"><h2>취소 기록 <b class="g num" id="cxLogTotal"></b></h2><button class="kb sm" type="button" id="cxLogReload">새로고침</button></div>
+    <p class="finfo">이 화면에서 누른 취소가 최근 것부터 남아요. <b>판매자센터에서 직접 취소한 것은</b> 여기에 없어요. <b>입찰번호</b>는 크림 판매자센터 <b>통합 입찰 관리 → 입찰 내역 관리</b>의 주문/보관번호와 같아요. 취소해도 같은 사이즈에 다른 입찰이 남아 있으면 그 입찰은 계속 걸려 있고, 가격이 바뀔 수 있어요. <b>남은 입찰 수</b>는 마지막으로 입찰을 확인했을 때 기준이에요.</p>
+    <div class="chips" id="cxLogChips" role="tablist" aria-label="취소 결과"></div>
+    <form class="cx-search" id="cxLogForm"><input class="kin" type="search" id="cxLogQ" placeholder="상품명 · 입찰번호 · 상품번호" aria-label="취소 기록 검색"><button class="kb pri" type="submit">검색</button></form>
+    <div class="cx-wrap"><table class="mpt">
+      <colgroup><col style="width:170px"><col><col style="width:110px"><col style="width:110px"><col style="width:130px"><col style="width:100px"><col style="width:250px"></colgroup>
+      <thead><tr><th>누른 시각</th><th>상품</th><th>크림 옵션</th><th class="r">입찰가</th><th>입찰번호</th><th>누른 계정</th><th>결과</th></tr></thead>
+      <tbody id="cxLogBody"><tr><td colspan="7"><div class="empty">불러오는 중이에요…</div></td></tr></tbody>
+    </table></div>
+    <button class="btn more" type="button" id="cxLogMore" hidden></button>
   </div>
 </section>
 
@@ -536,9 +518,9 @@
   <div class="kcard cx-guide">
     <h2><span>① <span class="b">우리 품번과 크림 상품이 맞게 연결됐는지</span> 관리하는 곳입니다</span></h2>
     <ul class="cx-steps">
-      <li><b>새로 연결하기</b><span><em>③ 취소할 입찰 찾기</em> 목록의 <em>우리 품번 연결</em>에서 해요. 크림에 걸린 상품을 보면서 고를 수 있어요.</span></li>
-      <li><b>확정하기</b><span>아래 <em>연결됨</em>에서 상품이 맞으면 <em>확정</em>을 눌러요. <b>확정한 상품만</b> ③에서 재고와 비교해요. 틀렸으면 <em>연결 해제</em>.</span></li>
-      <li><b>자동 찾기</b><span>아래 버튼을 누르면 우리 품번을 크림에서 찾아 자동으로 연결해요. 자동 연결도 <em>확정</em>해야 ③에서 비교돼요.</span></li>
+      <li><b>새로 연결하기</b><span><em>지금 뺄 입찰</em> 목록의 <em>우리 품번 연결</em>에서 해요. 크림에 걸린 상품을 보면서 고를 수 있어요.</span></li>
+      <li><b>틀린 연결 고치기</b><span><em>연결됨</em> 상품은 <em>지금 뺄 입찰</em>에서 재고와 비교해요. 틀렸으면 <em>연결 해제</em>. <em>확인 필요</em>는 맞으면 <em>확정</em>.</span></li>
+      <li><b>자동 찾기</b><span>모델번호가 정확히 같으면 자동으로 연결되고 바로 비교에 쓰여요. 애매하면 <em>확인 필요</em>에 남아요.</span></li>
     </ul>
   </div>
   <div class="note" id="mpNote"></div>
@@ -1002,6 +984,7 @@
       return r.json().then(function(j){ if(!j.ok){ var er=new Error(j.need_login?'툴킷에 다시 로그인해 주세요.':(j.error||('서버 오류 '+r.status))); er.data=j; throw er; } return j; });
     });
   }
+  function setAdm(on,save){ document.body.classList.toggle('adm',on); $('admToggle').textContent=on?'관리 화면 닫기':'관리 화면 열기'; if(save){ try{ localStorage.setItem('buyest.kream.admin',on?'1':'0'); }catch(e){} } }
   function setMode(m){
     document.body.classList.toggle('alt',m!=='ops');
     document.body.classList.toggle('mapmode',m==='map');
@@ -1146,7 +1129,7 @@
   function act(a,n,btn){
     var r=findRow(n); if(!r) return;
     if(a==='manual'){ M.target=r; $('mpWho').innerHTML='<b>'+esc(r.brand||'')+'</b><br><span class="code">'+esc(r.style_raw)+'</span>'; $('mpId').value=''; $('mpErr').hidden=true; $('mpDlg').showModal(); $('mpId').focus(); return; }
-    if(a==='unmap' && !confirm('이 품번의 크림 연결을 해제할까요?\n해제하면 다시 자동 확인 대상이 됩니다.')) return;
+    if(a==='unmap' && !confirm('이 품번의 크림 연결을 해제할까요?\n해제한 품번은 자동으로 다시 연결되지 않아요. 다시 연결하려면 [직접 연결]을 쓰세요.')) return;
     var req=a==='confirm'?{action:'set_manual',style_norm:n,kream_product_id:r.kream_product_id,product_code:r.product_code||undefined}:{action:a,style_norm:n};
     var tr=btn.closest('tr'); tr.classList.add('busy');
     api(req).then(function(){ toast(a==='confirm'?'연결을 확정했습니다.':a==='requeue'?'다음 자동 확인 때 다시 찾습니다.':'연결을 해제했습니다.'); return reload(); })
@@ -1187,7 +1170,7 @@
   }
   function skNote(){
     var c=(SK.counts&&SK.counts.counts)||{}, h='';
-    if(!SK.builtAt){ h='지금은 비어 있어요. <b>③ 취소할 입찰 찾기</b>나 <b>① 연결 정리</b>에서 품번을 연결하면 그 상품의 사이즈별 재고가 여기에 나타납니다.'; }
+    if(!SK.builtAt){ h='지금은 비어 있어요. <b>지금 뺄 입찰</b>나 <b>① 연결 정리</b>에서 품번을 연결하면 그 상품의 사이즈별 재고가 여기에 나타납니다.'; }
     else {
       h='<b>② 재고·가격 관리는 크림으로 아무것도 보내지 않습니다.</b> 가격은 계산해서 송신 대기함에 담기만 하고, 송신은 잠겨 있어요. 크림에 걸린 입찰은 <b>'+when(SK.asksAt)+'</b> 기준으로 읽어 온 값입니다.';
       if(c.adj||c.rv||c.drop||c.dup||c.check) h+=' 가격 조정 <b class="num">'+(c.adj||0).toLocaleString('ko-KR')+'</b>줄, 확인 필요 <b class="num">'+(c.rv||0).toLocaleString('ko-KR')+'</b>줄, 정리 후보 <b class="num">'+(c.drop||0).toLocaleString('ko-KR')+'</b>줄, 사이즈 확인 <b class="num">'+(c.check||0).toLocaleString('ko-KR')+'</b>줄, 중복 입찰 <b class="num">'+(c.dup||0).toLocaleString('ko-KR')+'</b>줄을 먼저 살펴보세요.';
@@ -1340,12 +1323,13 @@
 
   /* ---------- 화면 안 사용 설명서 ---------- */
   var HELP=[
-    ['이 화면은 크림으로 무언가를 보내나요?','<b>③의 입찰 취소만</b> 보냅니다. 직접 누르고 확인한 입찰이 크림에서 취소돼요. 나머지는 <b>읽기만</b> 합니다. 크림에서 입찰과 시세를 읽어 와 계산하고, 가격은 송신 대기함에 담아 두기만 해요. 송신 버튼은 잠겨 있고, 사장님이 열겠다고 하실 때까지 크림에는 아무것도 올라가지 않아요.'],
-    ['① 연결 정리 / ② 재고·가격 관리','① 은 우리 품번과 크림 상품을 짝짓는 곳, ② 는 짝지어진 상품의 사이즈별 재고·입찰·새 입찰가를 보는 곳이에요. ②를 쓰려면 먼저 ①에서 연결이 돼 있어야 해요.'],
-    ['③ 취소할 입찰 찾기는 무엇인가요?','크림에 걸린 입찰을 <b>이카운트 재고</b>와 비교해, 재고가 없거나 재고보다 많이 걸린 입찰을 찾아 주는 곳이에요. <b>입찰 취소</b>를 누르면 크림의 실제 입찰이 취소되고 되살릴 수 없어요. 자동으로 취소하지는 않아요.'],
-    ['③은 어떤 순서로 쓰나요?','1) 목록의 <b>우리 품번 연결</b>을 눌러 크림 상품에 우리 품번을 연결해요(연결하면 바로 다시 판정해요). 2) <b>입찰 다시 확인</b>으로 크림 입찰을 새로 읽어요. 자동으로 돌지 않아요. 3) <b>취소할 입찰</b>에 나온 것을 확인하고 <b>입찰 취소</b>를 눌러요.'],
-    ['취소 기록은 어디서 보나요?','③의 <b>취소 기록</b>에서 누가 언제 무엇을 취소했는지 볼 수 있어요. 이 화면에서 누른 것만 남고, 입찰번호는 크림 판매자센터의 주문/보관번호와 같아요.'],
-    ['③의 "아직 비교 못 함"은 재고가 없다는 뜻인가요?','<b>아니요.</b> 품번을 연결하기 전이거나, 사이즈 표기를 못 맞췄거나, 비슷한 표기에 재고가 있는 경우예요. 재고가 있을 수 있으니 취소하기 전에 재고를 먼저 확인하세요.'],
+    ['이 화면은 크림으로 무언가를 보내나요?','<b>지금 뺄 입찰의 입찰 취소만</b> 보냅니다. 직접 누르고 확인한 입찰이 크림에서 취소돼요. 나머지는 <b>읽기만</b> 합니다. 크림에서 입찰과 시세를 읽어 와 계산하고, 가격은 송신 대기함에 담아 두기만 해요. 송신 버튼은 잠겨 있고, 사장님이 열겠다고 하실 때까지 크림에는 아무것도 올라가지 않아요.'],
+    ['① 연결 정리 / ② 재고·가격 관리','① 은 우리 품번과 크림 상품을 짝짓는 곳, ② 는 짝지어진 상품의 사이즈별 재고·입찰·새 입찰가를 보는 곳이에요. ②를 쓰려면 먼저 ①에서 연결이 돼 있어야 해요. 두 화면은 위의 <b>관리 화면 열기</b>를 눌러야 보여요.'],
+    ['지금 뺄 입찰은 무엇인가요?','크림에 걸린 입찰을 <b>이카운트 재고</b>와 비교해, 재고가 없거나 재고보다 많이 걸린 입찰을 찾아 주는 곳이에요. <b>입찰 취소</b>를 누르면 크림의 실제 입찰이 취소되고 되살릴 수 없어요. 자동으로 취소하지는 않아요.'],
+    ['지금 뺄 입찰은 어떻게 쓰나요?','서버가 재고가 새로 들어올 때마다 자동으로 확인해요. 목록에서 상품·우리 품번·재고를 보고, 표 왼쪽 위 칸으로 <b>취소 필요</b> 입찰을 모두 고른 뒤 <b>선택한 입찰 취소</b>를 눌러요. 품번이 연결 안 된 상품은 <b>아직 비교 못 함</b>에서 연결할 수 있어요.'],
+    ['팔린 상품은 어떻게 빠지나요?','크림에서 팔리면 <b>이카운트에 판매를 입력해야</b> 재고에서 빠져요. 입력이 빠지면 팔린 상품이 <b>유지</b>로 남아요. 재고는 10~19시 매시와 새벽 3시에 가져와요.'],
+    ['취소 기록은 어디서 보나요?','지금 뺄 입찰 화면 아래쪽 <b>취소 기록</b>에서 누가 언제 무엇을 취소했는지 볼 수 있어요. 이 화면에서 누른 것만 남고, 입찰번호는 크림 판매자센터의 주문/보관번호와 같아요.'],
+    ['"아직 비교 못 함"은 재고가 없다는 뜻인가요?','<b>아니요.</b> 품번을 연결하기 전이거나, 사이즈 표기를 못 맞췄거나, 비슷한 표기에 재고가 있는 경우예요. 재고가 있을 수 있으니 취소하기 전에 재고를 먼저 확인하세요.'],
     ['점검 버튼(점검표 5항목)','연결, 이카운트 재고, 가격 범위(하한~상한), 중복·충돌, 요청 형식 5가지를 확인해요. 하나라도 실패하면 이유가 보입니다. 크림으로는 아무것도 보내지 않아요.'],
     ['새 입찰가는 어떻게 정해지나요?','크림 최저가에서 <b>가격 정책</b>의 내림 금액만큼 낮춘 값이에요. 사이트 판매가(기준가)에서 하한(−%)과 상한(+%)을 벗어나면 "확인 필요"로 빠지고 자동으로 정해지지 않아요. 정책은 오른쪽 위 <b>가격 정책</b>에서 바꿔요.'],
     ['상태 칩(유지·정리 후보·신규 후보·확인 필요)','<b>유지</b> 재고와 입찰이 모두 있음 · <b>정리 후보</b> 입찰은 있는데 재고가 없음 · <b>신규 후보</b> 재고는 있는데 입찰이 없음 · <b>확인 필요</b> 사이즈를 크림 옵션과 못 맞췄거나 가격이 허용선 밖.'],
@@ -1536,7 +1520,7 @@
     $('stkQ').value=''; $('stkBrand').value=''; document.querySelector('input[name=stkdup][value=""]').checked=true;
     SK.filter=''; skChips(); skSearch();
   });
-  /* ③ 취소할 입찰 찾기. [입찰 다시 확인]은 요청만 넣고, 서버가 크림을 조회(GET)해 목록을 만든다.
+  /* ③ 취소할 입찰 찾기. [지금 다시 확인]은 요청만 넣고, 서버가 크림을 조회(GET)해 목록을 만든다.
      [입찰 취소]도 요청만 넣고, 서버의 취소 워커가 크림에서 그 입찰을 지운다(되살릴 수 없음).
      [우리 품번 연결]은 우리 DB 의 연결만 바꾸고, 서버가 그 상품의 줄을 바로 다시 판정한다. */
   var CX={verdict:null,reason:'',q:'',page:1,rows:[],total:0,sum:null,job:null,timer:null,seq:0,link:null,lseq:0,
@@ -1548,7 +1532,7 @@
   function cxlTime(ts){ var d=new Date((+ts||0)*1000), p=function(x){ return (x<10?'0':'')+x; }; return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()); }
   function cxlResult(r){
     var s=function(c,t,why){ return '<span class="st '+c+'">'+t+'</span>'+(why?'<div class="why2">'+esc(why)+'</div>':''); };
-    if(r.still_live) return s('bad','아직 걸려 있어요','취소했는데 그 뒤 확인에도 남아 있어요. 아래 목록에서 다시 취소해 주세요');
+    if(r.still_live) return s('bad','아직 걸려 있어요','취소했는데 그 뒤 확인에도 남아 있어요. 위 목록에서 다시 취소해 주세요');
     if(r.status==='done') return s('ok','취소 완료',r.left_same_option>0?'이 사이즈에 남은 입찰 '+nf(r.left_same_option)+'건':'이 사이즈에 남은 입찰 없음');
     if(r.status==='failed') return s('bad','취소 실패',r.error);
     if(r.status==='unknown') return s('warn','결과 확인 필요',r.error);
@@ -1566,30 +1550,34 @@
           +(pid?'<div class="why2"><a class="kid" href="https://kream.co.kr/products/'+pid+'" target="_blank" rel="noopener">크림 '+pid+'</a></div>':'')+'</td>'
           +'<td>'+esc(r.option_name)+'</td><td class="r"><span class="pr">'+(r.price===null?'-':nf(r.price)+'원')+'</span></td>'
           +'<td class="cxl-no">A-SN'+(+r.ask_id)+'</td><td>'+esc(r.requested_by)+'</td><td>'+cxlResult(r)+'</td></tr>';
-      }).join(''):'<tr><td colspan="7"><div class="empty">'+(j.counts.all?'찾는 기록이 없어요.<br>검색어나 위의 결과 칸을 바꿔 보세요.':'아직 취소한 기록이 없어요.<br>아래 목록에서 입찰 취소를 누르면 여기에 남아요.')+'</div></td></tr>';
+      }).join(''):'<tr><td colspan="7"><div class="empty">'+(j.counts.all?'찾는 기록이 없어요.<br>검색어나 위의 결과 칸을 바꿔 보세요.':'아직 취소한 기록이 없어요.<br>위 목록에서 입찰 취소를 누르면 여기에 남아요.')+'</div></td></tr>';
       var rest=Math.min(j.total,500)-j.rows.length;
       $('cxLogMore').hidden=rest<=0; if(rest>0) $('cxLogMore').textContent='더 보기 ('+nf(j.total-j.rows.length)+'건 남음)';
     }).catch(function(e){ if(seq!==CXL.seq) return; $('cxLogBody').innerHTML='<tr><td colspan="7"><div class="empty">기록을 불러오지 못했어요.<br>'+esc(e.message)+'</div></td></tr>'; $('cxLogMore').hidden=true; });
   }
   var CXV={zero:['취소 필요 · 재고 0','bad'],excess:['취소 필요 · 재고보다 많음','bad'],keep:['유지 · 재고 있음','ok'],review:['아직 비교 못 함','warn'],inventory:['보관판매 · 대상 아님','gray']};
-  var CXR={unlinked:['품번 연결 전','우리 품번을 연결해 주세요'],unconfirmed:['연결 확정 전','연결을 확정해 주세요'],size_none:['사이즈 못 맞춤','우리 사이즈 중에 맞는 표기가 없어요'],size_many:['사이즈 여러 개','비슷한 사이즈 표기에 재고가 있어요. 어느 것인지 확인해 주세요'],no_stock_item:['이카운트 품목 없음','이 품번의 품목이 없거나 사용중단이에요'],blank_size:['사이즈 빈 재고','이카운트에 사이즈가 비어 있는 재고가 있어요'],other_style:['다른 품번에 재고','같은 크림 모델번호의 다른 품번에 재고가 있어요'],staged:['거래 진행 중','구매결정 대기 상태라 건드리지 않아요']};
+  var CXR={unlinked:['품번 연결 전','우리 품번을 연결해 주세요'],unconfirmed:['후보 연결','후보로만 연결돼 있어요. 맞는지 확인해 주세요'],size_none:['사이즈 못 맞춤','우리 사이즈 중에 맞는 표기가 없어요'],size_many:['사이즈 여러 개','비슷한 사이즈 표기에 재고가 있어요. 어느 것인지 확인해 주세요'],no_stock_item:['이카운트 품목 없음','이 품번의 품목이 없거나 사용중단이에요'],blank_size:['사이즈 빈 재고','이카운트에 사이즈가 비어 있는 재고가 있어요'],other_style:['다른 품번에 재고','같은 크림 모델번호의 다른 품번에 재고가 있어요'],staged:['거래 진행 중','구매결정 대기 상태라 건드리지 않아요']};
   var CXC=[['target','취소할 입찰'],['zero','└ 재고 0'],['excess','└ 재고보다 많음'],['review','아직 비교 못 함'],['keep','유지'],['inventory','보관판매'],['all','전체']];
   function cxActive(j){ return !!j&&(j.status==='queued'||j.status==='running'); }
   function cxSummary(){
     cxLogLoad();
     return api({action:'cancel_summary'}).then(function(j){
       CX.sum=j;
-      if(CX.verdict===null) CX.verdict=j.counts.target>0?'target':(j.counts.review>0?'review':'all');
+      if(CX.verdict===null) CX.verdict='target';
       cxRenderTop(); cxChips();
     });
   }
   function cxRenderTop(){
     var j=CX.sum, w=[];
-    if(!j.scanned_at) $('cxInfo').innerHTML='아직 확인한 적이 없어요. <b>입찰 다시 확인</b>을 누르면 크림에 걸린 입찰을 읽어 이카운트 재고와 비교해요.';
+    $('cxBig').textContent=j.scanned_at?nf(j.counts.target)+'건':'확인 전';
+    $('cxLock').hidden=!cxStale();
+    $('cxUncmp').hidden=!(j.scanned_at&&j.counts.review>0);
+    if(!$('cxUncmp').hidden) $('cxUncmp').innerHTML='<b>아직 비교 못 한 입찰 '+nf(j.counts.review)+'건</b>은 이 숫자에 없어요. 재고가 있는지 확인되지 않은 입찰이에요.';
+    if(!j.scanned_at) $('cxInfo').innerHTML='아직 확인한 적이 없어요. <b>지금 다시 확인</b>을 누르면 크림에 걸린 입찰을 읽어 이카운트 재고와 비교해요.';
     else $('cxInfo').innerHTML='마지막 확인 <b>'+when(j.scanned_at)+'</b> ('+ago(j.scanned_at)+') · 읽은 입찰 <b class="num">'+nf(j.fetched)+'</b>건<br>비교한 이카운트 재고 <b>'+when(j.used_stock_at)+'</b> 기준';
     if(j.stock&&j.stock.stale) w.push('이카운트 재고가 9시간 넘게 갱신되지 않았거나 마지막 갱신이 실패했어요. 지금은 이 목록으로 취소를 판단하지 마세요.');
     else if(j.scanned_at&&j.used_stock_stale) w.push('이 목록은 오래된 재고로 만들었어요. 다시 확인해 주세요.');
-    if(j.scanned_at&&j.outdated) w.push('목록을 만든 뒤에 재고가 새로 갱신됐어요. 다시 확인하면 최신 재고로 비교해요.');
+    if(j.scanned_at&&j.outdated) w.push('목록을 만든 뒤에 재고가 새로 갱신됐어요. 서버가 몇 분 안에 자동으로 다시 확인해요.');
     if(j.scanned_at&&j.fetched<j.reported) w.push('크림이 알려 준 '+nf(j.reported)+'건 중 '+nf(j.fetched)+'건만 읽혔어요. 읽는 동안 순서가 바뀐 경우예요. 다시 확인하면 채워져요.');
     if(j.unnamed_qty>0) w.push('품목 이름을 아직 못 받은 재고 코드가 '+nf(j.unnamed_qty)+'개 있어요. 해당 상품은 재고가 실제보다 적게 보일 수 있어요.');
     $('cxWarn').innerHTML=w.map(function(t){ return '<p class="cx-warn">'+esc(t)+'</p>'; }).join('');
@@ -1602,7 +1590,8 @@
     $('cxSub').hidden=CX.verdict!=='review';
     $('cxReason').innerHTML='<option value="">전체</option>'+Object.keys(CXR).map(function(k){ return '<option value="'+k+'"'+(CX.reason===k?' selected':'')+'>'+CXR[k][0]+' ('+nf(r[k])+')</option>'; }).join('');
   }
-  function cxQuery(page){ return {action:'cancel_list',verdict:CX.verdict==='all'?'':CX.verdict,reason:CX.verdict==='review'?CX.reason:'',q:CX.q,page:page,per_page:PER}; }
+  function cxQuery(page){ return {action:'cancel_list',verdict:CX.verdict==='all'?'':CX.verdict,reason:CX.verdict==='review'?CX.reason:'',q:CX.q,page:page,per_page:cxTargetView()?100:PER}; }
+  function cxTargetView(){ return CX.verdict==='target'||CX.verdict==='zero'||CX.verdict==='excess'; }
   /* 요약과 지금 펼쳐 둔 쪽까지를 다시 읽는다. 아직 취소할 수 있는 선택은 남긴다. */
   function cxRefresh(){
     return cxSummary().then(function(){
@@ -1612,7 +1601,8 @@
           if(seq!==CX.seq) return;
           all=all.concat(j.rows);
           if(p<pages&&all.length<j.total) return get(p+1);
-          var keep={}; all.forEach(function(r){ var id=+r.ask_id; if(CX.sel[id]&&cxPickable(r)) keep[id]=true; });
+          var was={}; CX.rows.forEach(function(r){ if(cxNeeded(r)) was[+r.ask_id]=true; });
+          var keep={}; all.forEach(function(r){ var id=+r.ask_id; if(CX.sel[id]&&cxPickable(r)&&!(was[id]&&!cxNeeded(r))) keep[id]=true; });   // 그사이 '취소 필요'가 아니게 된 선택은 뺀다
           CX.page=p; CX.rows=all; CX.total=j.total; CX.sel=keep; cxRows();
         });
       }
@@ -1635,22 +1625,25 @@
   }
   function cxCan(r){ return r.verdict!=='inventory'&&!+r.is_inventory&&r.status!=='staged'; }          // 보관판매·거래 진행 중은 취소 버튼이 없다
   function cxBusy(r){ return r.del_status==='queued'||r.del_status==='running'; }
-  function cxPickable(r){ return cxCan(r)&&!cxBusy(r)&&r.del_status!=='done'; }
+  function cxNeeded(r){ return r.verdict==='zero'||r.verdict==='excess'; }
+  function cxStale(){ return !!(CX.sum&&CX.sum.stock&&CX.sum.stock.stale); }
+  function cxLocked(r){ return cxNeeded(r)&&cxStale(); }                 // 서버도 거절한다
+  function cxPickable(r){ return cxCan(r)&&!cxBusy(r)&&r.del_status!=='done'&&!cxLocked(r); }
   function cxDelState(r){
     var m={queued:['run','취소 요청함 · 곧 처리해요'],running:['run','크림에 보내는 중이에요'],done:['done','취소됨'],failed:['bad','취소 실패'],unknown:['bad','취소 결과 확인 필요']}[r.del_status];
     return m?'<div class="cx-delst '+m[0]+'">'+m[1]+(r.del_error&&m[0]==='bad'?'<span>'+esc(r.del_error)+'</span>':'')+'</div>':'';
   }
   function cxRows(){
     if(!CX.rows.length){
-      var msg=!CX.sum||!CX.sum.scanned_at?'아직 목록이 없어요.<br>위의 입찰 다시 확인을 눌러 주세요.':(CX.q?'검색 결과가 없어요.<br>품번이나 상품명을 다르게 입력해 보세요.':(CX.verdict==='target'||CX.verdict==='zero'||CX.verdict==='excess'?'지금 취소할 입찰이 없어요.<br>연결한 상품만 비교하니, <b>아직 비교 못 함</b>에서 우리 품번을 연결해 주세요.':'여기에 해당하는 입찰이 없어요.'));
+      var msg=!CX.sum||!CX.sum.scanned_at?'아직 목록이 없어요.<br>재고가 갱신되면 서버가 만들어요. 바로 보려면 지금 다시 확인을 눌러 주세요.':(CX.q?'검색 결과가 없어요.<br>품번이나 상품명을 다르게 입력해 보세요.':(CX.verdict==='target'||CX.verdict==='zero'||CX.verdict==='excess'?'지금 뺄 입찰이 없어요.<br>품번이 연결되지 않은 상품은 <b>아직 비교 못 함</b>에 있어요.':'여기에 해당하는 입찰이 없어요.'));
       $('cxBody').innerHTML='<tr><td colspan="8"><div class="empty">'+msg+'</div></td></tr>';
     } else $('cxBody').innerHTML=CX.rows.map(function(r){
       var v=CXV[r.verdict]||[r.verdict,'gray'], pid=+r.kream_product_id, why=cxWhy(r);
       var id=+r.ask_id;
-      var link=pid?'<button type="button" class="mini'+(r.reason==='unlinked'||r.reason==='unconfirmed'?' pri':'')+'" data-cxl="'+pid+'">'+(r.reason==='unlinked'?'우리 품번 연결':(r.reason==='unconfirmed'?'연결 확정하기':'연결 보기'))+'</button>':'';
-      var del=cxCan(r)&&r.del_status!=='done'?'<button type="button" class="mini del" data-cxd="'+id+'"'+(cxBusy(r)?' disabled':'')+'>'+(cxBusy(r)?'취소 중':(r.del_status?'다시 취소':'입찰 취소'))+'</button>':'';
+      var link=pid?'<button type="button" class="mini'+(r.reason==='unlinked'||r.reason==='unconfirmed'?' pri':'')+'" data-cxl="'+pid+'">'+(r.reason==='unlinked'?'우리 품번 연결':(r.reason==='unconfirmed'?'연결 확인':'연결 보기'))+'</button>':'';
+      var del=cxCan(r)&&r.del_status!=='done'?'<button type="button" class="mini del" data-cxd="'+id+'"'+(cxBusy(r)||cxLocked(r)?' disabled':'')+'>'+(cxBusy(r)?'취소 중':(cxLocked(r)?'취소 잠김':(r.del_status?'다시 취소':'입찰 취소')))+'</button>':'';
       return '<tr><td class="ck">'+(cxPickable(r)?'<input type="checkbox" data-cxck="'+id+'"'+(CX.sel[id]?' checked':'')+' aria-label="'+esc((r.name_kr||r.style_code)+' '+r.option_name+' 입찰 선택')+'">':'')+'</td><td><span class="big" style="font-size:14px">'+esc(r.name_kr||r.style_code)+'</span><span class="code">'+esc(r.style_code)+'</span>'
-        +(r.style_raw&&r.style_raw!==r.style_code?'<div class="why2">우리 품번 '+esc(r.style_raw)+'</div>':'')
+        +(r.style_raw?'<div class="why2">우리 품번 '+esc(r.style_raw)+'</div>':'')
         +(pid?'<div class="why2"><a class="kid" href="https://kream.co.kr/products/'+pid+'" target="_blank" rel="noopener">크림 '+pid+'</a></div>':'')+'</td>'
         +'<td class="opt">'+esc(r.option_name)+'</td><td class="r"><span class="pr">'+(r.price===null?'-':nf(r.price)+'원')+'</span></td>'
         +'<td>'+(r.our_size?esc(r.our_size):'<span class="sub2">-</span>')+'</td>'
@@ -1667,35 +1660,36 @@
     if(waiting) cxDelWatch();                      // 다른 사람이 요청했거나 새로 열었을 때도 진행을 따라간다
   }
   function cxSelRender(){
-    var n=Object.keys(CX.sel).length, can=CX.rows.filter(cxPickable), on=can.filter(function(r){ return CX.sel[+r.ask_id]; }).length;
+    var n=Object.keys(CX.sel).length, can=CX.rows.filter(function(r){ return cxPickable(r)&&cxNeeded(r); }), on=can.filter(function(r){ return CX.sel[+r.ask_id]; }).length;
     $('cxSelbar').hidden=!n; $('cxSelN').textContent='선택 '+nf(n)+'건';
     $('cxAll').disabled=!can.length; $('cxAll').checked=!!can.length&&on===can.length; $('cxAll').indeterminate=on>0&&on<can.length;
   }
   function cxdelOpen(rows){
     if(!rows.length) return;
     CX.pick=rows.map(function(r){ return +r.ask_id; });
+    CX.pickNon=rows.filter(function(r){ return r.verdict!=='zero'&&r.verdict!=='excess'; }).map(function(r){ return +r.ask_id; });   // 확인창에서 보고 고른 '취소 필요가 아닌' 줄
     var risky=rows.filter(function(r){ return r.verdict==='keep'||r.verdict==='review'; }).length;
     $('cxdelWarn').innerHTML=risky?'<p class="cx-warn">재고가 있거나 아직 비교하지 못한 입찰이 <b>'+nf(risky)+'건</b> 들어 있어요. 상품과 사이즈를 확인해 주세요.</p>':'';
     $('cxdelList').innerHTML=rows.map(function(r){
       var v=CXV[r.verdict]||[r.verdict,'gray'];
-      return '<li><div><b>'+esc(r.name_kr||r.style_code)+'</b><div class="nm">'+esc(r.style_code||'-')+' · '+esc(r.option_name)+' · '+esc(v[0])+'</div></div><div class="pr">'+(r.price===null?'-':nf(r.price)+'원')+'</div></li>';
+      return '<li><div><b>'+esc(r.name_kr||r.style_code)+'</b><div class="nm">'+esc(r.style_code||'-')+' · '+esc(r.option_name)+' · '+esc(v[0])+'</div>'+(r.style_raw?'<div class="nm">우리 품번 '+esc(r.style_raw)+(r.our_qty===null?'':' · '+esc(r.our_size)+' 재고 '+nf(r.our_qty)+'개 · 같은 사이즈 입찰 '+nf(r.slot_asks)+'건')+'</div>':'')+'</div><div class="pr">'+(r.price===null?'-':nf(r.price)+'원')+'</div></li>';
     }).join('');
     $('cxdelOk').disabled=false; $('cxdelOk').textContent='입찰 '+nf(rows.length)+'건 취소';
     $('cxdelDlg').showModal();
   }
   function cxdelSend(){
     var ids=CX.pick.slice(); $('cxdelOk').disabled=true;
-    api({action:'ask_delete',ask_ids:ids}).then(function(j){
+    api({action:'ask_delete',ask_ids:ids,non_target_ids:CX.pickNon||[]}).then(function(j){
       $('cxdelDlg').close(); CX.sel={};
       if(!Object.keys(CX.watch).length) CX.res={done:0,failed:0,unknown:0};
       var sent={}; j.ask_ids.forEach(function(id){ sent[id]=true; CX.watch[id]=true; });
       CX.rows.forEach(function(r){ if(sent[+r.ask_id]){ r.del_status='queued'; r.del_error=''; } });
-      var why={not_in_list:'목록에 없음',inventory:'보관판매',staged:'거래 진행 중',already:'이미 요청됨'}, sk={};
+      var why={not_in_list:'목록에 없음',inventory:'보관판매',staged:'거래 진행 중',already:'이미 요청됨',not_target:'그사이 재고가 들어왔거나 연결이 바뀜'}, sk={};
       j.skipped.forEach(function(x){ var k=why[x.why]||x.why; sk[k]=(sk[k]||0)+1; });
       var skt=Object.keys(sk).map(function(k){ return k+' '+sk[k]+'건'; }).join(', ');
       toast((j.queued?nf(j.queued)+'건 취소를 요청했어요.':'새로 요청한 입찰이 없어요.')+(skt?' 건너뜀: '+skt:''));
       CX.dsince=0; cxRows(); if(j.queued){ cxDelWatch(); cxLogLoad(); } else cxRefresh();
-    }).catch(function(e){ $('cxdelOk').disabled=false; toast(e.message); cxRefresh(); });   // 접수됐는데 응답만 끊겼을 수 있어 목록을 새로 읽는다
+    }).catch(function(e){ $('cxdelOk').disabled=false; $('cxdelWarn').innerHTML='<p class="cx-warn">'+esc(e.message)+'</p>'; toast(e.message); cxRefresh(); });   // 접수됐는데 응답만 끊겼을 수 있어 목록을 새로 읽는다
   }
   function cxDelWatch(){
     if(CX.dtimer||CX.dbusy||!Object.keys(CX.watch).length) return;
@@ -1744,6 +1738,16 @@
     }).catch(function(e){ if(cxActive(CX.job)) CX.timer=setTimeout(cxPoll,8000); else { $('cxStat').className='fstat err'; $('cxStat').textContent=e.message; } });
   }
   function cxOpen(){ cxReload(); cxPoll(); }
+  /* 열어 둔 화면: 1분마다(그리고 다시 볼 때) 목록이 새로 만들어졌거나 재고 상태가 바뀌었으면 다시 읽는다. */
+  function cxWatchList(){
+    if(document.hidden||!CX.sum||cxActive(CX.job)||!document.body.classList.contains('cxmode')||$('cxdelDlg').open||$('cxDlg').open) return;
+    api({action:'cancel_summary'}).then(function(j){
+      var o=CX.sum, st=function(x){ return !!(x.stock&&x.stock.stale); };
+      if(j.scanned_at!==o.scanned_at||j.outdated!==o.outdated||st(j)!==st(o)||j.counts.target!==o.counts.target) cxRefresh();
+    }).catch(function(){});
+  }
+  setInterval(cxWatchList,60000);
+  document.addEventListener('visibilitychange',cxWatchList);
   $('cxGo').addEventListener('click',function(){
     $('cxGo').disabled=true;
     api({action:'cancel_start'}).then(function(){ CX.job={status:'queued'}; cxJobRender(CX.job); return cxPoll(); })
@@ -1766,7 +1770,7 @@
         var done=l.status==='mapped'&&l.source==='manual';
         var b=done?'':'<button type="button" class="mini pri" data-cxs="'+esc(l.style_raw)+'">이 품번이 맞아요(확정)</button>';
         b+=l.status==='mapped'?'<button type="button" class="mini" data-cxu="'+esc(l.style_norm)+'">연결 해제</button>':'<button type="button" class="mini" data-cxr="'+esc(l.style_norm)+'">이 상품 아니에요</button>';
-        return '<div class="cxd-row"><div><b>'+esc(l.style_raw)+'</b><span class="cxd-tag'+(done?'':' other')+'">'+(done?'확정됨':'확정 전')+'</span><div class="nm">'+esc(l.name||'')+'</div></div><div class="cxd-btns">'+b+'</div></div>';
+        return '<div class="cxd-row"><div><b>'+esc(l.style_raw)+'</b><span class="cxd-tag'+(done?'':' other')+'">'+(done?'확정됨':(l.status==='mapped'&&l.source==='api'?'자동 연결 · 비교 중':'확정 전 · 비교 안 함'))+'</span><div class="nm">'+esc(l.name||'')+'</div></div><div class="cxd-btns">'+b+'</div></div>';
       }).join(''):'';
       return j;
     });
@@ -1796,7 +1800,7 @@
       if(code.replace(/[^A-Za-z0-9가-힣]/g,'').length>=2){ $('cxdQ').value=code.split('/')[0]; cxdSearch(); } else { cxdMsg('크림에 모델번호가 없는 상품이에요. 우리 품번이나 상품명으로 찾아 주세요.'); $('cxdQ').focus(); }
     }).catch(function(e){ $('cxdProd').textContent=e.message; });
   }
-  var CXSTALE='연결은 저장했지만 목록은 아직 옛 판정이에요. 입찰 다시 확인을 눌러 주세요.';
+  var CXSTALE='연결은 저장했지만 목록은 아직 옛 판정이에요. 지금 다시 확인을 눌러 주세요.';
   // pid·seq 는 버튼을 누른 순간의 값: 그사이 다른 상품 창을 열었으면 그 상품에 저장하지 않는다.
   function cxdSave(raw,force,pid,seq){
     var name=(CX.link.info&&CX.link.info.product.name_kr)||'';
@@ -1831,7 +1835,7 @@
   });
   $('cxAll').addEventListener('change',function(){
     CX.sel={};
-    if(this.checked){ var can=CX.rows.filter(cxPickable); can.slice(0,CXMAX).forEach(function(r){ CX.sel[+r.ask_id]=true; }); if(can.length>CXMAX) toast('한 번에 '+CXMAX+'건까지라 위에서 '+CXMAX+'건만 골랐어요.'); }
+    if(this.checked){ var can=CX.rows.filter(function(r){ return cxPickable(r)&&cxNeeded(r); }); can.slice(0,CXMAX).forEach(function(r){ CX.sel[+r.ask_id]=true; }); if(can.length>CXMAX) toast('한 번에 '+CXMAX+'건까지라 위에서 '+CXMAX+'건만 골랐어요.'); }
     cxRows();
   });
   $('cxSelClr').addEventListener('click',function(){ CX.sel={}; cxRows(); });
@@ -1847,14 +1851,11 @@
     else if(b.dataset.cxu!==undefined){ var pid=CX.link.pid; if(confirm('이 품번의 크림 연결을 해제할까요?')) cxdChange({action:'unmap',style_norm:b.dataset.cxu,expect_pid:pid},'연결을 해제했어요.'); }
     else if(b.dataset.cxr!==undefined){ cxdChange({action:'requeue',style_norm:b.dataset.cxr,expect_pid:CX.link.pid},'이 상품과의 후보 연결을 지웠어요.'); }
   });
-  /* kflow: 업무 순서 요약을 접었는지 이 브라우저에만 기억한다(저장이 안 돼도 화면은 그대로). */
-  (function(){
-    var f=$('kflow'); if(!f) return;
-    try{ if(localStorage.getItem('buyest.kream.flowClosed')==='1') f.open=false; }catch(e){}
-    f.addEventListener('toggle',function(){ try{ localStorage.setItem('buyest.kream.flowClosed',f.open?'0':'1'); }catch(e){} setTimeout(function(){ document.documentElement.style.setProperty('--topH',$('top').offsetHeight+'px'); },0); });
-  })();
-  var h0=location.hash.replace('#','')||new URLSearchParams(location.search).get('mode')||'stock';
-  setMode(h0==='map'?'map':(h0==='cancel'?'cancel':'stock'));
+  var h0=location.hash.replace('#','')||new URLSearchParams(location.search).get('mode')||'cancel';
+  var adm=false; try{ adm=localStorage.getItem('buyest.kream.admin')==='1'; }catch(e){}
+  setAdm(adm||h0==='map'||h0==='stock',false);
+  $('admToggle').addEventListener('click',function(){ var on=!document.body.classList.contains('adm'); setAdm(on,true); if(!on&&!document.body.classList.contains('cxmode')) setMode('cancel'); });
+  setMode(h0==='map'?'map':(h0==='stock'?'stock':'cancel'));
 })();
 </script>
 </body>
