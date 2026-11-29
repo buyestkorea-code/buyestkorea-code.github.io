@@ -195,12 +195,21 @@
   .cx-search{display:flex;gap:10px;margin:0 0 14px;} .cx-search .kin{max-width:360px;}
   .cx-sub{margin:-4px 0 14px;display:flex;gap:10px;align-items:center;} .cx-sub select{height:36px;border:1px solid #e4e4e7;border-radius:10px;padding:0 10px;background:#fff;font:inherit;font-size:14px;}
   .cx-sub[hidden]{display:none;}
-  .cx-hero{border:2px solid #18181b;} .cx-hero h2{font-size:22px;} .cx-hero h2 b{color:#c2261a;font-size:30px;margin-left:6px;} .cx-hero .cx-steps{margin-bottom:0;} .cx-hero .cx-warn{margin:0 0 10px;}
+  .cx-hero{border:2px solid #18181b;} .cx-hero h2{font-size:22px;} .cx-hero h2 b{color:#c2261a;font-size:30px;margin-left:6px;} .cx-hero .finfo{margin-bottom:0;} .cx-hero .cx-warn{margin:0 0 10px;}
   .cx-help{margin-top:14px;} .cx-help summary{cursor:pointer;font-weight:600;margin-bottom:10px;}
   .adm-t{font-size:13px;} body:not(.adm) .modes [data-mode=map],body:not(.adm) .modes [data-mode=stock]{display:none;} body:not(.adm) .modes button+button{border-left:0;}
   .cx-guide h2 .g{color:#c2261a;} .cx-guide h2 .b{color:#17803f;}
   .cx-key{margin:0 0 14px;padding:12px 16px;border:1px solid #f0c9a0;background:#fdf3e7;border-radius:10px;line-height:1.7;} .cx-key ul{margin:4px 0 0;padding-left:20px;} .cx-key em{font-style:normal;font-weight:700;}
   ul.cx-steps{margin-bottom:0;}
+  .kflow{margin:14px 24px 16px;background:#fff;border:2px solid #18181b;border-radius:12px;padding:0 20px;} body:not(.alt) .kflow{display:none;}
+  .kflow summary{cursor:pointer;padding:14px 0;display:flex;gap:12px;align-items:baseline;} .kflow summary b{font-size:16px;} .kflow summary span{color:#52525b;font-size:13px;}
+  .kflow summary::before{content:'▸';font-size:13px;} .kflow[open] summary::before{content:'▾';} .kflow summary::-webkit-details-marker{display:none;}
+  .kflow ol{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:0;padding:0;list-style:none;}
+  .kflow ol li{background:#f4f4f5;border-radius:10px;padding:12px;line-height:1.6;} .kflow ol li p{margin:6px 0 0;color:#3f3f46;font-size:13px;} .kflow em{font-style:normal;font-weight:700;color:var(--ink);}
+  .kflow .kh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;} .kflow .kh i{font-style:normal;font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px;white-space:nowrap;}
+  .kflow i.ok{background:#dff3e6;color:#12652f;} .kflow i.hand{background:#fdf3e7;color:#8a4b08;}
+  .kflow h3{font-size:14px;margin:16px 0 6px;} .kflow ul{margin:0 0 16px;padding-left:18px;line-height:1.75;color:#3f3f46;}
+  @media (max-width:1100px){.kflow ol{grid-template-columns:1fr;}}
   .cxd-how{margin:0 0 10px;padding-left:20px;color:#3f3f46;font-size:13px;line-height:1.7;}
   .cx-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 16px;padding:0;list-style:none;}
   .cx-steps li{background:#f4f4f5;border-radius:10px;padding:12px 14px;line-height:1.6;}
@@ -345,6 +354,28 @@
 </dialog>
 
 
+<!-- 크림 업무 설명(직원용). 필요 없어지면 여기부터 '크림 업무 설명 끝'까지와 CSS(.kflow), 스크립트(kflow)를 지우면 된다. -->
+<details class="kflow" id="kflow" open>
+  <summary><b>크림 업무 설명</b><span>처음이면 먼저 읽어 주세요 · 눌러서 접고 펼 수 있어요</span></summary>
+  <ol>
+    <li><div class="kh"><b>1. 재고 받기</b><i class="ok">자동</i></div><p>서버가 <em>10~19시 매시, 새벽 3시</em>에 이카운트 재고를 받아요.</p></li>
+    <li><div class="kh"><b>2. 입찰 확인</b><i class="ok">자동</i></div><p>새 재고가 들어오면 <em>5분 안에</em> 크림 입찰을 읽기 시작해 재고와 비교해요(약 5분 걸려요).</p></li>
+    <li><div class="kh"><b>3. 목록 확인</b><i class="hand">직원</i></div><p><em>지금 뺄 입찰</em>에서 크림 상품과 <em>우리 품번</em>이 같은 상품인지, 우리 재고 수를 봐요.</p></li>
+    <li><div class="kh"><b>4. 입찰 취소</b><i class="hand">직원</i></div><p><em>처음에는 2~3건만</em> 해 보세요. 문제가 없으면 표 왼쪽 위 칸으로 <em>취소 필요</em>를 모두 골라 <em>선택한 입찰 취소</em>를 눌러요(한 번에 100건까지).</p></li>
+    <li><div class="kh"><b>5. 판매 입력</b><i class="hand">직원</i></div><p>크림에서 팔린 상품은 <em>이카운트에 판매를 입력</em>해야 재고에서 빠져요. 빠뜨리면 팔린 상품이 <em>유지</em>로 남아요.</p></li>
+  </ol>
+  <h3>꼭 지켜 주세요</h3>
+  <ul>
+    <li><em>취소한 입찰은 되살릴 수 없어요.</em> 다시 팔려면 크림에서 새로 입찰해야 해요.</li>
+    <li><em>취소 필요</em>는 재고가 0이거나, 재고보다 입찰이 많은 경우예요. 많은 경우에는 재고 수만큼 싼 입찰을 남기고 나머지가 대상이에요.</li>
+    <li>상품이나 재고가 이상하면 취소하지 말고 <em>연결 보기</em>에서 품번을 확인하세요. 틀린 연결은 <em>연결 해제</em>를 눌러요.</li>
+    <li><em>아직 비교 못 함</em>은 지금 뺄 입찰 숫자에 없어요. 재고가 없다는 뜻이 아니에요. <em>우리 품번 연결</em>을 해 두면 비교돼요.</li>
+    <li>버튼이 <em>취소 잠김</em>이면 이카운트 재고를 새로 받지 못한 상태예요. 재고가 갱신되면 풀려요.</li>
+    <li>이 화면은 <em>자동으로 취소하지 않고</em>, 크림에 입찰을 올리거나 가격을 바꾸지 않아요.</li>
+  </ul>
+</details>
+<!-- 크림 업무 설명 끝 -->
+
 <section class="mp" id="stkPanel" aria-label="크림 재고·가격 관리">
   <div class="kcard cx-guide">
     <h2><span>② 연결한 상품의 <span class="b">사이즈별 재고와 가격</span>을 보는 곳입니다</span></h2>
@@ -463,12 +494,7 @@
     <h2><span>지금 뺄 입찰 <b id="cxBig" class="num">…</b></span></h2>
     <p class="cx-warn" id="cxLock" hidden>이카운트 재고가 갱신되지 않아 <b>취소 필요 입찰의 취소를 잠갔어요.</b> 재고가 갱신되면 풀려요.</p>
     <p class="cx-warn" id="cxUncmp" hidden></p>
-    <p class="finfo">재고가 없거나 재고보다 많이 걸린 크림 입찰이에요. <b>이카운트 재고가 새로 들어올 때마다 서버가 자동으로 확인</b>해요(10~19시 매시, 새벽 3시). 열어 둔 화면도 새 결과가 나오면 바뀌어요.<br>크림에서 팔린 상품은 <b>이카운트에 판매를 입력해야</b> 재고에서 빠져요.</p>
-    <ol class="cx-steps">
-      <li><b>1. 목록 확인</b><span>크림 상품과 <em>우리 품번</em>이 같은 상품인지, 우리 재고 수를 봐요.</span></li>
-      <li><b>2. 전체 선택</b><span>표 왼쪽 위 칸을 누르면 <em>취소 필요</em> 입찰이 모두 선택돼요(한 번에 100건까지). 다른 입찰은 한 줄씩 골라야 해요.</span></li>
-      <li><b>3. 선택한 입찰 취소</b><span>확인창에서 한 번 더 보고 취소해요. <b>되살릴 수 없어요.</b> 그사이 재고가 들어온 것은 빼고 취소해요.</span></li>
-    </ol>
+    <p class="finfo">재고가 없거나 재고보다 많이 걸린 크림 입찰이에요. <b>이카운트 재고가 새로 들어올 때마다 서버가 자동으로 확인</b>해요(10~19시 매시, 새벽 3시). 열어 둔 화면도 새 결과가 나오면 바뀌어요.<br><b>취소한 입찰은 되살릴 수 없어요.</b> 크림에서 팔린 상품은 <b>이카운트에 판매를 입력해야</b> 재고에서 빠져요.</p>
   </div>
   <div class="kcard">
     <div class="hd"><h2>확인 상태</h2></div>
@@ -1851,6 +1877,12 @@
     else if(b.dataset.cxu!==undefined){ var pid=CX.link.pid; if(confirm('이 품번의 크림 연결을 해제할까요?')) cxdChange({action:'unmap',style_norm:b.dataset.cxu,expect_pid:pid},'연결을 해제했어요.'); }
     else if(b.dataset.cxr!==undefined){ cxdChange({action:'requeue',style_norm:b.dataset.cxr,expect_pid:CX.link.pid},'이 상품과의 후보 연결을 지웠어요.'); }
   });
+  /* kflow: 업무 설명을 접었는지 이 브라우저에만 기억한다(저장이 안 돼도 화면은 그대로). */
+  (function(){
+    var f=$('kflow'); if(!f) return;
+    try{ if(localStorage.getItem('buyest.kream.guideClosed')==='1') f.open=false; }catch(e){}
+    f.addEventListener('toggle',function(){ try{ localStorage.setItem('buyest.kream.guideClosed',f.open?'0':'1'); }catch(e){} });
+  })();
   var h0=location.hash.replace('#','')||new URLSearchParams(location.search).get('mode')||'cancel';
   var adm=false; try{ adm=localStorage.getItem('buyest.kream.admin')==='1'; }catch(e){}
   setAdm(adm||h0==='map'||h0==='stock',false);
