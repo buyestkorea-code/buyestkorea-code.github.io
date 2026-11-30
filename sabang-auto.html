@@ -157,9 +157,25 @@
   .peditor select, .peditor .mall { font:inherit; font-size:13px; padding:6px 8px; border:1px solid var(--line); border-radius:7px; background:#fff; }
   .peditor .mall { width:150px; }
   .exrow { display:flex; gap:8px; align-items:center; margin-top:8px; font-size:13px; flex-wrap:wrap; }
-  .exrow .x { border:0; background:none; color:var(--muted); font-size:16px; padding:2px 6px; }
-  .exrow .x:hover { color:var(--bad); }
+  .ptable .x, .exrow .x { border:0; background:none; color:var(--muted); font-size:16px; padding:2px 6px; }
+  .ptable .x:hover, .exrow .x:hover { color:var(--bad); }
   .pfoot { display:flex; gap:8px; align-items:center; margin-top:12px; flex-wrap:wrap; }
+  .pchip.st-확정 { background:#e8f5ec; border-color:#bfe3c9; color:#14532d; }
+  .pchip.st-협의표 { background:var(--accent-soft); border-color:#b9dfd8; color:var(--accent); }
+  .pchip.st-미확인 { background:var(--warn-soft); border-color:var(--warn-line); color:#7c4a03; }
+  .pchip.st-제외 { background:#f1f2f2; color:#6b7280; }
+  .ptable { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+  .ptable th { text-align:left; font-size:11.5px; color:var(--muted); font-weight:700; padding:6px 8px; border-bottom:1px solid var(--line); background:#fbfcfb; position:sticky; top:0; }
+  .ptable td { padding:5px 8px; border-bottom:1px solid #f0f3f1; vertical-align:middle; }
+  .ptable tr.grp td { background:#f6f8f6; font-weight:800; font-size:12px; color:var(--muted); padding:7px 8px; }
+  .ptable input, .ptable select { font:inherit; font-size:12.5px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .ptable .m { width:72px; text-align:right; }
+  .ptable .nm { width:150px; } .ptable .sl { width:150px; } .ptable .nt { width:100%; min-width:140px; }
+  .ptable .ex { font-family:var(--mono); text-align:right; white-space:nowrap; }
+  .ptable .ex.no { color:var(--muted); font-family:inherit; }
+  .pwrap { max-height:60vh; overflow:auto; border:1px solid var(--line); border-radius:8px; margin-top:8px; }
+  .pbase { display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:13px; }
+  .pbase input { width:110px; }
   dialog { border:0; border-radius:12px; padding:0; max-width:min(92vw,900px); box-shadow:0 20px 60px rgba(0,0,0,.25); }
   dialog::backdrop { background:rgba(20,32,29,.55); }
   dialog header { display:flex; gap:10px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line); font-size:13px; font-family:var(--mono); }
@@ -264,7 +280,7 @@
     NOT_CONFIGURED:'서버 비밀번호 설정이 아직 안 되어 있습니다. 관리자에게 알려 주세요.',
     TOO_MANY_TRIES:'로그인을 너무 자주 시도했습니다. 1분 뒤 다시 해 주세요.',
     LOCKED_OUT:'틀린 로그인이 많이 들어와 15분 동안 막았습니다. 계속되면 관리자에게 알려 주세요.',
-    BAD_PRICE:'가격 설정 값이 올바르지 않습니다. 쇼핑몰 이름과 숫자를 확인해 주세요.',
+    BAD_PRICE:'가격 설정 값이 올바르지 않습니다. 쇼핑몰·계정, 배수(0.1~5), 상태를 확인해 주세요. 확정·협의표는 배수가 있어야 합니다.',
     BAD_TYPE:'사진(jpg·png·webp·gif)과 엑셀(xlsx·xls·csv)만 올릴 수 있습니다.',
     KEEP_RECORD:'미니PC가 가져간 차수는 기록 보존을 위해 지울 수 없습니다.',
   };
@@ -334,100 +350,112 @@
     } catch { el.classList.add('hidden'); }
   }
 
-  // ---- 가격 설정 ----
-  // 평소엔 한 줄 요약, '고치기'를 눌렀을 때만 펼침. 몰마다 다른 경우만 '예외'로 적음.
-  let price = null, priceEditing = false, draft = null;
-  const HOW = { same:'판매가 그대로', pct:'판매가에서 %', won:'판매가에서 원', folder:'차수 폴더 금액' };
-  const MALLS = ['11번가','스마트스토어','필웨이','G마켓','옥션','롯데온','SSG','CJ온스타일','현대H몰','GS샵','무신사','29CM','W컨셉','에이블리','카카오톡스토어','쿠팡','KREAM'];
+  // ---- 가격 설정 (몰·계정별) ----
+  // 기준가 = 필웨이가(차수 폴더 끝 금액) × 몰·계정 배수. 평소엔 한 줄 요약, 「전체 보기·고치기」에서 표로 펼침.
+  // 상태: 확정(기존 상품 실조회) / 협의표(협의표 배수) / 미확인(송신 안 함) / 제외(등록 안 함). 목록에 없는 몰 = 미확인.
+  let price = null, priceEditing = false, draft = null, exBase = 269000;
+  const ST = ['확정', '협의표', '미확인', '제외'];
+  const ROUND = { r10:'10원 반올림', c100:'100원 올림', none:'그대로' };
   const won = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
-  const sign = (v) => (v >= 0 ? '+' : '');
-  const exText = (e) => e.how === 'same' ? `${e.mall} = 판매가 그대로` : e.how === 'folder' ? `${e.mall} = 차수 폴더 금액`
-    : e.how === 'pct' ? `${e.mall} = 판매가 ${sign(e.value)}${e.value}%` : `${e.mall} = 판매가 ${sign(e.value)}${won(e.value)}`;
+  function roundPrice(v, how) {
+    v = Math.round(v * 100) / 100;               // 소수 오차 정리
+    if (how === 'c100') return Math.ceil(v / 100) * 100;
+    if (how === 'r10') return Math.round(v / 10) * 10;
+    return Math.round(v);
+  }
+  const mallPrice = (m, base) => (m.status === '확정' || m.status === '협의표') && m.mult ? roundPrice(base * m.mult, m.round) : null;
   async function loadPrice() {
     try { const d = await (await api('/api/settings/price')).json(); price = d.price; drawPrice(); }
     catch (x) { say(x.message); }
   }
   function drawPrice() {
     const p = price, el = $('#price');
-    const who = p.updatedAt ? `${esc(p.updatedBy)} · ${when(p.updatedAt)} 저장` : '지금 쓰는 값(기본값)';
+    const cnt = Object.fromEntries(ST.map((k) => [k, p.malls.filter((m) => m.status === k).length]));
+    const top = p.malls.filter((m) => m.status === '확정').map((m) => `${m.mall} ×${m.mult}`).join(' · ');
+    const who = p.updatedAt ? `${esc(p.updatedBy)} · ${when(p.updatedAt)} 저장` : '기본 등록 방향(기본값)';
     let html = `<h2 id="priceTitle">가격 설정</h2>
-      <span class="pchip">모든 몰: 사방넷 판매가 그대로</span>
-      <span class="pchip">원가 ${p.costPct}%</span><span class="pchip">TAG ${p.tagPct}%</span>
-      ${p.rounding > 1 ? `<span class="pchip">${p.rounding.toLocaleString()}원 미만 버림</span>` : ''}
-      ${p.exceptions.map((e) => `<span class="pchip ex">${esc(exText(e))}</span>`).join('')}
+      <span class="pchip">기준가 = 필웨이가(차수 폴더 금액)</span>
+      <span class="pchip st-확정">확정 ${cnt['확정']} · ${esc(top)}</span>
+      <span class="pchip st-협의표">협의표 ${cnt['협의표']}</span>
+      <span class="pchip st-미확인">미확인 ${cnt['미확인']} · 송신 안 함</span>
+      ${cnt['제외'] ? `<span class="pchip st-제외">제외 ${cnt['제외']}</span>` : ''}
+      <span class="pchip">원가 ${p.costPct}% · TAG ${p.tagPct}%</span>
       <span class="muted small">${who}</span>
-      ${priceEditing ? '' : '<button class="btn edit-btn" id="priceEdit">고치기</button>'}`;
+      ${priceEditing ? '' : '<button class="btn edit-btn" id="priceEdit">전체 보기·고치기</button>'}`;
     if (priceEditing) html += editorHtml();
     el.innerHTML = html;
-    if (!priceEditing) $('#priceEdit').onclick = () => {
-      priceEditing = true;
-      draft = JSON.parse(JSON.stringify({ costPct: p.costPct, tagPct: p.tagPct, rounding: p.rounding, exceptions: p.exceptions }));
-      drawPrice();
-    };
+    if (!priceEditing) $('#priceEdit').onclick = () => { priceEditing = true; draft = JSON.parse(JSON.stringify({ costPct: p.costPct, tagPct: p.tagPct, malls: p.malls })); drawPrice(); };
+  }
+  function rowHtml(m, i) {
+    const ex = mallPrice(m, exBase);
+    return `<tr data-i="${i}">
+      <td><input class="nm" value="${esc(m.mall)}" aria-label="쇼핑몰" maxlength="40"></td>
+      <td><input class="sl" value="${esc(m.seller)}" aria-label="계정" maxlength="60"></td>
+      <td><input class="m" type="number" step="0.01" min="0.1" max="5" value="${m.mult ?? ''}" placeholder="없음" aria-label="배수"></td>
+      <td><select class="rd" aria-label="반올림">${Object.entries(ROUND).map(([k, v]) => `<option value="${k}"${m.round === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td>
+      <td><select class="st" aria-label="상태">${ST.map((k) => `<option${m.status === k ? ' selected' : ''}>${k}</option>`).join('')}</select></td>
+      <td class="ex ${ex ? '' : 'no'}">${ex ? won(ex) : (m.status === '제외' ? '등록 안 함' : '송신 안 함')}</td>
+      <td><input class="nt" value="${esc(m.note || '')}" aria-label="메모" maxlength="120"></td>
+      <td><button class="x" data-del="${i}" aria-label="${esc(m.mall)} ${esc(m.seller)} 지우기">×</button></td></tr>`;
   }
   function editorHtml() {
     const d = draft;
+    const order = ST.flatMap((k) => d.malls.map((m, i) => [m, i]).filter(([m]) => m.status === k).map(([m, i]) => [k, m, i]));
+    let lastGrp = '', rows = '';
+    for (const [k, m, i] of order) {
+      if (k !== lastGrp) { rows += `<tr class="grp"><td colspan="8">${k}${k === '미확인' ? ' — 배수가 정해지지 않아 미니PC가 송신하지 않음' : k === '제외' ? ' — 등록하지 않음' : k === '확정' ? ' — 기존 상품으로 실제 확인' : ' — 협의표 배수(실제 확인 전)'}</td></tr>`; lastGrp = k; }
+      rows += rowHtml(m, i);
+    }
     return `<div class="peditor">
-      <div class="basics">
-        <label>원가 = 판매가 × <input type="number" data-k="costPct" value="${d.costPct}" min="1" max="200" step="0.1">%</label>
-        <label>TAG가 = 판매가 × <input type="number" data-k="tagPct" value="${d.tagPct}" min="1" max="300" step="0.1">%</label>
-        <label>끝자리 <select data-k="rounding">${[1, 10, 100, 1000].map((r) => `<option value="${r}"${d.rounding == r ? ' selected' : ''}>${r === 1 ? '그대로' : r.toLocaleString() + '원 미만 버림'}</option>`).join('')}</select></label>
+      <div class="pbase">
+        <label>원가 = 기준가 × <input type="number" data-k="costPct" value="${d.costPct}" min="1" max="200" step="0.1">%</label>
+        <label>TAG가 = 기준가 × <input type="number" data-k="tagPct" value="${d.tagPct}" min="1" max="300" step="0.1">%</label>
+        <label>예시 기준가 <input type="number" id="exBase" value="${exBase}" step="1000"> 원</label>
       </div>
-      <div class="small muted" style="margin-top:10px">몰마다 가격이 다른 경우만 아래에 적으세요. 적지 않은 몰은 사방넷 판매가 그대로 보냅니다.</div>
-      <datalist id="mallList">${MALLS.map((m) => `<option value="${m}">`).join('')}</datalist>
-      ${d.exceptions.map((e, i) => `<div class="exrow" data-i="${i}">
-        <input class="mall" list="mallList" value="${esc(e.mall)}" placeholder="쇼핑몰 이름" aria-label="쇼핑몰 이름" maxlength="30">
-        <select aria-label="가격 정하는 방식">${Object.entries(HOW).map(([k, v]) => `<option value="${k}"${e.how === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
-        ${e.how === 'pct' || e.how === 'won' ? `<input type="number" class="val" value="${e.value}" step="${e.how === 'pct' ? '0.1' : '1000'}" aria-label="값"> ${e.how === 'pct' ? '% (깎으면 -)' : '원 (깎으면 -)'}` : ''}
-        <button class="x" data-del="${i}" aria-label="${esc(e.mall)} 예외 지우기">×</button></div>`).join('')}
+      <div class="pwrap"><table class="ptable"><thead><tr><th>쇼핑몰</th><th>계정</th><th>배수</th><th>반올림</th><th>상태</th><th>예시 등록가</th><th>메모</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="pfoot">
-        <button class="btn" id="exAdd" style="padding:6px 12px;font-size:13px">+ 예외 몰 추가</button>
-        <span class="small muted" id="pExample">${esc(exampleText(d))}</span>
+        <button class="btn" id="exAdd" style="padding:6px 12px;font-size:13px">+ 몰·계정 추가</button>
+        <span class="small muted">목록에 없는 몰·계정은 미확인으로 보고 송신하지 않습니다.</span>
         <span style="margin-left:auto"></span>
         <button class="btn" id="pCancel">취소</button><button class="btn primary" id="pSave">저장</button>
       </div></div>`;
   }
-  const cut = (v, d) => Math.floor(v / d.rounding) * d.rounding;
-  function calc(base, e, d) {
-    const v = e.how === 'pct' ? base * (1 + e.value / 100) : e.how === 'won' ? base + e.value : base;
-    return cut(v, d);
-  }
-  function exampleText(d) {
-    const b = 269000;
-    const parts = [`원가 ${won(cut(b * d.costPct / 100, d))}`, `TAG ${won(cut(b * d.tagPct / 100, d))}`]
-      .concat(d.exceptions.filter((e) => e.mall).map((e) => `${e.mall} ${e.how === 'folder' ? '폴더 금액' : won(calc(b, e, d))}`));
-    return '예) 판매가 269,000원 → ' + parts.join(' · ');
-  }
   function readDraft() {
     const el = $('#price');
-    el.querySelectorAll('.basics [data-k]').forEach((i) => { draft[i.dataset.k] = Number(i.value); });
-    el.querySelectorAll('.exrow').forEach((row) => {
-      const e = draft.exceptions[row.dataset.i];
-      e.mall = row.querySelector('.mall').value.trim();
-      const how = row.querySelector('select').value;
-      if (how !== e.how) { e.how = how; e.value = 0; }
-      const v = row.querySelector('.val'); if (v) e.value = Number(v.value) || 0;
+    el.querySelectorAll('.pbase [data-k]').forEach((i) => { draft[i.dataset.k] = Number(i.value); });
+    const eb = $('#exBase'); if (eb) exBase = Number(eb.value) || exBase;
+    el.querySelectorAll('.ptable tr[data-i]').forEach((row) => {
+      const m = draft.malls[row.dataset.i];
+      m.mall = row.querySelector('.nm').value.trim();
+      m.seller = row.querySelector('.sl').value.trim();
+      const mv = row.querySelector('.m').value; m.mult = mv === '' ? null : Number(mv);
+      m.round = row.querySelector('.rd').value; m.status = row.querySelector('.st').value;
+      m.note = row.querySelector('.nt').value;
     });
   }
-  $('#price').addEventListener('change', (e) => {
-    if (!priceEditing) return;
-    readDraft();
-    if (e.target.matches('.exrow select')) drawPrice(); else $('#pExample').textContent = exampleText(draft);
-  });
-  $('#price').addEventListener('input', () => { if (!priceEditing) return; readDraft(); $('#pExample').textContent = exampleText(draft); });
+  const refreshEx = () => {
+    $('#price').querySelectorAll('.ptable tr[data-i]').forEach((row) => {
+      const m = draft.malls[row.dataset.i], ex = mallPrice(m, exBase), td = row.querySelector('.ex');
+      td.className = 'ex' + (ex ? '' : ' no'); td.textContent = ex ? won(ex) : (m.status === '제외' ? '등록 안 함' : '송신 안 함');
+    });
+  };
+  $('#price').addEventListener('change', (e) => { if (!priceEditing) return; readDraft(); if (e.target.matches('.st')) drawPrice(); else refreshEx(); });
+  $('#price').addEventListener('input', () => { if (!priceEditing) return; readDraft(); refreshEx(); });
   $('#price').addEventListener('click', async (e) => {
     const t = e.target.closest('button'); if (!t || !priceEditing) return;
-    if (t.dataset.del !== undefined) { readDraft(); draft.exceptions.splice(Number(t.dataset.del), 1); return drawPrice(); }
+    if (t.dataset.del !== undefined) { readDraft(); draft.malls.splice(Number(t.dataset.del), 1); return drawPrice(); }
     if (t.id === 'exAdd') {
-      readDraft(); draft.exceptions.push({ mall: '', how: 'pct', value: 0 }); drawPrice();
-      const m = [...document.querySelectorAll('#price .mall')].pop(); if (m) m.focus(); return;
+      readDraft(); draft.malls.push({ mall: '', seller: '', mult: null, round: 'r10', status: '미확인', note: '' }); drawPrice();
+      const ins = [...document.querySelectorAll('#price .nm')]; const last = ins.find((x) => !x.value); if (last) last.focus(); return;
     }
     if (t.id === 'pCancel') { priceEditing = false; return drawPrice(); }
     if (t.id === 'pSave') {
       readDraft();
-      draft.exceptions = draft.exceptions.filter((x) => x.mall);
-      const names = draft.exceptions.map((x) => x.mall);
-      if (new Set(names).size !== names.length) return say('같은 쇼핑몰이 두 번 들어가 있습니다. 하나로 합쳐 주세요.');
+      draft.malls = draft.malls.filter((m) => m.mall);
+      const keys = draft.malls.map((m) => m.mall + '|' + m.seller);
+      if (new Set(keys).size !== keys.length) return say('같은 쇼핑몰·계정이 두 번 들어가 있습니다. 하나로 합쳐 주세요.');
+      const bad = draft.malls.find((m) => (m.status === '확정' || m.status === '협의표') && !m.mult);
+      if (bad) return say(`「${bad.mall} / ${bad.seller}」는 배수가 없어 ${bad.status === '확정' ? '확정으로' : '협의표로'} 둘 수 없습니다. 배수를 적거나 미확인으로 바꿔 주세요.`);
       try {
         const r = await api('/api/settings/price', { method: 'PUT', json: { ...draft, basedOn: price.updatedAt } });
         price = (await r.json()).price; priceEditing = false; drawPrice();
