@@ -37,6 +37,12 @@
   /* 상단 */
   .top { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
   .top .who { margin-left:auto; font-size:12.5px; color:var(--muted); }
+  .pcstat { font-size:12.5px; font-weight:700; padding:5px 11px; border-radius:999px; border:1px solid var(--line); background:#fff; white-space:nowrap; }
+  .pcstat::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:1px; background:var(--idle); }
+  .pcstat.on { color:var(--done); border-color:#bfe3c9; background:#f1faf3; } .pcstat.on::before { background:var(--done); }
+  .pcstat.busy { color:var(--accent); border-color:#b9dfd8; background:var(--accent-soft); } .pcstat.busy::before { background:var(--accent); animation:blink 1.2s infinite; }
+  .pcstat.off { color:var(--bad); border-color:var(--bad-line); background:var(--bad-soft); } .pcstat.off::before { background:var(--bad); }
+  @keyframes blink { 50% { opacity:.25; } }
   .msg { font-size:13px; padding:9px 12px; border-radius:8px; margin-bottom:12px; line-height:1.55; }
   .msg.err { color:var(--bad); background:var(--bad-soft); border:1px solid var(--bad-line); }
   .msg.ok { color:var(--accent); background:var(--accent-soft); border:1px solid #b9dfd8; }
@@ -166,9 +172,10 @@
 <div class="top">
   <div>
     <h1>사방넷 자동화</h1>
-    <p class="lead">사진팀이 차수 폴더를 올리면, 사무실 미니PC가 아침마다 내려받아 1차 검수, 이카운트 재고 조회·입고수량 기입, 사방넷 등록·송신을 준비합니다. 실제 등록과 송신은 이 화면에서 승인한 차수만 진행합니다.</p>
+    <p class="lead">사진팀이 차수 폴더를 올리면, 사무실 미니PC가 바로 알림을 받아 내려받고 1차 검수, 이카운트 재고 조회·입고수량 기입, 사방넷 등록·송신을 준비합니다. 실제 등록과 송신은 이 화면에서 승인한 차수만 진행합니다.</p>
   </div>
   <div class="who" id="who"></div>
+  <span class="pcstat hidden" id="pcstat" role="status"></span>
 </div>
 <div id="msg" class="msg hidden" role="status"></div>
 
@@ -250,7 +257,7 @@
     TOOLKIT_PENDING:'직원관리에서 아직 승인되지 않은 계정입니다. 관리자 승인 후 쓸 수 있습니다.',
     TOOLKIT_UNAVAILABLE:'툴킷 로그인 확인 서버에 연결하지 못했습니다. 잠시 뒤 「다시 확인」을 눌러 주세요.',
     ALREADY_EXISTS:'같은 이름의 차수가 이미 있습니다. 목록에서 그 차수를 열어 파일을 더 올리세요.',
-    BAD_BATCH:'차수 이름에 쓸 수 없는 글자가 있습니다. 한글·영문·숫자·공백·괄호·-_.,+&# 만 됩니다.',
+    BAD_BATCH:'차수 이름에 쓸 수 없는 글자가 있습니다. 한글·영문·숫자·공백·괄호·-_.,+ 만 됩니다.',
     BAD_PATH:'파일 이름에 쓸 수 없는 글자가 있습니다.', LOCKED:'업로드 완료한 차수는 잠겨 있습니다. 고치려면 먼저 「다시 고치기」를 누르세요.',
     WRONG_ORDER:'지금 단계에서는 할 수 없는 일입니다. 화면을 새로 불러왔습니다.', STAGE_CHANGED:'그 사이 다른 사람이 단계를 바꿨습니다. 화면을 새로 불러왔습니다.',
     TOO_BIG:'95MB가 넘는 파일은 올릴 수 없습니다.', BUSY:'동시에 여러 명이 바꾸는 중입니다. 잠시 뒤 다시 눌러 주세요.',
@@ -306,9 +313,25 @@
     catch { return autoLogin(); }
     if (me.role === 'staff' && me.name !== au.id) return autoLogin(); // 툴킷에 다른 직원이 로그인함
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#price').classList.remove('hidden');
-    loadPrice();
+    loadPrice(); loadPcStatus();
+    clearInterval(start.timer);
+    // 화면을 열어 두면 30초마다 진행 상황을 새로 불러옴 (미니PC가 처리한 결과가 바로 보이게)
+    start.timer = setInterval(() => { if (document.hidden) return; loadPcStatus(); loadList().catch(() => {}); if (current && !priceEditing) openBatch(current.id).catch(() => {}); }, 30000);
     $('#who').textContent = me.name + ' (툴킷 로그인)';
     await loadList();
+  }
+
+  // ---- 미니PC 연결 상태 ----
+  async function loadPcStatus() {
+    const el = $('#pcstat');
+    try {
+      const d = await (await api('/api/minipc')).json();
+      const p = d.minipc; el.classList.remove('hidden');
+      const ago = p ? Math.round((Date.parse(d.now) - Date.parse(p.at)) / 60000) : null;
+      if (!p || ago > 5) { el.className = 'pcstat off'; el.textContent = p ? `미니PC 연결 끊김 · ${ago}분 전 마지막 확인` : '미니PC 아직 연결 안 됨'; }
+      else if (p.busy) { el.className = 'pcstat busy'; el.textContent = `미니PC 처리 중 · ${p.busy}`; }
+      else { el.className = 'pcstat on'; el.textContent = '미니PC 대기 중 · 올리면 바로 시작'; }
+    } catch { el.classList.add('hidden'); }
   }
 
   // ---- 가격 설정 ----
@@ -495,8 +518,8 @@
   function nextAction(b) {
     const srcN = b.files.filter((f) => f.area === 'src').length;
     switch (b.stage) {
-      case 'uploading': return { cls:'', text:`<b>사진팀: 파일을 다 올렸으면 업로드 완료를 누르세요.</b>지금 ${srcN}개. 완료를 누르면 잠기고, 미니PC가 다음 아침에 가져갑니다.`, btn: srcN ? ['uploaded', '업로드 완료'] : null };
-      case 'uploaded': return { cls:'pc', text:'<b>미니PC가 내려받기를 기다리는 중입니다.</b>매일 아침 자동으로 가져갑니다. 빠진 파일이 있으면 다시 고치기를 누르세요.', btn:['uploading', '다시 고치기', 'plain'] };
+      case 'uploading': return { cls:'', text:`<b>사진팀: 파일을 다 올렸으면 업로드 완료를 누르세요.</b>지금 ${srcN}개. 완료를 누르면 잠기고, 미니PC에 바로 알림이 가서 처리를 시작합니다.`, btn: srcN ? ['uploaded', '업로드 완료'] : null };
+      case 'uploaded': return { cls:'pc', text:'<b>미니PC에 알림을 보냈습니다. 곧 내려받아 1차 검수를 시작합니다.</b>미니PC가 꺼져 있으면 켜질 때 바로 가져갑니다. 빠진 파일이 있으면 다시 고치기를 누르세요.', btn:['uploading', '다시 고치기', 'plain'] };
       case 'downloaded': return { cls:'pc', text:'<b>미니PC가 1차 검수 중입니다.</b>끝나면 결과 파일이 아래 「미니PC 결과」에 올라옵니다.' };
       case 'needs_fix': return { cls:'bad', text:'<b>사진팀 확인이 필요합니다.</b>아래 메모와 결과 파일을 보고 고친 파일을 다시 올린 뒤 업로드 완료를 누르세요.', btn:['uploaded', '고쳐서 업로드 완료'] };
       case 'checked': return { cls:'pc', text:'<b>1차 검수를 통과했습니다. 미니PC가 이카운트에서 재고를 조회해 입고수량을 적는 중입니다.</b>끝나면 「입고수량」 결과 파일이 올라옵니다.', alt:['uploading', '다시 고치기'] };
