@@ -45,6 +45,7 @@
   /* 상품 담기: 단품 검색 · 엑셀 */
   #searchForm input{flex:1;min-width:200px;max-width:440px;}
   .pick2{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;}
+  .when.ovr{color:#1F6FB2;font-weight:700;}
   #found{margin-top:8px;}
   #found .scroll{max-height:360px;}
   #ftbody tr{cursor:pointer;} #ftbody tr.on td{background:#eef3ff;} #ftbody tr.in{cursor:default;color:var(--sub);}
@@ -111,6 +112,14 @@
       <label class="f" for="file">엑셀로 여러 개 담기</label>
       <input type="file" id="file" accept=".xlsx,.xls,.csv">
       <div class="msg" id="fileMsg">첫 번째 열은 상품명, 두 번째 열은 사이즈여야 합니다. (제목 줄이 있어도 됩니다)</div>
+    </div>
+    <div class="pick2">
+      <label class="f" for="priceFile">판매가 엑셀로 바꾸기 — 이카운트에서 방금 고친 가격을 바로 쓸 때</label>
+      <div class="row">
+        <input type="file" id="priceFile" accept=".xlsx,.xls,.csv">
+        <button class="btn btn-out" type="button" id="btnPriceClear" hidden>올린 판매가 지우기</button>
+      </div>
+      <div class="msg" id="priceMsg">이카운트 코드와 판매가 두 열만 있으면 돼요(제목 줄 있어도 됨). 목록에 담긴 상품과 앞으로 담는 상품의 판매가가 엑셀 값으로 바뀌어요. 이 컴퓨터에만 기억되고, 서버가 이카운트에서 더 새 정보를 받으면 그 값이 쓰여요.</div>
     </div>
   </div>
 
@@ -287,6 +296,68 @@ $('file').addEventListener('change', async e => {
   } catch (err) { msg(err.message, 'bad'); }
 });
 
+/* ── 판매가 엑셀로 바꾸기 (이카운트 코드 + 판매가, 이 컴퓨터에만 기억) ──
+   서버 캐시는 가격만 고친 품목을 몇 시간 뒤에 받으므로, 직원이 올린 값을 먼저 쓴다.
+   서버가 올린 시각보다 나중에 이카운트 정보를 받은 품목은 서버 값을 쓴다(자동으로 끝남). */
+const PLS = 'buyest.tagPriceOverride';
+const ncode = s => String(s == null ? '' : s).trim().toUpperCase().replace(/^0+(?=.)/, '');
+let ovr = {};
+try { ovr = JSON.parse(localStorage.getItem(PLS) || '{}') || {}; } catch (e) { ovr = {}; }
+(function prune() { const lim = Math.floor(Date.now() / 1000) - 7 * 86400; Object.keys(ovr).forEach(k => { if (!ovr[k] || ovr[k].ts < lim) delete ovr[k]; }); })();
+function saveOvr() { try { localStorage.setItem(PLS, JSON.stringify(ovr)); } catch (e) {} }
+function pmsg(t, cls) { $('priceMsg').className = 'msg ' + (cls || ''); $('priceMsg').textContent = t; }
+function ovrFor(it) {
+  const o = it && it.code ? ovr[ncode(it.code)] : null;
+  if (!o) return null;
+  if (it.synced && it.synced > o.ts + skew) return null;          // 서버가 그 뒤에 이카운트에서 새로 받음 → 서버 값
+  return o;
+}
+function applyOvr() {
+  items.forEach(it => {
+    const o = ovrFor(it);
+    if (o && it._ov !== o.ts) { it.price = o.price; it._ov = o.ts; }   // 한 번만 덮어써서, 그 뒤 손으로 고친 값은 그대로 둔다
+  });
+}
+function ovrCount() { return Object.keys(ovr).length; }
+function showOvrState() { $('btnPriceClear').hidden = !ovrCount(); }
+showOvrState();
+if (ovrCount()) pmsg('엑셀로 올린 판매가 ' + ovrCount() + '개를 기억하고 있어요. 담는 상품에 자동으로 쓰여요.', 'ok');
+
+$('priceFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const aoa = (await readSheet(f)).map(r => r.map(c => String(c == null ? '' : c).trim()));
+    let ci = 0, pi = 1, start = 0;
+    for (let r = 0; r < Math.min(5, aoa.length); r++) {               // 제목 줄 찾기: '코드' 열과 '가격' 열
+      const c = aoa[r].findIndex(v => /코드/.test(v)), p = aoa[r].findIndex(v => /판매가|출고단가|단가|가격/.test(v));
+      if (c > -1 && p > -1) { ci = c; pi = p; start = r + 1; break; }
+    }
+    const num = v => { const n = parseFloat(String(v).replace(/[^\d.]/g, '')); return isFinite(n) && n > 0 ? Math.round(n) : 0; };
+    if (start === 0 && aoa.length && !num(aoa[0][pi])) start = 1;     // 제목 줄 이름이 달라도 첫 줄 가격이 숫자가 아니면 건너뛴다
+    const now = Math.floor(Date.now() / 1000), add = {}; let bad = 0;
+    aoa.slice(start).forEach(r => {
+      const c = ncode(r[ci]), p = num(r[pi]);
+      if (!c && !String(r[pi] || '').trim()) return;
+      if (!c || !p) { bad++; return; }
+      add[c] = { price: String(p), ts: now };
+    });
+    const n = Object.keys(add).length;
+    if (!n) { pmsg('코드와 판매가를 못 찾았어요. 첫 열에 이카운트 코드, 둘째 열에 판매가를 넣어 주세요.', 'bad'); return; }
+    Object.assign(ovr, add); saveOvr();
+    items.forEach(it => { if (it.code && add[ncode(it.code)]) it._ov = null; });   // 새로 올린 값은 다시 적용
+    const inList = items.filter(it => it.code && add[ncode(it.code)]);
+    applyOvr(); drawList(); showOvrState();
+    const changed = inList.filter(it => it._ov === now).length, newer = inList.length - changed;
+    pmsg(n + '개 판매가를 올렸어요.' + (changed ? ' 목록에 있던 ' + changed + '줄을 바꿨어요.' : '') + (newer ? ' ' + newer + '줄은 서버가 이카운트에서 더 최근에 받은 값이 있어서 그대로 뒀어요.' : '') + (bad ? ' 코드나 가격이 비어 있는 ' + bad + '줄은 뺐어요.' : ''), bad ? '' : 'ok');
+  } catch (err) { pmsg(err.message || '파일을 읽지 못했어요.', 'bad'); }
+  e.target.value = '';
+});
+$('btnPriceClear').addEventListener('click', () => {
+  ovr = {}; saveOvr(); showOvrState();
+  pmsg('올린 판매가를 지웠어요. 이미 목록에 바뀐 값은 그대로이니, 필요하면 목록을 다시 담아 주세요.', '');
+  drawList();
+});
+
 /* ── 단품 검색 → 체크 → 담기 ── */
 let found = [], picked = new Set(), searchSeq = 0;
 function smsg(t, cls) { $('searchMsg').className = 'msg ' + (cls || ''); $('searchMsg').textContent = t; }
@@ -354,6 +425,7 @@ $('btnAdd').addEventListener('click', () => {
 });
 
 function drawList() {
+  applyOvr();
   $('listCard').style.display = items.length ? 'block' : 'none';
   $('setCard').style.display = items.length ? 'block' : 'none';
   $('calCard').style.display = items.length ? 'block' : 'none';
@@ -362,7 +434,7 @@ function drawList() {
     const cand = it.status === 'multi' ? '<select data-c="' + i + '"><option value="">후보 고르기</option>' + it.cands.map((c, k) => '<option value="' + k + '">' + esc(c.ec_name) + ' / ' + esc(c.size) + ' / ' + esc(c.code) + '</option>').join('') + '</select>' : '';
     const inp = k => '<td><input type="text" data-i="' + i + '" data-k="' + k + '" value="' + esc(it[k]) + '" style="width:' + (k === 'style' ? 150 : k === 'barcode' ? 100 : 90) + 'px"></td>';
     return '<tr><td style="color:' + st[1] + ';font-weight:700;white-space:nowrap;">' + st[0] + '</td>' +
-      '<td style="min-width:220px;">' + esc(it.src.name) + '<br><span style="color:var(--sub)">' + esc(it.src.size) + (it.code ? ' → ' + esc(it.size) : '') + '</span>' + whenLine(it) + cand + '</td>' +
+      '<td style="min-width:220px;">' + esc(it.src.name) + '<br><span style="color:var(--sub)">' + esc(it.src.size) + (it.code ? ' → ' + esc(it.size) : '') + '</span>' + (it._ov && ovrFor(it) && fmtPrice(it.price) === fmtPrice(ovrFor(it).price) ? '<span class="when ovr">엑셀로 올린 판매가 ' + esc(fmtPrice(it.price)) + '원</span>' : whenLine(it)) + cand + '</td>' +
       ['brand', 'style', 'origin', 'price', 'barcode'].map(inp).join('') +
       '<td><input type="number" min="0" max="999" value="' + it.qty + '" data-q="' + i + '"></td><td><button class="x" data-d="' + i + '" title="빼기" aria-label="빼기">×</button></td></tr>';
   }).join('');
