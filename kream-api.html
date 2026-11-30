@@ -143,6 +143,7 @@
   body:not(.mapmode) #mapPanel{display:none;}
   body:not(.stkmode) #stkPanel{display:none;}
   body:not(.cxmode) #cxPanel{display:none;}
+  body:not(.mtmode) #mtPanel{display:none;}
   body.alt #demoTag{display:none;}   /* ①②③ 탭은 실제 크림·재고 자료라 옛 시험 화면의 '시험 데이터' 표시를 감춘다 */
   .mp{padding:0 24px 80px;}
   .mp-bar{display:flex;gap:10px;align-items:center;padding:14px 0;flex-wrap:wrap;}
@@ -172,7 +173,7 @@
   .lnk{border:0;background:none;color:var(--blue);font:inherit;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;}
   .note.lock{border-left-color:var(--amber);}
   /* ② 크림 판매자 센터 '입찰 내역 관리'와 같은 모양: 청회색 바탕·흰 카드·높이 40 컨트롤·초록 선택 표시 */
-  body.stkmode,body.mapmode,body.cxmode{--bg:#f3f4f6;--line:#e4e4e7;--hov:#fafafa;}
+  body.stkmode,body.mapmode,body.cxmode,body.mtmode{--bg:#f3f4f6;--line:#e4e4e7;--hov:#fafafa;}
   .kcard{background:#fff;border-radius:12px;padding:24px;margin:0 0 16px;}
   .kcard h2{margin:0 0 16px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;}
   .kcard h2 .g{color:#17803f;font-weight:700;}
@@ -185,10 +186,10 @@
   .kb{height:40px;padding:0 20px;border:1px solid #e4e4e7;border-radius:10px;background:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;}
   .kb:hover{background:#fafafa;} .kb.pri{background:#18181b;border-color:#18181b;color:#fff;} .kb.pri:hover{background:#3f3f46;} .kb.sm{height:36px;padding:0 14px;font-size:13px;}
   .kcard .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;} .kcard .hd h2{margin:0;}
-  body.stkmode .chips,body.mapmode .chips,body.cxmode .chips{margin-bottom:14px;}
-  body.stkmode .chips button,body.mapmode .chips button,body.cxmode .chips button{height:36px;padding:0 16px;border:1px solid #e4e4e7;border-radius:20px;font-weight:500;color:#27272a;}
-  body.stkmode .chips button[aria-selected=true],body.mapmode .chips button[aria-selected=true],body.cxmode .chips button[aria-selected=true]{background:#f1faf4;border-color:#5bc77f;color:#17803f;font-weight:600;} body.stkmode .chips button[aria-selected=true] span,body.mapmode .chips button[aria-selected=true] span,body.cxmode .chips button[aria-selected=true] span{color:#17803f;}
-  body.stkmode .chips button span,body.mapmode .chips button span,body.cxmode .chips button span{color:#17803f;font-weight:600;}
+  body.stkmode .chips,body.mapmode .chips,body.cxmode .chips,body.mtmode .chips{margin-bottom:14px;}
+  body.stkmode .chips button,body.mapmode .chips button,body.cxmode .chips button,body.mtmode .chips button{height:36px;padding:0 16px;border:1px solid #e4e4e7;border-radius:20px;font-weight:500;color:#27272a;}
+  body.stkmode .chips button[aria-selected=true],body.mapmode .chips button[aria-selected=true],body.cxmode .chips button[aria-selected=true],body.mtmode .chips button[aria-selected=true]{background:#f1faf4;border-color:#5bc77f;color:#17803f;font-weight:600;} body.stkmode .chips button[aria-selected=true] span,body.mapmode .chips button[aria-selected=true] span,body.cxmode .chips button[aria-selected=true] span,body.mtmode .chips button[aria-selected=true] span{color:#17803f;}
+  body.stkmode .chips button span,body.mapmode .chips button span,body.cxmode .chips button span,body.mtmode .chips button span{color:#17803f;font-weight:600;}
   /* ③ 취소할 입찰: 판정과 그 이유, 취소 버튼과 진행 상태를 한 칸에서 읽는다 */
   .cx-scan{display:flex;gap:14px;align-items:center;flex-wrap:wrap;} .cx-scan .h{color:#52525b;}
   .cx-warn{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:#fdf3e7;color:#8a4b08;line-height:1.55;}
@@ -197,7 +198,7 @@
   .cx-sub[hidden]{display:none;}
   .cx-hero{border:2px solid #18181b;} .cx-hero h2{font-size:22px;} .cx-hero h2 b{color:#c2261a;font-size:30px;margin-left:6px;} .cx-hero .finfo{margin-bottom:0;} .cx-hero .cx-warn{margin:0 0 10px;}
   .cx-help{margin-top:14px;} .cx-help summary{cursor:pointer;font-weight:600;margin-bottom:10px;}
-  .adm-t{font-size:13px;} body:not(.adm) .modes [data-mode=map],body:not(.adm) .modes [data-mode=stock]{display:none;} body:not(.adm) .modes button+button{border-left:0;}
+  .adm-t{font-size:13px;} body:not(.adm) .modes [data-mode=map],body:not(.adm) .modes [data-mode=stock]{display:none;} body:not(.adm) .modes [data-mode=cancel]{border-left:0;}
   .cx-guide h2 .g{color:#c2261a;} .cx-guide h2 .b{color:#17803f;}
   .cx-key{margin:0 0 14px;padding:12px 16px;border:1px solid #f0c9a0;background:#fdf3e7;border-radius:10px;line-height:1.7;} .cx-key ul{margin:4px 0 0;padding-left:20px;} .cx-key em{font-style:normal;font-weight:700;}
   ul.cx-steps{margin-bottom:0;}
@@ -210,6 +211,42 @@
   .kflow i.ok{background:#dff3e6;color:#12652f;} .kflow i.hand{background:#fdf3e7;color:#8a4b08;}
   .kflow h3{font-size:14px;margin:16px 0 6px;} .kflow ul{margin:0 0 16px;padding-left:18px;line-height:1.75;color:#3f3f46;}
   @media (max-width:1100px){.kflow ol{grid-template-columns:1fr;}}
+  /* 연결할 상품: 크림에 걸린 사이즈 아래에 후보별 우리 재고를 줄 맞춰 보여 준다 */
+  .mt-hero h2{font-size:22px;} .mt-hero h2 b{font-size:30px;margin-left:6px;color:var(--ink);}
+  .mt-key{display:flex;gap:18px;flex-wrap:wrap;color:#3f3f46;font-size:13px;} .mt-key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid;}
+  .mt-key i.keep{background:#eef8f2;border-color:#17803f;} .mt-key i.target{background:#fdecea;border-color:#c2261a;} .mt-key i.review{background:#fdf3e7;border-color:#b25e09;}
+  .mt-item{border:1px solid #e4e4e7;border-radius:12px;padding:16px 18px;margin:0 0 14px;}
+  .mt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;} .mt-head b.nm{font-size:15px;}
+  .mt-bids{white-space:nowrap;color:#52525b;} .mt-bids b{font-size:20px;color:var(--ink);margin:0 2px;}
+  .mt-warn{margin:10px 0 0;padding:8px 12px;border-radius:8px;background:#fdf3e7;color:#8a4b08;}
+  .mt-wrap{overflow-x:auto;margin-top:12px;border:1px solid #e4e4e7;border-radius:10px;}
+  table.mt-grid{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;}
+  .mt-grid th,.mt-grid td{border-bottom:1px solid #ececf0;padding:8px 10px;} .mt-grid tbody tr:last-child>*{border-bottom:0;}
+  .mt-grid thead th{position:static;top:auto;background:#fafafa;font-weight:600;color:#52525b;white-space:nowrap;text-align:center;}
+  .mt-grid thead th.l,.mt-grid thead th.a{position:sticky;top:auto;}
+  .cxd-tag.mt-tag{background:#f4f4f5;color:#3f3f46;}
+  .mt-grid .l{position:sticky;left:0;z-index:2;background:#fff;text-align:left;width:380px;min-width:340px;max-width:420px;border-right:1px solid #ececf0;}
+  .mt-grid thead .l{background:#fafafa;} .mt-grid th.l{font-weight:400;}
+  .mt-grid .a{position:sticky;right:0;z-index:2;background:#fff;text-align:right;white-space:nowrap;border-left:1px solid #ececf0;width:1%;} .mt-grid thead .a{background:#fafafa;}
+  .mt-grid td.c{text-align:center;min-width:54px;font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;}
+  .mt-grid td.c.keep{background:#eef8f2;color:#17803f;} .mt-grid td.c.target{background:#fdecea;color:#c2261a;} .mt-grid td.c.review{background:#fdf3e7;color:#8a4b08;} .mt-grid td.c.none{color:#a1a1aa;font-weight:400;}
+  .mt-grid tr.asks td.c{font-weight:500;color:#3f3f46;font-size:13px;}
+  .mt-cand{display:flex;gap:12px;align-items:flex-start;}
+  .mt-img{flex:none;width:76px;height:76px;border-radius:8px;border:1px solid #e4e4e7;background:#f4f4f5;display:grid;place-items:center;overflow:hidden;font-size:11px;color:#71717a;text-align:center;}
+  .mt-img img{width:100%;height:100%;object-fit:cover;}
+  .mt-cand .info{min-width:0;line-height:1.55;} .mt-cand .info .pn{color:#52525b;} .mt-cand .info .cxd-tag{margin-left:6px;}
+  .mt-sum b.keep{color:#17803f;} .mt-sum b.target{color:#c2261a;} .mt-sum b.review{color:#8a4b08;}
+  .mt-grid tr.taken .l{opacity:.6;}
+  .mt-acts{display:flex;flex-direction:column;gap:6px;align-items:stretch;} .mt-acts a.mini{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;}
+  .mt-foot{display:flex;gap:12px;align-items:center;margin-top:12px;color:#71717a;font-size:13px;}
+  .mt-done{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:10px;background:#f1faf4;color:#12652f;}
+  .mt-two{display:grid;grid-template-columns:200px 1fr;gap:16px;margin:0 0 14px;} .mt-two .mt-img{width:200px;height:200px;}
+  .mt-bad{margin:6px 0 0;padding:6px 10px;border-radius:8px;background:#fdecea;color:#a11d12;font-weight:600;line-height:1.5;}
+  #mtDlg .mt-bad,#mtDlg .mt-warn{margin:0 0 10px;}
+  .mt-ck{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;font-weight:600;line-height:1.5;cursor:pointer;} .mt-ck input{width:18px;height:18px;margin:2px 0 0;accent-color:#18181b;flex:none;}
+  .mt-recent{margin:0 0 16px;padding:12px 14px;border-radius:10px;background:#f1faf4;color:#12652f;} .mt-recent div{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;}
+  .mt-have{margin:8px 0 0;color:#12652f;}
+  .mt-two dl{margin:0;line-height:1.6;} .mt-two dt{color:#71717a;font-size:12px;} .mt-two dd{margin:0 0 10px;}
   .cxd-how{margin:0 0 10px;padding-left:20px;color:#3f3f46;font-size:13px;line-height:1.7;}
   .cx-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 16px;padding:0;list-style:none;}
   .cx-steps li{background:#f4f4f5;border-radius:10px;padding:12px 14px;line-height:1.6;}
@@ -270,7 +307,7 @@
   <div class="titlebar">
     <h1>크림 운영</h1>
     <div class="modes" role="tablist" aria-label="작업 선택">
-      <button type="button" data-mode="map" aria-selected="false">① 연결 정리<span class="mb num" id="mapBadge"></span></button><button type="button" data-mode="stock" aria-selected="true">② 재고·가격 관리</button><button type="button" data-mode="cancel" aria-selected="false">지금 뺄 입찰</button>
+      <button type="button" data-mode="map" aria-selected="false">① 연결 정리<span class="mb num" id="mapBadge"></span></button><button type="button" data-mode="stock" aria-selected="true">② 재고·가격 관리</button><button type="button" data-mode="cancel" aria-selected="false">지금 뺄 입찰</button><button type="button" data-mode="match" aria-selected="false">연결할 상품</button>
     </div>
     <button type="button" class="lnk adm-t" id="admToggle">관리 화면 열기</button>
     <span class="demo" id="demoTag" hidden>시험 데이터 · 실제로 전송하지 않음</span>
@@ -369,7 +406,7 @@
     <li><em>취소한 입찰은 되살릴 수 없어요.</em> 다시 팔려면 크림에서 새로 입찰해야 해요.</li>
     <li><em>취소 필요</em>는 재고가 0이거나, 재고보다 입찰이 많은 경우예요. 많은 경우에는 재고 수만큼 싼 입찰을 남기고 나머지가 대상이에요.</li>
     <li>상품이나 재고가 이상하면 취소하지 말고 <em>연결 보기</em>에서 품번을 확인하세요. 틀린 연결은 <em>연결 해제</em>를 눌러요.</li>
-    <li><em>아직 비교 못 함</em>은 지금 뺄 입찰 숫자에 없어요. 재고가 없다는 뜻이 아니에요. <em>우리 품번 연결</em>을 해 두면 비교돼요.</li>
+    <li><em>아직 비교 못 함</em>은 지금 뺄 입찰 숫자에 없어요. 재고가 없다는 뜻이 아니에요. <em>연결할 상품</em>에서 사진과 색상을 보고 연결하면 비교돼요.</li>
     <li>버튼이 <em>취소 잠김</em>이면 이카운트 재고를 새로 받지 못한 상태예요. 재고가 갱신되면 풀려요.</li>
     <li>이 화면은 <em>자동으로 취소하지 않고</em>, 크림에 입찰을 올리거나 가격을 바꾸지 않아요.</li>
   </ul>
@@ -540,6 +577,22 @@
   </div>
 </section>
 
+<section class="mp" id="mtPanel" aria-label="연결할 상품">
+  <div class="kcard cx-hero mt-hero">
+    <h2><span>연결할 상품 <b id="mtBig" class="num">…</b></span></h2>
+    <p class="finfo" style="margin-bottom:12px">크림 상품과 우리 품번을 짝지으면 재고와 비교돼요. <b>재고 숫자가 아니라 사진과 색상</b>을 보고, 같은 상품일 때만 <b>이 품번이 맞아요</b>를 누르세요. 확실하지 않으면 그냥 두세요.</p>
+    <div class="mt-key"><span><i class="keep"></i>재고 있음(유지)</span><span><i class="target"></i>연결하면 뺄 입찰이 돼요</span><span><i class="review"></i><b>?</b> 아직 비교 못 함</span></div>
+    <p class="cx-warn" id="mtWarn" hidden></p>
+  </div>
+  <div class="kcard">
+    <div id="mtRecent"></div>
+    <div class="chips" id="mtChips" role="tablist" aria-label="후보 있고 없음"></div>
+    <form class="cx-search" id="mtFilter"><input class="kin" type="search" id="mtQ" placeholder="상품명 · 크림 모델번호" aria-label="연결할 상품 검색"><button class="kb pri" type="submit">검색</button></form>
+    <div id="mtBody"><div class="empty">불러오는 중이에요…</div></div>
+    <button class="btn more" type="button" id="mtMore" hidden></button>
+  </div>
+</section>
+
 <section class="mp" id="mapPanel" aria-label="크림 매핑 관리">
   <div class="kcard cx-guide">
     <h2><span>① <span class="b">우리 품번과 크림 상품이 맞게 연결됐는지</span> 관리하는 곳입니다</span></h2>
@@ -620,6 +673,12 @@
     <div id="cxdResults"></div>
   </div>
   <div class="df"><span class="sp"></span><button class="btn" data-close>닫기</button></div>
+</dialog>
+
+<dialog class="modal" id="mtDlg" aria-labelledby="mtDlgT">
+  <div class="dh"><h2 id="mtDlgT">이 품번으로 연결할까요?</h2><button class="x" data-close aria-label="닫기">×</button></div>
+  <div class="db"><div id="mtDlgBody"></div><p class="cxd-msg err" id="mtDlgErr" role="alert"></p></div>
+  <div class="df"><span class="sp"></span><button class="btn" data-close>닫기</button><button class="btn pri" type="button" id="mtDlgOk" disabled>연결하기</button></div>
 </dialog>
 
 <div id="toast" aria-live="polite"></div>
@@ -1016,10 +1075,12 @@
     document.body.classList.toggle('mapmode',m==='map');
     document.body.classList.toggle('stkmode',m==='stock');
     document.body.classList.toggle('cxmode',m==='cancel');
+    document.body.classList.toggle('mtmode',m==='match');
     document.querySelectorAll('.modes button').forEach(function(b){ b.setAttribute('aria-selected',String(b.dataset.mode===m)); });
     if(m==='map'){ if(!M.loaded) boot(); }
     if(m==='stock'){ if(!SK.loaded) skBoot(); else skReload(); }   // ①에서 연결을 바꾸고 돌아오면 바로 보이게 다시 읽는다
     if(m==='cancel') cxOpen();
+    if(m==='match') mtReload();
     window.scrollTo({top:0});
     setTimeout(function(){ document.documentElement.style.setProperty('--topH',$('top').offsetHeight+'px'); },0);
   }
@@ -1354,6 +1415,9 @@
     ['지금 뺄 입찰은 무엇인가요?','크림에 걸린 입찰을 <b>이카운트 재고</b>와 비교해, 재고가 없거나 재고보다 많이 걸린 입찰을 찾아 주는 곳이에요. <b>입찰 취소</b>를 누르면 크림의 실제 입찰이 취소되고 되살릴 수 없어요. 자동으로 취소하지는 않아요.'],
     ['지금 뺄 입찰은 어떻게 쓰나요?','서버가 재고가 새로 들어올 때마다 자동으로 확인해요. 목록에서 상품·우리 품번·재고를 보고, 표 왼쪽 위 칸으로 <b>취소 필요</b> 입찰을 모두 고른 뒤 <b>선택한 입찰 취소</b>를 눌러요. 품번이 연결 안 된 상품은 <b>아직 비교 못 함</b>에서 연결할 수 있어요.'],
     ['팔린 상품은 어떻게 빠지나요?','크림에서 팔리면 <b>이카운트에 판매를 입력해야</b> 재고에서 빠져요. 입력이 빠지면 팔린 상품이 <b>유지</b>로 남아요. 재고는 10~19시 매시와 새벽 3시에 가져와요.'],
+    ['연결할 상품은 어떻게 쓰나요?','입찰이 많은 상품부터 우리 품번 <b>후보</b>를 보여 줘요. <b>크림에서 사진 보기</b>를 열어 상품과 색상이 같은지 확인한 뒤 <b>이 품번이 맞아요</b>를 누르고, 확인창에 표시한 다음 연결해요. 칸의 숫자는 그 사이즈의 우리 재고이고, 빨간 칸은 연결하면 <b>지금 뺄 입찰</b>에 올라와요. 후보가 없으면 <b>다른 품번 직접 찾기</b>를 쓰세요.'],
+    ['같은 상품이 품번 여러 개면요?','시즌이나 재입고로 품번이 나뉜 같은 상품은 <b>모두 연결해야 재고가 합쳐져요.</b> 하나를 연결하면 바로 아래에서 <b>이 품번도 합치기</b>를 할 수 있어요. 하나만 연결하면 재고가 있는데도 뺄 입찰로 보일 수 있어요. 색상이 다르면 합치지 마세요. 그 화면을 벗어났으면 <b>지금 뺄 입찰</b>의 <b>연결 보기</b>에서 품번을 더 연결해요.'],
+    ['잘못 연결했어요','연결한 직후에는 화면 위 <b>방금 연결한 품번</b>에서 <b>연결 해제</b>를 눌러요. 나중에는 <b>지금 뺄 입찰</b>에서 그 상품 줄의 <b>연결 보기 → 연결 해제</b>를 눌러요. 해제한 품번은 자동으로 다시 연결되지 않아요.'],
     ['취소 기록은 어디서 보나요?','지금 뺄 입찰 화면 아래쪽 <b>취소 기록</b>에서 누가 언제 무엇을 취소했는지 볼 수 있어요. 이 화면에서 누른 것만 남고, 입찰번호는 크림 판매자센터의 주문/보관번호와 같아요.'],
     ['"아직 비교 못 함"은 재고가 없다는 뜻인가요?','<b>아니요.</b> 품번을 연결하기 전이거나, 사이즈 표기를 못 맞췄거나, 비슷한 표기에 재고가 있는 경우예요. 재고가 있을 수 있으니 취소하기 전에 재고를 먼저 확인하세요.'],
     ['점검 버튼(점검표 5항목)','연결, 이카운트 재고, 가격 범위(하한~상한), 중복·충돌, 요청 형식 5가지를 확인해요. 하나라도 실패하면 이유가 보입니다. 크림으로는 아무것도 보내지 않아요.'],
@@ -1598,7 +1662,7 @@
     $('cxBig').textContent=j.scanned_at?nf(j.counts.target)+'건':'확인 전';
     $('cxLock').hidden=!cxStale();
     $('cxUncmp').hidden=!(j.scanned_at&&j.counts.review>0);
-    if(!$('cxUncmp').hidden) $('cxUncmp').innerHTML='<b>아직 비교 못 한 입찰 '+nf(j.counts.review)+'건</b>은 이 숫자에 없어요. 재고가 있는지 확인되지 않은 입찰이에요.';
+    if(!$('cxUncmp').hidden) $('cxUncmp').innerHTML='<b>아직 비교 못 한 입찰 '+nf(j.counts.review)+'건</b>은 이 숫자에 없어요. 재고가 있는지 확인되지 않은 입찰이에요. <button type="button" class="lnk" data-mode="match">연결할 상품 보기</button>';
     if(!j.scanned_at) $('cxInfo').innerHTML='아직 확인한 적이 없어요. <b>지금 다시 확인</b>을 누르면 크림에 걸린 입찰을 읽어 이카운트 재고와 비교해요.';
     else $('cxInfo').innerHTML='마지막 확인 <b>'+when(j.scanned_at)+'</b> ('+ago(j.scanned_at)+') · 읽은 입찰 <b class="num">'+nf(j.fetched)+'</b>건<br>비교한 이카운트 재고 <b>'+when(j.used_stock_at)+'</b> 기준';
     if(j.stock&&j.stock.stale) w.push('이카운트 재고가 9시간 넘게 갱신되지 않았거나 마지막 갱신이 실패했어요. 지금은 이 목록으로 취소를 판단하지 마세요.');
@@ -1834,7 +1898,7 @@
       var v=j.verdicts;
       toast(j.list_stale?CXSTALE:(v?'연결했어요. 이 상품 입찰: 취소 필요 '+nf(v.zero+v.excess)+' · 유지 '+nf(v.keep)+' · 비교 못 함 '+nf(v.review):'연결했어요.'));
       if(seq===CX.lseq) $('cxDlg').close();
-      return cxReload();
+      return pageReload();
     }).catch(function(e){
       if(e.data&&e.data.need_confirm&&!force){
         if(seq!==CX.lseq){ toast('창이 바뀌어 '+raw+' 는 연결하지 않았어요.'); return; }
@@ -1846,7 +1910,7 @@
   }
   function cxdChange(body,done){
     var seq=CX.lseq;
-    return api(body).then(function(j){ toast(j.list_stale?CXSTALE:done); cxReload(); if(seq===CX.lseq) return cxdInfo(); }).catch(function(e){ if(seq===CX.lseq) cxdMsg(e.message,true); else toast(e.message); });
+    return api(body).then(function(j){ toast(j.list_stale?CXSTALE:done); pageReload(); if(seq===CX.lseq) return cxdInfo(); }).catch(function(e){ if(seq===CX.lseq) cxdMsg(e.message,true); else toast(e.message); });
   }
   $('cxdForm').addEventListener('submit',function(e){ e.preventDefault(); cxdSearch(); });
   $('cxBody').addEventListener('click',function(e){
@@ -1877,6 +1941,165 @@
     else if(b.dataset.cxu!==undefined){ var pid=CX.link.pid; if(confirm('이 품번의 크림 연결을 해제할까요?')) cxdChange({action:'unmap',style_norm:b.dataset.cxu,expect_pid:pid},'연결을 해제했어요.'); }
     else if(b.dataset.cxr!==undefined){ cxdChange({action:'requeue',style_norm:b.dataset.cxr,expect_pid:CX.link.pid},'이 상품과의 후보 연결을 지웠어요.'); }
   });
+  /* 연결할 상품: 아직 비교 못 하는 크림 상품과 우리 품번 후보. 연결은 사람이 확인창에서 눌러야만 저장된다. */
+  var MT={tab:'cand',q:'',page:1,rows:[],total:0,counts:null,seq:0,pick:null,done:{},recent:[],tok:0,stock:null};
+  var MTR={linked:'자동 찾기 후보',same:'품번 같음',token:'품번 앞부분 같음',part:'뒷번호 같음',maxmara:'막스마라 번호 일치',basecolor:'번호·색상 코드 일치',namecolor:'이름·색상번호 일치',longer:'앞부분 같음',shorter:'앞부분만 같음'};
+  var MTC=[['cand','후보 있음'],['none','후보 없음'],['all','전체']];
+  var MTIMG='https://buyest.co.kr/data/product/';
+  /* 상품 이름의 색상 낱말 묶음. 두 이름에 색상이 있는데 겹치는 묶음이 없으면 경고한다(참고용, 확인은 사진으로). */
+  var MTCOL=[['블랙'],['화이트'],['네이비'],['블루','스카이'],['베이지','샌드'],['아이보리','크림','에크루','내추럴','네추럴'],['그레이','차콜'],['브라운','카멜','타우페','토프','모카'],['그린','카키','올리브','민트'],['레드','버건디','와인'],['핑크','로즈'],['옐로','머스타드'],['오렌지'],['퍼플','라벤더','바이올렛'],['실버'],['골드']];
+  function mtColors(name){ var t=String(name||'').replace(/모카신|블루종/g,' '), g=[], w=[]; MTCOL.forEach(function(words,i){ words.forEach(function(x){ if(t.indexOf(x)>=0){ if(g.indexOf(i)<0) g.push(i); w.push(x); } }); }); return {g:g,w:w}; }
+  function mtColorBad(p,c){ var a=mtColors(p.name_kr), b=mtColors(c.name); if(!a.g.length||!b.g.length||a.g.some(function(i){ return b.g.indexOf(i)>=0; })) return ''; return '색상 이름이 달라요: 크림 '+a.w.join('·')+' / 우리 '+b.w.join('·'); }
+  function pageReload(){ return document.body.classList.contains('mtmode')?mtReload():cxReload(); }
+  function mtApi(page){ return api({action:'match_list',tab:MT.tab,q:MT.q,page:page}); }
+  function mtCounts(c){
+    MT.counts=c;
+    $('mtBig').textContent=nf(c.all.products)+'개';
+    $('mtChips').innerHTML=MTC.map(function(x){ return '<button type="button" role="tab" data-mtt="'+x[0]+'" aria-selected="'+(MT.tab===x[0])+'">'+x[1]+'<span>상품 '+nf(c[x[0]].products)+' · 입찰 '+nf(c[x[0]].bids)+'</span></button>'; }).join('');
+  }
+  /* 지금 펼쳐 둔 쪽까지 다시 읽는다. */
+  function mtReload(){
+    var seq=++MT.seq, pages=MT.page, all=[];
+    function get(p){
+      return mtApi(p).then(function(j){
+        if(seq!==MT.seq) return;
+        all=all.concat(j.rows); mtCounts(j.counts); MT.total=j.total; mtStock(j.stock);
+        if(p<pages&&all.length<j.total) return get(p+1);
+        MT.page=p; MT.rows=all; MT.done={}; mtRender();
+      });
+    }
+    return get(1).catch(function(e){ if(seq!==MT.seq) return; $('mtBody').innerHTML='<div class="empty">목록을 불러오지 못했어요.<br>'+esc(e.message)+'</div>'; $('mtMore').hidden=true; });
+  }
+  function mtThumb(file,alt){
+    if(!file) return '<div class="mt-img">사진 없음</div>';
+    return '<a class="mt-img" href="'+MTIMG+encodeURIComponent(file)+'" target="_blank" rel="noopener" title="크게 보기"><img loading="lazy" src="'+MTIMG+'thumb-260X260-'+encodeURIComponent(file)+'" data-full="'+MTIMG+encodeURIComponent(file)+'" alt="'+esc(alt)+'"></a>';
+  }
+  function mtSummary(a){
+    if(!a) return '';
+    if(a.blocked) return '<div class="mt-sum"><b class="review">다른 자동 후보가 남아 있어 아직 비교되지 않아요.</b> 아래 직접 찾기에서 아닌 후보를 지워 주세요.</div>';
+    if(!a.keep&&!a.target){
+      var why=(a.reasons||[]).map(function(k){ return (CXR[k]||['',k])[1]; }).join(' / ');
+      return '<div class="mt-sum"><b class="review">'+(a.review?'연결해도 아직 비교 못 해요'+(why?': '+esc(why):'.'):'비교할 일반 입찰이 없어요(보관판매).')+'</b></div>';
+    }
+    return '<div class="mt-sum">연결하면 입찰 <b class="keep">유지 '+nf(a.keep)+'</b> · <b class="target">뺄 입찰 '+nf(a.target)+'</b>'+(a.review?' · <b class="review">비교 못 함 '+nf(a.review)+'</b>':'')+'</div>';
+  }
+  /* 사이즈 표: 크림에 걸린 사이즈 아래에 후보별 우리 재고. merge 면 이미 연결한 품번과 합친 재고. */
+  function mtTable(p,merge){
+    var pid=+p.kream_product_id, has=(p.confirmed||[]).length>0;
+    var th=p.options.map(function(o){ return '<th scope="col">'+esc(o.option_name)+'</th>'; }).join('');
+    var asks=p.options.map(function(o){ return '<td class="c">'+nf(o.asks)+'</td>'; }).join('');
+    var body=p.candidates.map(function(c,i){
+      var cells=p.options.map(function(o){
+        var x=c.after&&c.after.options?c.after.options[o.option_name]:null;
+        if(!x) return '<td class="c none">–</td>';
+        var label={keep:'재고 있음',target:'뺄 입찰',review:'비교 못 함'}[x.state]||'';
+        return '<td class="c '+esc(x.state)+'" title="'+label+'">'+(x.qty===null?'?':nf(x.qty))+'</td>';
+      }).join('');
+      var bad=c.linked_pid?'':mtColorBad(p,c);
+      var info='<div class="info"><div><b>'+esc(c.style_raw)+'</b><span class="cxd-tag mt-tag">'+(MTR[c.rule]||'후보')+'</span></div><div class="pn">'+esc(c.name)+'</div>'
+        +(c.linked_pid?'<div class="mt-sum"><b class="review">다른 크림 상품('+(+c.linked_pid)+')에 연결돼 있어요.</b></div>':'<div class="why2">이 품번 재고 합계 '+nf(c.total_qty)+'개</div>'+mtSummary(c.after))
+        +(bad?'<div class="mt-bad">'+esc(bad)+'</div>':'')+'</div>';
+      var act='<div class="mt-acts">'+(c.linked_pid?'':'<button type="button" class="mini pri" data-mtl="'+pid+'" data-i="'+i+'"'+(merge?' data-merge="1"':'')+'>'+(has?'이 품번도 합치기':'이 품번이 맞아요')+'</button>')
+        +'<a class="mini" href="https://buyest.co.kr/product_search.php?max_search_key='+encodeURIComponent(c.style_raw)+'" target="_blank" rel="noopener">우리 몰에서 보기</a></div>';
+      return '<tr class="'+(c.linked_pid?'taken':'')+'"><th scope="row" class="l"><div class="mt-cand">'+mtThumb(c.img,c.name)+info+'</div></th>'+cells+'<td class="a">'+act+'</td></tr>';
+    }).join('');
+    return (has?'<div class="mt-have">이미 연결한 품번: <b>'+p.confirmed.map(function(l){ return esc(l.style_raw); }).join(', ')+'</b></div>':'')
+      +'<div class="mt-wrap"><table class="mt-grid"><thead><tr><th class="l" scope="col">우리 품번 후보 (칸의 숫자 = '+(has?'이미 연결한 것과 합친 재고':'우리 재고')+')</th>'+th+'<th class="a" scope="col"></th></tr></thead><tbody><tr class="asks"><th class="l" scope="row">크림에 걸린 입찰 수</th>'+asks+'<td class="a"></td></tr>'+body+'</tbody></table></div>';
+  }
+  function mtUsable(p){ return p.candidates.filter(function(c){ return !c.linked_pid; }); }
+  function mtItem(p){
+    var pid=+p.kream_product_id, usable=mtUsable(p);
+    var head='<div class="mt-head"><div><b class="nm">'+esc(p.name_kr||p.model||('크림 '+pid))+'</b><div class="why2">크림 모델번호 '+esc(p.model||'-')+' · <a class="kid" href="https://kream.co.kr/products/'+pid+'" target="_blank" rel="noopener">크림에서 사진 보기</a></div></div><div class="mt-bids">입찰 <b class="num">'+nf(p.bids)+'</b>건</div></div>';
+    var d=MT.done[pid];
+    if(d){
+      var more=d.more&&mtUsable(d.more).length?'<p class="mt-warn">같은 상품이 <b>다른 품번에도</b> 있으면 여기서 합쳐 주세요. 합치지 않으면 재고가 있는데도 뺄 입찰로 보일 수 있어요. <b>다른 색상이면 누르지 마세요.</b></p>'+mtTable(d.more,true):'';
+      return '<article class="mt-item" data-pid="'+pid+'">'+head+'<div class="mt-done"><b>'+esc(d.style)+' 연결했어요.</b><span>'+d.text+'</span><button type="button" class="mini" data-mode="cancel">지금 뺄 입찰 보기</button></div>'+more+'</article>';
+    }
+    var foot='<div class="mt-foot"><button type="button" class="mini" data-mtfind="'+pid+'">다른 품번 직접 찾기</button>'+(p.more_candidates?'<span>후보가 '+nf(p.more_candidates)+'개 더 있어요</span>':'')+(p.candidates.length?'':'<span>자동으로 찾은 후보가 없어요. 크림 사진을 보고 우리 품번을 찾아 주세요.</span>')+'</div>';
+    var sizes='<div class="why2">걸린 입찰: '+p.options.map(function(o){ return esc(o.option_name)+' '+nf(o.asks)+'건'; }).join(' · ')+'</div>';
+    if(!p.candidates.length) return '<article class="mt-item" data-pid="'+pid+'">'+head+sizes+foot+'</article>';
+    var note=usable.length>1?'후보가 '+nf(usable.length)+'개예요. <b>크림 사진과 색상이 같은 것만</b> 고르세요. 같은 상품이 시즌·재입고로 품번이 나뉘었으면 하나를 연결한 뒤 나머지도 합쳐 주세요.'
+      :(usable.length===1&&usable[0].rule!=='same'?'품번이 <b>똑같지 않은 후보</b>예요. 크림 사진과 <b>색상까지</b> 같은지 확인하세요.':'');
+    return '<article class="mt-item" data-pid="'+pid+'">'+head+(note?'<p class="mt-warn">'+note+'</p>':'')+mtTable(p,false)+foot+'</article>';
+  }
+  function mtStock(st){ var el=$('mtWarn'); el.hidden=!(st&&st.stale); el.textContent=el.hidden?'':'이카운트 재고가 오래됐거나 갱신에 실패했어요. 칸의 재고 숫자를 믿지 마시고, 재고가 갱신된 뒤 연결해 주세요.'; }
+  function mtRecent(){
+    $('mtRecent').innerHTML=MT.recent.length?'<div class="mt-recent"><b>방금 연결한 품번</b>'+MT.recent.map(function(r,i){ return '<div><span>'+esc(r.name)+' ← <b>'+esc(r.raw)+'</b></span><button type="button" class="mini" data-mtundo="'+i+'">연결 해제</button></div>'; }).join('')+'</div>':'';
+  }
+  function mtRender(){
+    if(!MT.rows.length){
+      var msg=MT.q?'검색 결과가 없어요.<br>상품명이나 모델번호를 다르게 입력해 보세요.':(MT.tab==='cand'?'후보를 찾은 상품이 없어요.<br><b>후보 없음</b>에서 직접 찾아 연결할 수 있어요.':'연결할 상품이 없어요.');
+      $('mtBody').innerHTML='<div class="empty">'+msg+'</div>';
+    } else $('mtBody').innerHTML=MT.rows.map(mtItem).join('');
+    var left=MT.total-MT.rows.filter(function(p){ return !MT.done[+p.kream_product_id]; }).length;
+    $('mtMore').hidden=left<=0; if(left>0) $('mtMore').textContent='더 보기 ('+nf(left)+'개 남음)';
+  }
+  function mtRow(pid){ return MT.rows.filter(function(p){ return +p.kream_product_id===pid; })[0]; }
+  function mtSwap(pid){ var el=$('mtBody').querySelector('[data-pid="'+pid+'"]'), p=mtRow(pid); if(el&&p) el.outerHTML=mtItem(p); }
+  function mtAsk(pid,i,merge){
+    var p=merge?(MT.done[pid]&&MT.done[pid].more):mtRow(pid); if(!p) return; var c=p.candidates[i]; if(!c||c.linked_pid) return;
+    var has=(p.confirmed||[]), a=c.after||{options:{}}, w=[];
+    MT.pick={pid:pid,raw:c.style_raw,name:p.name_kr||p.model||('크림 '+pid),expect:has.map(function(l){ return l.style_norm; }),token:++MT.tok};
+    var bad=mtColorBad(p,c); if(bad) w.push('<p class="mt-bad">'+esc(bad)+'. 사진을 다시 확인하세요.</p>');
+    // 이 품번만으로는 빠지는 사이즈에 다른 후보의 재고가 있는 경우
+    var risk=p.options.filter(function(o){ var x=a.options[o.option_name]; return x&&x.state==='target'&&mtUsable(p).some(function(d){ var y=d!==c&&d.after&&d.after.options[o.option_name];
+      return y&&(has.length?(y.state==='keep'||y.qty>x.qty):y.qty>0); }); }).map(function(o){ return o.option_name; });      // 합친 재고를 보는 중이면 지금보다 많아지는지
+    if(risk.length) w.push('<p class="mt-bad">이 품번만 연결하면 뺄 입찰이 되는 사이즈('+esc(risk.join(', '))+')에 <b>다른 후보의 재고</b>가 있어요. 같은 상품이면 연결한 뒤 그 품번도 합치고, 합치기 전에는 취소하지 마세요.</p>');
+    if(a.target&&!a.keep) w.push('<p class="mt-bad">이대로 연결하면 비교되는 입찰이 <b>모두 뺄 입찰</b>이 돼요. 품번이 맞는지 다시 확인하세요.</p>');
+    if(c.rule!=='same') w.push('<p class="mt-warn">품번이 똑같지 않아요('+(MTR[c.rule]||'후보')+'): 크림 <b>'+esc(p.model||'-')+'</b> / 우리 <b>'+esc(c.style_raw)+'</b></p>');
+    $('mtDlgT').textContent=has.length?'이 품번도 합칠까요?':'이 품번으로 연결할까요?';
+    $('mtDlgBody').innerHTML='<div class="mt-two">'+mtThumb(c.img,c.name)+'<dl><dt>크림 상품</dt><dd><b>'+esc(p.name_kr||'')+'</b><br>모델번호 '+esc(p.model||'-')+' · <a class="kid" href="https://kream.co.kr/products/'+(+pid)+'" target="_blank" rel="noopener">크림에서 사진 보기</a></dd>'
+      +'<dt>우리 품번</dt><dd><b>'+esc(c.style_raw)+'</b><br>'+esc(c.name)+'<br>이 품번 재고 합계 '+nf(c.total_qty)+'개</dd>'+(has.length?'<dt>이미 연결한 품번</dt><dd>'+has.map(function(l){ return esc(l.style_raw); }).join(', ')+' (재고를 합쳐요)</dd>':'')+'</dl></div>'
+      +w.join('')+mtSummary(c.after)
+      +'<label class="mt-ck"><input type="checkbox" id="mtDlgCk"><span>크림 사진을 열어 <b>상품과 색상이 같은 것</b>을 확인했어요. 다르게 연결하면 있는 재고의 입찰을 취소하게 될 수 있어요.</span></label>';
+    $('mtDlgErr').textContent=''; $('mtDlgOk').disabled=true; $('mtDlgOk').textContent=has.length?'합치기':'연결하기'; $('mtDlg').showModal();
+  }
+  $('mtDlgBody').addEventListener('change',function(e){ if(e.target.id==='mtDlgCk') $('mtDlgOk').disabled=!e.target.checked; });
+  $('mtDlgOk').addEventListener('click',function(){
+    var k=MT.pick; if(!k||!$('mtDlgCk')||!$('mtDlgCk').checked) return; $('mtDlgOk').disabled=true;
+    var mine=function(){ return k.token===MT.tok&&$('mtDlg').open; };       // 그사이 다른 확인창을 열었으면 그 창은 건드리지 않는다
+    api({action:'link_save',kream_product_id:k.pid,style_raw:k.raw,force:1,expect_linked:k.expect}).then(function(j){
+      var v=j.verdicts;
+      if(mine()) $('mtDlg').close();
+      MT.recent.unshift({pid:k.pid,name:k.name,raw:k.raw,norm:j.style_norm}); mtRecent();
+      MT.done[k.pid]={style:k.raw,text:j.list_stale?CXSTALE:(v?'이 상품 입찰: 유지 '+nf(v.keep)+' · 뺄 입찰 '+nf(v.zero+v.excess)+' · 비교 못 함 '+nf(v.review):''),more:null};
+      mtSwap(k.pid); mtRender();
+      var seq=MT.seq;
+      api({action:'match_list',pid:k.pid}).then(function(x){ if(seq===MT.seq&&MT.done[k.pid]){ MT.done[k.pid].more=x.rows[0]||null; mtSwap(k.pid); } }).catch(function(){ toast('같은 상품의 다른 품번을 불러오지 못했어요. 지금 뺄 입찰의 연결 보기에서 추가할 수 있어요.'); });
+      mtApi(1).then(function(x){ if(seq===MT.seq){ mtCounts(x.counts); MT.total=x.total; mtStock(x.stock); mtRender(); } }).catch(function(){});
+    }).catch(function(e){
+      if(e.data&&e.data.changed){ if(mine()) $('mtDlg').close(); toast(e.message); mtReload(); return; }
+      if(mine()){ $('mtDlgOk').disabled=false; $('mtDlgErr').textContent=e.message; } else toast(k.raw+': '+e.message);
+      if(!e.data) mtReload();                                             // 응답만 끊겼을 수 있다
+    });
+  });
+  $('mtBody').addEventListener('click',function(e){
+    var l=e.target.closest('[data-mtl]'); if(l){ mtAsk(+l.dataset.mtl,+l.dataset.i,!!l.dataset.merge); return; }
+    var f=e.target.closest('[data-mtfind]'); if(f) cxdOpen(+f.dataset.mtfind);
+  });
+  $('mtRecent').addEventListener('click',function(e){
+    var u=e.target.closest('[data-mtundo]'); if(!u) return;
+    var r=MT.recent[+u.dataset.mtundo]; if(!r) return; u.disabled=true;
+    api({action:'unmap',style_norm:r.norm,expect_pid:r.pid}).then(function(j){ MT.recent=MT.recent.filter(function(x){ return x!==r; }); mtRecent(); toast(j.list_stale?CXSTALE:r.raw+' 연결을 해제했어요.'); mtReload(); })
+      .catch(function(er){ u.disabled=false; toast(er.message); });
+  });
+  /* 작은 사진이 아직 없으면 원본을, 그것도 없으면 '사진 없음' */
+  $('mtBody').addEventListener('error',mtImgError,true); $('mtDlgBody').addEventListener('error',mtImgError,true);
+  function mtImgError(e){
+    var g=e.target; if(!g||g.tagName!=='IMG') return;
+    if(g.dataset.full){ var full=g.dataset.full; delete g.dataset.full; g.src=full; } else g.parentNode.textContent='사진 없음';
+  }
+  $('mtChips').addEventListener('click',function(e){ var c=e.target.closest('[data-mtt]'); if(!c) return; MT.tab=c.dataset.mtt; MT.page=1; if(MT.counts) mtCounts(MT.counts); $('mtBody').innerHTML='<div class="empty">불러오는 중이에요…</div>'; mtReload(); });
+  $('mtFilter').addEventListener('submit',function(e){ e.preventDefault(); MT.q=$('mtQ').value.trim(); MT.page=1; $('mtBody').innerHTML='<div class="empty">찾는 중이에요…</div>'; mtReload(); });
+  $('mtMore').addEventListener('click',function(){
+    var open=MT.rows.filter(function(p){ return !MT.done[+p.kream_product_id]; }).length, page=Math.floor(open/20)+1, seq=++MT.seq;
+    $('mtMore').disabled=true;
+    mtApi(page).then(function(j){
+      $('mtMore').disabled=false; if(seq!==MT.seq) return;
+      var have={}; MT.rows.forEach(function(p){ have[+p.kream_product_id]=true; });
+      MT.rows=MT.rows.concat(j.rows.filter(function(p){ return !have[+p.kream_product_id]; })); MT.page=page; MT.total=j.total; mtCounts(j.counts); mtRender();
+    }).catch(function(e){ $('mtMore').disabled=false; toast(e.message); });
+  });
   /* kflow: 업무 설명을 접었는지 이 브라우저에만 기억한다(저장이 안 돼도 화면은 그대로). */
   (function(){
     var f=$('kflow'); if(!f) return;
@@ -1886,8 +2109,8 @@
   var h0=location.hash.replace('#','')||new URLSearchParams(location.search).get('mode')||'cancel';
   var adm=false; try{ adm=localStorage.getItem('buyest.kream.admin')==='1'; }catch(e){}
   setAdm(adm||h0==='map'||h0==='stock',false);
-  $('admToggle').addEventListener('click',function(){ var on=!document.body.classList.contains('adm'); setAdm(on,true); if(!on&&!document.body.classList.contains('cxmode')) setMode('cancel'); });
-  setMode(h0==='map'?'map':(h0==='stock'?'stock':'cancel'));
+  $('admToggle').addEventListener('click',function(){ var on=!document.body.classList.contains('adm'); setAdm(on,true); if(!on&&!document.body.classList.contains('cxmode')&&!document.body.classList.contains('mtmode')) setMode('cancel'); });
+  setMode(h0==='map'?'map':(h0==='stock'?'stock':(h0==='match'?'match':'cancel')));
 })();
 </script>
 </body>
