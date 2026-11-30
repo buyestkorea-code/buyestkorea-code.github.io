@@ -70,8 +70,8 @@
   <div class="f"><label class="l">브랜드 <span class="hint" id="brandHint"></span></label><div class="chips" id="brandChips"></div>
     <div class="row" style="margin-top:8px"><button class="btn btn-out" type="button" id="topBrands">재고 많은 상위 5개만 선택</button><button class="btn btn-out" type="button" id="clearBrands">선택 해제</button></div>
     <div class="hint">브랜드 옆 숫자는 상품 수 · 재고 합계입니다(재고 많은 순). 체크한 브랜드만 대상이 돼요.</div></div>
-  <div class="f"><label class="l">상품 종류 <span class="hint">— 사방넷 카테고리 기준. 눌러서 고르면 아래 단어 칸이 자동으로 채워져요 (유의어 포함)</span></label><div id="kindChips"></div>
-    <div class="hint">긴팔티는 상품명에 '롱슬리브·긴팔'이 있는 것, 반팔티는 '반팔'이나 길이 표시가 없는 티셔츠예요.</div></div>
+  <div class="f"><label class="l">상품 종류 <span class="hint">— 체크한 종류는 사방넷 상품분류가 같은 상품만 나와요</span></label><div id="kindChips"></div>
+    <div class="hint">상품명에 '패딩'이 있어도 분류가 자켓이면 패딩에는 안 나와요(필요하면 자켓도 함께 체크). 아래 단어는 분류가 없는 상품을 찾을 때와, 직접 더 적은 단어에만 씁니다.</div></div>
   <div class="f"><label class="l" for="words">상품명에 들어갈 단어 (하나라도 있으면 포함)</label>
     <input type="text" id="words" placeholder="패딩, 다운, 푸퍼">
     <div class="hint">비워두면 선택한 브랜드의 모든 상품이 나옵니다. 쉼표로 구분하세요.</div></div>
@@ -93,7 +93,7 @@
     <select id="aiModel"><option value="">현재 기본 모델</option><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option><option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option></select>
     <button class="btn btn-out" type="button" id="cmpBtn" style="padding:4px 10px">두 모델 비교하기</button>
     <span id="cmpOut"></span></div>
-    <div class="hint">체크하면 단어로 확실한 상품은 바로 넣고, 나머지 후보 전부(개수 제한 없음)를 AI가 요청 취지에 맞는지 판단합니다. 체크 안 하면 위 단어로만 거릅니다.</div></div>
+    <div class="hint">체크하면 분류·단어로 확실한 상품은 바로 넣고, 남은 후보를 AI가 ②의 요청 취지에 맞는지 판단합니다. 종류를 골랐으면 AI는 분류가 없는 상품만 봅니다. 체크 안 하면 AI 없이 분류·단어로만 거릅니다.</div></div>
   <div class="row"><button class="btn btn-pri" id="pick">상품 고르기</button><button class="btn btn-out" id="dl" disabled>엑셀 다운로드</button></div>
   <div class="msg" id="msg"></div>
   <div class="tw" id="tw" hidden><table><thead><tr><th>사방넷코드</th><th>상품명</th><th>브랜드</th><th>상품분류</th><th>사방넷 판매가</th><th>이카운트 총재고</th><th>사이즈별 재고</th></tr></thead><tbody id="tb"></tbody></table></div>
@@ -124,7 +124,7 @@
 <script src="assets/xlsx-fast.js"></script>
 <script src="assets/ec-cache.js"></script>
 <script src="assets/libs/exceljs-4.4.0.min.js"></script>
-<script src="promo-pick-logic.js?v=20261117a"></script>
+<script src="promo-pick-logic.js?v=20261130a"></script>
 <script>
 const $=id=>document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -432,15 +432,18 @@ $('pick').onclick=async()=>{
       const all=PromoPick.order(PromoPick.select(DATA.rows,brands,[],$('stockOnly').checked&&DATA.hasStock,getAud(),o.seasons),o.ord,false);
       // 속도: 상품명에 고른 단어(패딩·다운 등)가 확실히 들어 있는 상품은 AI 없이 바로 포함하고,
       // AI는 나머지 중 "이 종류가 있을 만한 구역"(예: 패딩 요청이면 상의류)의 후보만 본다. 개수 제한 없이 전부 본다.
-      const kinds=getKinds();
-      const sure=words.length?all.filter(r=>{ const h=r.name+' '+(r.cat||'')+' '+(r.tg||''); return words.some(w=>h.indexOf(w)>=0); }):[];
+      const kinds=getKindChips().length?getKindChips():getKinds();   // 칩을 골랐으면 칩만, 안 골랐으면 요청 문장에서 찾은 종류
+      const req=$('req').value.trim(), byCat=PromoPick.catKindsOf(kinds).length;
+      if(!req&&!byCat) throw new Error('AI 정밀 선별은 ②에 요청 문장을 넣거나 상품 종류를 골라야 합니다');
+      const sure=(words.length||byCat)?all.filter(r=>PromoPick.matches(r,words,kinds)):[];
       const sureSet=new Set(sure);
-      const cand=all.filter(r=>!sureSet.has(r)&&!(kinds.length&&r.tg)&&PromoPick.catOkForKinds(r,kinds)&&!PromoPick.excludedByKinds(r,kinds));   // 태그가 이미 붙은 상품은 AI에게 다시 묻지 않는다
-      const R=cand.length?await aiSelect(cand,$('aiModel').value,n=>{ $('msg').className='msg'; $('msg').textContent=`AI가 고르는 중... ${n} / ${cand.length} (단어로 확실한 ${sure.length}개는 바로 포함)`; }):{keep:new Set(),ms:0,model:''};
+      // 요청 문장이 없으면 AI가 판단할 기준이 없으므로 묻지 않는다
+      const cand=req?all.filter(r=>!sureSet.has(r)&&PromoPick.aiCandidate(r,kinds)&&!(kinds.length&&r.tg)&&PromoPick.catOkForKinds(r,kinds)&&!PromoPick.excludedByKinds(r,kinds)):[];   // 태그가 이미 붙은 상품은 AI에게 다시 묻지 않는다
+      const R=cand.length?await aiSelect(cand,$('aiModel').value,n=>{ $('msg').className='msg'; $('msg').textContent=`AI가 고르는 중... ${n} / ${cand.length} (분류·단어로 확실한 ${sure.length}개는 바로 포함)`; }):{keep:new Set(),ms:0,model:''};
       const chosen=new Set(sure); cand.forEach((r,k)=>{ if(R.keep.has(k)) chosen.add(r); });
       $('msg').dataset.t=`(${R.model||'기본 모델'} · ${(R.ms/1000).toFixed(1)}초) `;
       PICKED=applyOrder(all.filter(r=>chosen.has(r)),o);
-      $('msg').dataset.cap=`단어로 확실한 ${sure.length.toLocaleString()}개 + AI가 후보 ${cand.length.toLocaleString()}개를 보고 ${chosen.size-sure.length}개 추가. `;
+      $('msg').dataset.cap=`분류·단어로 확실한 ${sure.length.toLocaleString()}개 + AI가 후보 ${cand.length.toLocaleString()}개를 보고 ${chosen.size-sure.length}개 추가. `;
     } else {
       const o=getOpts();
       PICKED=applyOrder(PromoPick.select(DATA.rows,brands,words,$('stockOnly').checked&&DATA.hasStock,getAud(),o.seasons,getKindChips()),o);

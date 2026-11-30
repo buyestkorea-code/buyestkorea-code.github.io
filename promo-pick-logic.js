@@ -140,6 +140,49 @@
     if (!owners.length) return false;                         // 종류와 상관없는 직접 쓴 단어
     return owners.every(function (k) { return SPEC[k].x.some(function (xw) { return text.indexOf(xw) >= 0; }); });
   }
+
+  // ───────── 종류 → 사방넷 상품분류 ─────────
+  // 상품분류가 "여성 > 의류 > 여성상의 > 패딩" 처럼 끝까지 있으면 그 분류가 정답이다. 상품명 단어로는 고르지 않는다
+  // (단어로 고르면 '숄더'→오프숄더 티셔츠, '플랫'→플랫 카드지갑, '파카'→알파카 머플러처럼 다른 종류가 섞인다).
+  // 값: '@x' 둘째 칸(대분류), '/x' 셋째 칸(중분류), 그 외 넷째 칸(끝 분류). 여기 없는 종류(스크래치)는 상품명으로 고른다.
+  var CAT_MAJORS = { '의류': 1, '가방': 1, '신발': 1, '잡화': 1 };
+  var KIND_CATS = {
+    '로퍼': ['구두/로퍼'], '카드지갑': ['카드/명함지갑'], '버킷햇/벙거지': ['벙거지/버킷햇'],
+    '가방': ['@가방'], '잡화': ['@잡화'], '지갑': ['/지갑'], '모자': ['/모자'], '쥬얼리': ['/쥬얼리']
+  };
+  KIND_SPEC.forEach(function (sp) { if (sp.k !== '스크래치' && !KIND_CATS[sp.k]) KIND_CATS[sp.k] = [sp.k]; });
+  function catPath(cat) {
+    var p = String(cat || '').split('>').map(function (x) { return x.trim(); });
+    return p.length >= 4 && CAT_MAJORS[p[1]] ? p : null; // "하자 > 의류 > 여성" 처럼 종류를 알 수 없는 분류는 null
+  }
+  function catKindsOf(kinds) { return (kinds || []).filter(function (k) { return KIND_CATS[k]; }); }
+  function catHit(p, kinds) {
+    return kinds.some(function (k) {
+      return KIND_CATS[k].some(function (c) {
+        return c.charAt(0) === '@' ? p[1] === c.slice(1) : c.charAt(0) === '/' ? p[2] === c.slice(1) : p[3] === c;
+      });
+    });
+  }
+  // 다른 말 속에 우연히 들어 있는 경우는 그 단어로 치지 않는다 (알파카 ≠ 파카, 다운타운·버튼다운 ≠ 다운)
+  var FALSE_IN = { '파카': /알파카/g, '다운': /다운타운|버튼\s?다운|풀\s?다운|업\s?다운/g };
+  function hasWord(text, w) { return (FALSE_IN[w] ? text.replace(FALSE_IN[w], ' ') : text).indexOf(w) >= 0; }
+  function wordHit(r, words, kinds) {
+    var hay = r.name + ' ' + (r.cat || '') + ' ' + (r.tg || ''); // 상품분류와 AI가 붙인 태그(r.tg)도 함께 본다
+    return words.some(function (w) { return hasWord(hay, w) && !blockedByKind(w, hay, kinds); });
+  }
+  // 고른 종류·단어에 맞는 상품인가
+  function matches(r, words, kinds) {
+    var ck = catKindsOf(kinds);
+    if (!ck.length) return wordHit(r, words, kinds);
+    var p = catPath(r.cat);
+    if (!p) return wordHit(r, words, kinds);               // 분류가 없는 파일·상품은 상품명 단어로
+    if (catHit(p, ck)) return true;
+    // 분류가 다르면, 종류를 골라 자동으로 채워진 단어가 아니라 사람이 직접 더 적은 단어만 본다
+    var extra = words.filter(function (w) { return !ck.some(function (k) { return KIND_MAP[k].indexOf(w) >= 0; }); });
+    return wordHit(r, extra, kinds);
+  }
+  // AI 정밀 선별에서 AI에게 물어볼 상품인가: 종류를 골랐으면 분류가 확실한 상품은 묻지 않는다(분류로 이미 결정됨)
+  function aiCandidate(r, kinds) { return !catKindsOf(kinds).length || !catPath(r.cat); }
   var STOP = ['명품', '세일', '기획전', '기획', '할인', '프로모션', '이벤트', '관련', '브랜드', '입니다', '주세요', '해주세요',
     '11월', '12월', '10월', '9월', '8월', '1월', '2월', '3월', '4월', '5월', '6월', '7월', '등', '및', '그리고'];
 
@@ -239,9 +282,11 @@
     });
     var words = [], kinds = [];
     Object.keys(KIND_MAP).forEach(function (k) {
-      if ((k === '셔츠' ? textN.replace(/티셔츠/g, '') : textN).indexOf(k) >= 0) {
+      // 긴 말 속의 짧은 종류는 빼고 본다: 티셔츠≠셔츠, 반지갑≠반지, 벨트백≠벨트
+      var t = k === '셔츠' ? textN.replace(/티셔츠/g, '') : k === '반지' ? textN.replace(/반지갑/g, '') : k === '벨트' ? textN.replace(/벨트백/g, '') : textN;
+      if (t.indexOf(k) >= 0) {
         kinds.push(k);
-        KIND_MAP[k].forEach(function (w) { if (words.indexOf(w) < 0) words.push(w); });
+        if (!KIND_ALIAS[k]) KIND_MAP[k].forEach(function (w) { if (words.indexOf(w) < 0) words.push(w); }); // 칩 이름으로 바뀌는 말(후드→후드티)은 아래에서 칩 단어만 넣는다
       }
     });
     Object.keys(KIND_ALIAS).forEach(function (a) {
@@ -275,12 +320,7 @@
         if (audiences.indexOf(a) < 0) return false;
       }
       if (brands.length && !bset[r.brand]) return false;
-      if (words.length) {
-        var ok = false;
-        var hay = r.name + ' ' + (r.cat || '') + ' ' + (r.tg || ''); // 상품분류(카테고리)와 AI가 붙인 태그(r.tg)도 함께 본다
-        for (var i = 0; i < words.length; i++) { if (hay.indexOf(words[i]) >= 0 && !blockedByKind(words[i], hay, kinds)) { ok = true; break; } }
-        if (!ok) return false;
-      }
+      if ((words.length || catKindsOf(kinds).length) && !matches(r, words, kinds)) return false;
       return true;
     });
   }
@@ -404,6 +444,6 @@
       return ex.some(function (w) { return n.indexOf(w) >= 0; });
     });
   }
-  var api = { KIND_SPEC: KIND_SPEC, KIND_GROUPS: KIND_GROUPS, KIND_ALIAS: KIND_ALIAS, activeSeasons: activeSeasons, offWords: offWords, kindInSeason: kindInSeason, dropOffSeason: dropOffSeason, excludedByKinds: excludedByKinds, catOkForKinds: catOkForKinds, MALL_COLS: MALL_COLS, OUT_HEAD: OUT_HEAD, mallRecord: mallRecord, groupMalls: groupMalls, mergeMap: mergeMap, mapAsOf: mapAsOf, convert: convert, seasonOf: seasonOf, seasonRank: seasonRank, isAnniv: isAnniv, annivRank: annivRank, order: order, brandStats: brandStats, parseSabangnet: parseSabangnet, parseRequest: parseRequest, select: select, KIND_MAP: KIND_MAP };
+  var api = { matches: matches, aiCandidate: aiCandidate, catKindsOf: catKindsOf, KIND_SPEC: KIND_SPEC, KIND_GROUPS: KIND_GROUPS, KIND_ALIAS: KIND_ALIAS, activeSeasons: activeSeasons, offWords: offWords, kindInSeason: kindInSeason, dropOffSeason: dropOffSeason, excludedByKinds: excludedByKinds, catOkForKinds: catOkForKinds, MALL_COLS: MALL_COLS, OUT_HEAD: OUT_HEAD, mallRecord: mallRecord, groupMalls: groupMalls, mergeMap: mergeMap, mapAsOf: mapAsOf, convert: convert, seasonOf: seasonOf, seasonRank: seasonRank, isAnniv: isAnniv, annivRank: annivRank, order: order, brandStats: brandStats, parseSabangnet: parseSabangnet, parseRequest: parseRequest, select: select, KIND_MAP: KIND_MAP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PromoPick = api;
 })(typeof window !== 'undefined' ? window : this);
