@@ -131,16 +131,16 @@
 <script>
 'use strict';
 /* ============================================================
-   최저가 조회 (TEST) — 품번으로 다나와 검색 결과를 가져와 같은 상품만 골라 최저가를 보여준다. 참고용.
+   최저가 조회 (TEST) — 품번으로 에누리 검색 결과(2026-12-01 다나와에서 교체)를 가져와 같은 상품만 골라 최저가를 보여준다. 참고용.
    - 몇 개든 한꺼번에 올려두면(붙여넣기·엑셀) 대기열에 쌓고 10초 간격으로 알아서 차례로 조회한다. 같은 품번은 한 번만 조회.
    - 대기열·결과는 이 브라우저(IndexedDB)에 저장 — 창을 닫아도 다음에 열면 남은 것부터 이어서 한다. (조회가 도는 동안엔 이 화면이 열려 있어야 한다)
-   - 서버(price_check_api.php)는 다나와 HTML 을 대신 받아주기만 한다(10초 간격·24시간 캐시). 파싱·필터·계산은 전부 이 파일.
+   - 서버(price_check_api.php)는 에누리 HTML 을 대신 받아주기만 한다(10초 간격·24시간 캐시). 파싱·필터·계산은 전부 이 파일.
    - 같은 상품 판정은 "공백·하이픈을 뺀 품번이 상품명에 들어있는가"로 한다. 색상까지 일치(full) / 색상 다르거나 불명(part)을 나눈다.
    ============================================================ */
 const API = 'https://buyest.co.kr/price_check_api.php';
 const MAX_LINES = 20000;      // 한 번에 올릴 수 있는 줄 수
 const PAGE = 100;             // 목록 한 쪽에 보여줄 품번 수
-const GAP_SEC = 10;           // 다나와 요청 간격(서버가 강제하는 값과 같음) — 남은 시간 계산용
+const GAP_SEC = 10;           // 에누리 요청 간격(서버가 강제하는 값과 같음) — 남은 시간 계산용
 
 /*PARSER_START*/
 const decodeEnt = s => String(s).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/&nbsp;/g,' ').replace(/&amp;/g,'&');
@@ -179,8 +179,19 @@ function extractCode(input){
     if (tokens.length >= 3 && tokens[1].length <= 3) add(tokens[0] + tokens[1] + ' ' + tokens.slice(2, -1).join(' '));
     add(tokens[0]);
   }
-  return { input: String(input||'').trim(), tokens, base, fullN: normCode(tokens.join('')), baseN: normCode(base.join('')), firstN: normCode(tokens[0]), queries };
+  // 숫자만으로 된 짧은 품번(예: 8121520)은 다른 브랜드 상품과 겹치기 쉽다 -> 입력의 영문 모델명(STANFORD 등)을 함께 확인한다.
+  const numOnly = tokens.length === 1 && /^\d{5,9}$/.test(tokens[0]);
+  const tokSet = new Set(tokens.map(normCode));
+  const hints = numOnly ? s.split(/[^0-9A-Za-z]+/).filter(w => w.length >= 3 && /[A-Za-z]/.test(w) && !/^\d{2}(SS|FW|AW|SU|WI|PF|RE)$/i.test(w) && !tokSet.has(normCode(w))).map(normCode) : [];
+  // 한글 모델명도 확인 단어로 쓴다(에누리 상품명은 「버버리 제프 체크 백팩 8084550」처럼 한글만 쓴 경우가 많음). 색상·성별 같은 흔한 말은 뺀다.
+  const KR_STOP = /^(블랙|화이트|아이보리|네이비|그레이|차콜|베이지|브라운|카멜|레드|핑크|블루|그린|카키|옐로우|퍼플|오렌지|실버|골드|멀티|남성|여성|남자|여자|공용|키즈|정품|신상|당일|국내|해외)$/;
+  if (numOnly) s.split(/[^가-힣]+/).filter(w => w.length >= 2 && !KR_STOP.test(w)).forEach(w => hints.push(w));
+  if (numOnly && hints.length && /[A-Z]/.test(hints[0])) { queries.length = 0; add(hints[0] + ' ' + tokens[0]); add(tokens[0]); }
+  return { input: String(input||'').trim(), tokens, base, fullN: normCode(tokens.join('')), baseN: normCode(base.join('')), firstN: normCode(tokens[0]), queries,
+    tokN: tokens.map(normCode), baseTokN: base.map(normCode), numOnly, hints };
 }
+/** 상품명 단어 목록에 품번 조각이 순서와 상관없이 모두 들어있나 (예: 「TREFE 002 2629496085」 ↔ 품번 2629496085 002) */
+const allWords = (words, toks) => toks.length > 1 && toks.every(t => t && words.has(t));
 
 /** 다나와 검색결과(서버가 추린 HTML 조각 또는 전체 HTML) -> 상품 배열 */
 function parseItems(html){
@@ -214,12 +225,12 @@ function parseItems(html){
   return items;
 }
 
-/** 다나와 새 화면 구조: 서버가 뽑아준 압축 목록 [{t,seq,name,price,ship,link,mall,date,shop}] -> 상품 배열 (t=1 몰 묶음, t=3 개별 판매처) */
+/** 에누리(2026-12-01~. 그 전엔 다나와 새 화면 구조에도 같은 형식으로 썼음): 서버가 뽑아준 압축 목록 [{t,seq,name,price,ship,link,mall,date,shop}] -> 상품 배열 (t=1 몰 묶음, t=3 개별 판매처) */
 function fromCompact(list){
   return (list || []).filter(x => x && x.name).map(x => ({
     title: stripTags(x.name), href: x.link || '', price: x.price == null ? null : +x.price, ship: x.ship == null ? null : +x.ship,
     catalog: +x.t === 1, mallCount: x.shop ? +x.shop : null, date: x.date || '', ad: false,
-    mall: +x.t === 1 ? '다나와 묶음' + (x.shop ? ' ' + x.shop + '몰' : '') : (x.mall || ''),
+    mall: +x.t === 1 ? '에누리 묶음' + (x.shop ? ' ' + x.shop + '몰' : '') : (x.mall || ''),
   }));
 }
 
@@ -233,13 +244,24 @@ function classify(items, code){
     it.eff = it.price != null ? it.price + (it.ship || 0) : null;
     it.shipUnknown = it.ship == null && !it.catalog;
     it.parallel = PARALLEL.test(it.title);
-    it.tier = (code.fullN && tn.includes(code.fullN)) ? 'full' : (code.baseN && tn.includes(code.baseN)) ? 'part' : (code.firstN && code.firstN.length >= 5 && tn.includes(code.firstN)) ? 'loose' : 'none';
+    const words = new Set(String(it.title).toUpperCase().split(/[^0-9A-Z가-힣]+/).filter(Boolean));
+    it.tier = ((code.fullN && tn.includes(code.fullN)) || allWords(words, code.tokN || [])) ? 'full'
+      : ((code.baseN && tn.includes(code.baseN)) || allWords(words, code.baseTokN || [])) ? 'part'
+      : (code.firstN && code.firstN.length >= 5 && tn.includes(code.firstN)) ? 'loose' : 'none';
+    // 숫자만인 품번: 단어로 정확히 있어야 하고(8121520CM 같은 다른 숫자 제외), 입력의 영문 모델명도 하나는 있어야 같은 상품으로 본다
+    let hintMiss = false;
+    if (code.numOnly && (it.tier === 'full' || it.tier === 'part')) {
+      if (!words.has(code.firstN)) it.tier = 'loose';
+      else if (code.hints && code.hints.length && !code.hints.some(h => tn.includes(h))) { it.tier = 'loose'; hintMiss = true; }
+      else if (!code.hints || !code.hints.length) it.tier = 'part';   // 모델명 없이 숫자만 맞으면 확신 못 함 -> 색상불명 등급
+    }
     let why = '';
     if (it.price == null || it.price < 1000) why = '가격 정보 없음';
     else if (USED.test(it.title)) why = '중고·리퍼';
     else if (BUNDLE.test(it.title)) why = '묶음·세트 상품';
     else if (it.tier === 'none') why = '품번 불일치';
-    else if (it.tier === 'loose') why = '품번 앞부분만 일치';
+    else if (hintMiss) why = '숫자 품번만 같고 모델명 다름';
+    else if (it.tier === 'loose') why = code.numOnly ? '숫자 품번이 다른 숫자의 일부' : '품번 앞부분만 일치';
     (why ? excluded : kept).push(why ? { it, why } : it);
   }
   // 가격 이상치 (4건 이상일 때만): 중앙값의 0.4배 미만 / 3배 초과
@@ -270,7 +292,7 @@ function getAuth(){ try { const a = JSON.parse(localStorage.getItem('buyest.dash
 const AUTH = getAuth();
 function toast(msg, kind){ const t=$('toast'); t.textContent=msg; t.className=kind||''; t.style.display='block'; clearTimeout(toast._t); toast._t=setTimeout(()=>{t.style.display='none';}, kind==='err'?5000:2600); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const searchUrl = q => 'https://search.danawa.com/dsearch.php?query=' + encodeURIComponent(q);
+const searchUrl = q => 'https://price.enuri.com/search?keyword=' + encodeURIComponent(q);
 const p2 = n => String(n).padStart(2, '0');
 const fmtTime = ts => { const d = new Date(ts * 1000); return `${p2(d.getMonth()+1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 const fmtDur = sec => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return h ? `${h}시간 ${m}분` : m ? `${m}분` : `${sec}초`; };
@@ -390,7 +412,7 @@ async function processTask(t){
     } catch (e) {
       if (e.paused) { t.status = 'wait'; S.queue.unshift(t.key); S.cur = null; idbPut('tasks', t); return; }
       if (e.blocked) {
-        await sleepPausable((e.retry_after || 1800) + 5, s => `다나와가 점검 중이거나 접근을 막아서 쉬는 중이에요. ${fmtDur(s)} 뒤 자동으로 이어갑니다.`);
+        await sleepPausable((e.retry_after || 1800) + 5, s => `에누리가 접근을 막아서 쉬는 중이에요. ${fmtDur(s)} 뒤 자동으로 이어갑니다.`);
         if (S.paused) { t.status = 'wait'; S.queue.unshift(t.key); S.cur = null; idbPut('tasks', t); return; }
         continue;
       }
@@ -457,7 +479,7 @@ function render(){
   }
   $('app').innerHTML = `
     <h1>최저가 조회 <span class="badge">TEST</span></h1>
-    <p class="lead">품번(또는 상품명 전체)을 올리면 다나와에서 같은 상품만 골라 최저가를 보여줘요. <b>참고용</b>이에요 — 판매가를 바꾸기 전엔 「다나와에서 보기」로 한 번 확인하세요.<br>
+    <p class="lead">품번(또는 상품명 전체)을 올리면 에누리에서 같은 상품만 골라 최저가를 보여줘요. <b>참고용</b>이에요 — 판매가를 바꾸기 전엔 「에누리에서 보기」로 한 번 확인하세요.<br>
     몇 개를 올려도 돼요. 대기열에 쌓아 두고 <b>10초 간격으로 알아서 차례로</b> 조회하며, 같은 품번은 한 번만 조회해요. 시간이 걸리니 <b>조회가 도는 동안 이 화면을 열어 두세요</b>(닫아도 다음에 열면 남은 것부터 이어가요).</p>
     <div class="box">
       <textarea id="lines" placeholder="품번 또는 상품명을 한 줄에 하나씩 붙여 넣기&#10;예) SH1WS0006 P6634 HA241&#10;◆당일◆24FW ALTHAUS 그레노블 로고 패딩자켓 블랙 1A000 13 595B1 999"></textarea>
@@ -640,7 +662,7 @@ function cardHtml(r){
   const head = `<div class="res-h"><div class="main"><div class="code">${esc(r.code.tokens.join(' '))}</div><div class="orig">${r.input && r.input !== r.code.tokens.join(' ') ? esc(r.input) : ''}</div></div>${chip}</div>`;
   let body = '';
   if (!prim.length) {
-    body = `<div class="note bad">다나와에서 같은 품번의 상품을 찾지 못했어요. (검색 ${r.total}건 중 ${exN}건 제외) 아래에서 검색어를 바꿔 다시 조회하거나 「다나와에서 보기」로 확인해보세요.</div>`;
+    body = `<div class="note bad">에누리에서 같은 품번의 상품을 찾지 못했어요. (검색 ${r.total}건 중 ${exN}건 제외) 아래에서 검색어를 바꿔 다시 조회하거나 「에누리에서 보기」로 확인해보세요.</div>`;
   } else {
     const m = prim[0];
     const parMin = minOf(prim.filter(x => x.parallel)), domMin = minOf(prim.filter(x => !x.parallel));
@@ -653,7 +675,7 @@ function cardHtml(r){
     if (!nf) body += `<div class="note warn">색상까지 같은 상품은 없고, <b>품번은 같은데 색상이 다르거나 표기가 없는</b> 상품만 있어요. 이 가격을 그대로 쓰면 안 돼요.</div>`;
     else if (np) body += `<div class="note info">같은 품번의 <b>다른 색상·표기 ${np}건</b>은 가격 계산에서 뺐어요(아래에서 확인).</div>`;
     if (prim.length < 3) body += `<div class="note warn">비교할 건수가 ${prim.length}건뿐이라 신뢰하기 어려워요.</div>`;
-    if (prim.some(x => x.shipUnknown)) body += `<div class="note warn">배송비를 읽지 못한 상품이 있어요(합계에 0원으로 계산). 「다나와에서 보기」로 확인하세요.</div>`;
+    if (prim.some(x => x.shipUnknown)) body += `<div class="note warn">배송비를 읽지 못한 상품이 있어요(합계에 0원으로 계산). 「에누리에서 보기」로 확인하세요.</div>`;
     body += ladderHtml(r);
     body += tableHead + prim.slice(0, 5).map((x, i) => dRow(x, i === 0)).join('') + '</tbody></table>';
     if (prim.length > 5) body += `<details class="fold"><summary>나머지 ${prim.length - 5}건 보기</summary>${tableHead}${prim.slice(5).map(x => dRow(x, false)).join('')}</tbody></table></details>`;
@@ -663,12 +685,12 @@ function cardHtml(r){
     const why = {}; r.excluded.forEach(e => why[e.why] = (why[e.why] || 0) + 1);
     body += `<details class="fold"><summary>제외한 ${exN}건${exN > r.excluded.length ? ` (앞의 ${r.excluded.length}건만 저장)` : ''} — ${Object.keys(why).map(k => k + ' ' + why[k]).join(' · ')}</summary><table class="t"><tbody>${r.excluded.map(e => `<tr><td style="white-space:nowrap">${esc(e.it.mall || '')}</td><td class="ti"><a href="${esc(e.it.href)}" target="_blank" rel="noopener">${esc(e.it.title)}</a></td><td class="r">${won(e.it.price)}</td><td><span class="chip gray">${esc(e.why)}</span></td></tr>`).join('')}</tbody></table></details>`;
   }
-  const meta = `<div class="hint" style="margin-top:10px;">검색어 「${esc(r.q)}」 · 다나와 ${r.total}건 중 ${nf + np}건 사용 · ${r.cached ? '저장된 결과' : '새로 조회'} ${fmtTime(r.fetched_at)}</div>`;
+  const meta = `<div class="hint" style="margin-top:10px;">검색어 「${esc(r.q)}」 · 에누리 ${r.total}건 중 ${nf + np}건 사용 · ${r.cached ? '저장된 결과' : '새로 조회'} ${fmtTime(r.fetched_at)}</div>`;
   return `<div class="res">${head}<div class="res-b">${body}${meta}</div>${footHtml(r)}</div>`;
 }
 function footHtml(r){
   const q = r.q || (r.code && r.code.queries && r.code.queries[0]) || r.input;
-  return `<div class="res-f" data-id="${esc(r.id)}"><input type="text" value="${esc(q)}" aria-label="검색어" data-act="q"><button class="btn btn-out btn-sm" data-act="requery">이 검색어로 다시 조회</button><button class="btn btn-out btn-sm" data-act="force" title="저장된 결과가 10분 넘었을 때만 새로 받아와요">새로 받기</button><a class="btn btn-out btn-sm" style="text-decoration:none" href="${esc(searchUrl(q))}" target="_blank" rel="noopener">다나와에서 보기</a><button class="btn btn-out btn-sm" data-act="del">삭제</button></div>`;
+  return `<div class="res-f" data-id="${esc(r.id)}"><input type="text" value="${esc(q)}" aria-label="검색어" data-act="q"><button class="btn btn-out btn-sm" data-act="requery">이 검색어로 다시 조회</button><button class="btn btn-out btn-sm" data-act="force" title="저장된 결과가 10분 넘었을 때만 새로 받아와요">새로 받기</button><a class="btn btn-out btn-sm" style="text-decoration:none" href="${esc(searchUrl(q))}" target="_blank" rel="noopener">에누리에서 보기</a><button class="btn btn-out btn-sm" data-act="del">삭제</button></div>`;
 }
 
 /* ---------- 엑셀 받기 ---------- */
