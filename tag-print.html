@@ -41,6 +41,14 @@
   .sync .h{flex-basis:100%;font-size:12.5px;color:var(--sub);line-height:1.55;}
   .when{display:block;margin-top:2px;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;}
   .when.old{color:var(--warn);font-weight:700;}
+  .when.man{color:var(--blue);font-weight:700;} .when.noprice{color:var(--bad);font-weight:700;}
+  .mtabs{display:flex;gap:0;margin:4px 0 14px;border-bottom:1px solid var(--line);}
+  .mtab{font:600 14px var(--font);padding:10px 18px;border:0;border-bottom:3px solid transparent;background:none;color:var(--sub);cursor:pointer;margin-bottom:-1px;}
+  .mtab:hover{color:var(--ink);}
+  .mtab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--pri);}
+  .mtab:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;}
+  body[data-mode="manual"] .only-ec{display:none !important;}
+  body:not([data-mode="manual"]) .only-man{display:none !important;}
 
   /* 상품 담기: 단품 검색 · 엑셀 */
   #searchForm input{flex:1;min-width:200px;max-width:440px;}
@@ -89,7 +97,15 @@
   <h1>택 출력 <span style="font-size:12px;color:var(--warn);font-weight:700;">시험판</span></h1>
   <p class="lead">단품을 검색해 담거나, 상품명과 사이즈 두 열이 있는 엑셀을 올리면 이카운트 품목 정보(품목코드·출고단가·바코드)와 사이트 상품 정보(브랜드·원산지)를 찾아 택에 들어갈 <b>값만</b> 인쇄합니다. 로고와 항목 이름(브랜드, 모델명…)은 택 용지에 이미 인쇄되어 있으니 나오지 않습니다.</p>
 
-  <div class="card sync" id="sync" role="status">
+  <div class="mtabs" role="tablist" aria-label="판매가 가져오는 방법">
+    <button class="mtab" type="button" role="tab" id="tabEc" data-m="ec">이카운트 가격</button>
+    <button class="mtab" type="button" role="tab" id="tabMan" data-m="manual">가격수동입력</button>
+  </div>
+  <div class="card only-man" style="border-left:4px solid var(--blue);">
+    <b>가격수동입력</b> — 엑셀의 판매가를 그대로 씁니다. 브랜드·모델명·사이즈·원산지·바코드만 이카운트와 사이트에서 찾아 채워요. 엑셀은 <b>상품명 · 사이즈 · 판매가</b> 세 열이면 됩니다(제목 줄 있어도 됨). 단품 검색으로 담은 상품은 판매가 칸이 비어 있으니 직접 넣어 주세요.
+  </div>
+
+  <div class="card sync only-ec" id="sync" role="status">
     <span class="k">이카운트에서 마지막으로 받은 시각 (일부 품목)</span>
     <span class="t" id="syncTime">—</span>
     <span class="a" id="syncAge">불러오는 중이에요</span>
@@ -113,7 +129,7 @@
       <input type="file" id="file" accept=".xlsx,.xls,.csv">
       <div class="msg" id="fileMsg">첫 번째 열은 상품명, 두 번째 열은 사이즈여야 합니다. (제목 줄이 있어도 됩니다)</div>
     </div>
-    <div class="pick2">
+    <div class="pick2 only-ec">
       <label class="f" for="priceFile">판매가 엑셀로 바꾸기 — 이카운트에서 방금 고친 가격을 바로 쓸 때</label>
       <div class="row">
         <input type="file" id="priceFile" accept=".xlsx,.xls,.csv">
@@ -180,6 +196,19 @@ const LS = 'tagprint.layout.v1';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let items = [];
+/* ── 탭: 이카운트 가격 / 가격수동입력 (이 컴퓨터에 기억) ── */
+const MODE_LS = 'buyest.tagMode';
+let mode = 'ec';
+try { mode = localStorage.getItem(MODE_LS) === 'manual' ? 'manual' : 'ec'; } catch (e) {}
+const isMan = () => mode === 'manual';
+const FILE_HINT = { ec: '첫 번째 열은 상품명, 두 번째 열은 사이즈여야 합니다. (제목 줄이 있어도 됩니다)', manual: '첫 번째 열 상품명, 두 번째 열 사이즈, 세 번째 열 판매가. 판매가는 이카운트에서 받지 않고 엑셀 값을 그대로 씁니다. (제목 줄이 있어도 됩니다)' };
+function setMode(m) {
+  mode = m === 'manual' ? 'manual' : 'ec';
+  try { localStorage.setItem(MODE_LS, mode); } catch (e) {}
+  document.body.dataset.mode = mode;
+  document.querySelectorAll('.mtab').forEach(b => { const on = b.dataset.m === mode; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
+  const fm = document.getElementById('fileMsg'); if (fm) { fm.className = 'msg'; fm.textContent = FILE_HINT[mode]; }
+}
 const STATUS = { ok:['찾음','#0f766e'], multi:['후보 여러 개','#a15c07'], nosize:['사이즈 없음','#b42318'], nostyle:['품번 못 찾음','#b42318'] };
 
 /* ── 줄 배치 (택 50×90mm 실제 사진을 재서 정한 기본값) ──
@@ -275,22 +304,25 @@ $('file').addEventListener('change', async e => {
   if (!a) { msg('툴킷에 로그인한 뒤 사용할 수 있어요. 로그인 후 새로고침해 주세요.', 'bad'); return; }
   try {
     const aoa = await readSheet(f);
-    let rows = aoa.map(r => ({ name: String(r[0] || '').trim(), size: String(r[1] || '').trim() })).filter(r => r.name);
+    const man = isMan();
+    let rows = aoa.map(r => ({ name: String(r[0] || '').trim(), size: String(r[1] || '').trim(), price: String(r[2] == null ? '' : r[2]).replace(/[^\d]/g, '') })).filter(r => r.name);
     if (rows.length && /^(상품명|품목명)/.test(rows[0].name)) rows = rows.slice(1);
     if (!rows.length) { msg('상품명이 있는 줄을 못 찾았어요. 첫 번째 열에 상품명을 넣어주세요.', 'bad'); return; }
     if (rows.length > 500) { msg('한 번에 500줄까지 조회할 수 있어요. 나눠서 올려주세요.', 'bad'); return; }
     msg(rows.length + '줄을 조회하는 중이에요…');
-    const r = await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ user: a.id, pass: a.pass, rows: rows }) });
+    const r = await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ user: a.id, pass: a.pass, rows: rows.map(x => ({ name:x.name, size:x.size })) }) });
     const d = await r.json();
     if (!d.ok) throw new Error(d.error || '조회에 실패했어요.');
     if (d.now) skew = d.now - Math.floor(Date.now() / 1000);
     const added = d.rows.map(x => Object.assign({ src: rows[x.i], qty: 1 }, x));
+    if (man) added.forEach(x => { x.manual = true; x.price = rows[x.i].price; });   // 판매가는 엑셀 값만, 이카운트 가격은 쓰지 않는다
     const kept = items.filter(x => x.from === 'search');          // 검색으로 담은 것은 두고, 이전 엑셀 줄만 바꾼다
     items = kept.concat(added);
     const c = k => added.filter(x => x.status === k).length;
     const miss = c('nosize') + c('nostyle');
-    const old = added.filter(x => x.synced && isOld(x.synced, x.ec_name)).length;
-    msg(added.length + '줄 중 ' + c('ok') + '줄을 찾았어요.' + (c('multi') ? ' 후보가 여러 개인 ' + c('multi') + '줄은 직접 골라주세요.' : '') + (miss ? ' 못 찾은 ' + miss + '줄은 칸을 직접 채우거나 ×로 빼세요.' : '') + (old ? ' 정보를 받은 지 오래된 ' + old + '줄(주황색)은 인쇄 전에 판매가를 확인하세요.' : '') + (kept.length ? ' 검색으로 담은 ' + kept.length + '개는 그대로 있어요.' : ''), c('ok') === added.length && !old ? 'ok' : '');
+    const old = man ? 0 : added.filter(x => x.synced && isOld(x.synced, x.ec_name)).length;
+    const noPrice = man ? added.filter(x => !x.price).length : 0;
+    msg(added.length + '줄 중 ' + c('ok') + '줄을 찾았어요.' + (c('multi') ? ' 후보가 여러 개인 ' + c('multi') + '줄은 직접 골라주세요.' : '') + (miss ? ' 못 찾은 ' + miss + '줄은 칸을 직접 채우거나 ×로 빼세요.' : '') + (old ? ' 정보를 받은 지 오래된 ' + old + '줄(주황색)은 인쇄 전에 판매가를 확인하세요.' : '') + (noPrice ? ' 판매가가 비어 있는 ' + noPrice + '줄은 판매가 칸에 직접 넣어 주세요.' : '') + (kept.length ? ' 검색으로 담은 ' + kept.length + '개는 그대로 있어요.' : ''), c('ok') === added.length && !old && !noPrice ? 'ok' : '');
     loadSync();
     drawList();
   } catch (err) { msg(err.message, 'bad'); }
@@ -314,7 +346,7 @@ function ovrFor(it) {
 }
 function applyOvr() {
   items.forEach(it => {
-    const o = ovrFor(it);
+    const o = it.manual ? null : ovrFor(it);
     if (o && it._ov !== o.ts) { it.price = o.price; it._ov = o.ts; }   // 한 번만 덮어써서, 그 뒤 손으로 고친 값은 그대로 둔다
   });
 }
@@ -357,6 +389,9 @@ $('btnPriceClear').addEventListener('click', () => {
   pmsg('올린 판매가를 지웠어요. 이미 목록에 바뀐 값은 그대로이니, 필요하면 목록을 다시 담아 주세요.', '');
   drawList();
 });
+
+document.querySelectorAll('.mtab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m)));
+setMode(mode);
 
 /* ── 단품 검색 → 체크 → 담기 ── */
 let found = [], picked = new Set(), searchSeq = 0;
@@ -416,7 +451,7 @@ $('chkAll').addEventListener('change', e => {
 $('btnAdd').addEventListener('click', () => {
   const add = found.filter(x => picked.has(x.code) && !inList(x.code));
   if (!add.length) return;
-  add.forEach(x => items.push({ from:'search', src:{ name:x.ec_name, size:x.size }, qty:1, status:'ok', code:x.code, ec_name:x.ec_name, style:x.style, size:x.size, price:x.price, barcode:x.barcode, brand:x.brand, origin:x.origin, synced:x.synced }));
+  add.forEach(x => items.push({ from:'search', src:{ name:x.ec_name, size:x.size }, qty:1, status:'ok', code:x.code, ec_name:x.ec_name, style:x.style, size:x.size, price:isMan() ? '' : x.price, manual:isMan(), barcode:x.barcode, brand:x.brand, origin:x.origin, synced:x.synced }));
   picked = new Set();
   const noSite = add.filter(x => !x.brand || !x.origin).length;
   drawList();
@@ -434,7 +469,7 @@ function drawList() {
     const cand = it.status === 'multi' ? '<select data-c="' + i + '"><option value="">후보 고르기</option>' + it.cands.map((c, k) => '<option value="' + k + '">' + esc(c.ec_name) + ' / ' + esc(c.size) + ' / ' + esc(c.code) + '</option>').join('') + '</select>' : '';
     const inp = k => '<td><input type="text" data-i="' + i + '" data-k="' + k + '" value="' + esc(it[k]) + '" style="width:' + (k === 'style' ? 150 : k === 'barcode' ? 100 : 90) + 'px"></td>';
     return '<tr><td style="color:' + st[1] + ';font-weight:700;white-space:nowrap;">' + st[0] + '</td>' +
-      '<td style="min-width:220px;">' + esc(it.src.name) + '<br><span style="color:var(--sub)">' + esc(it.src.size) + (it.code ? ' → ' + esc(it.size) : '') + '</span>' + (it._ov && ovrFor(it) && fmtPrice(it.price) === fmtPrice(ovrFor(it).price) ? '<span class="when ovr">엑셀로 올린 판매가 ' + esc(fmtPrice(it.price)) + '원</span>' : whenLine(it)) + cand + '</td>' +
+      '<td style="min-width:220px;">' + esc(it.src.name) + '<br><span style="color:var(--sub)">' + esc(it.src.size) + (it.code ? ' → ' + esc(it.size) : '') + '</span>' + (it.manual ? (String(it.price || '').trim() ? '<span class="when man">수동 입력 판매가 ' + esc(fmtPrice(it.price)) + '원</span>' : '<span class="when noprice">판매가 없음 — 판매가 칸에 넣어 주세요</span>') : it._ov && ovrFor(it) && fmtPrice(it.price) === fmtPrice(ovrFor(it).price) ? '<span class="when ovr">엑셀로 올린 판매가 ' + esc(fmtPrice(it.price)) + '원</span>' : whenLine(it)) + cand + '</td>' +
       ['brand', 'style', 'origin', 'price', 'barcode'].map(inp).join('') +
       '<td><input type="number" min="0" max="999" value="' + it.qty + '" data-q="' + i + '"></td><td><button class="x" data-d="' + i + '" title="빼기" aria-label="빼기">×</button></td></tr>';
   }).join('');
@@ -443,7 +478,7 @@ function drawList() {
   $('tbody').querySelectorAll('select[data-c]').forEach(s => s.addEventListener('change', () => {
     if (s.value === '') return;
     const it = items[+s.dataset.c], c = it.cands[+s.value];
-    Object.assign(it, { status:'ok', code:c.code, ec_name:c.ec_name, size:c.size, price:c.price, barcode:c.barcode, synced:c.synced });
+    Object.assign(it, { status:'ok', code:c.code, ec_name:c.ec_name, size:c.size, price:it.manual ? it.price : c.price, barcode:c.barcode, synced:c.synced });
     drawList();
   }));
   $('tbody').querySelectorAll('.x').forEach(b => b.addEventListener('click', () => { items.splice(+b.dataset.d, 1); drawList(); }));
