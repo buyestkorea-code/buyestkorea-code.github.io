@@ -634,9 +634,77 @@
   async function moveStage(to, label) {
     const risky = { approved_register:'결과 파일의 입고수량으로 사방넷에 상품을 등록합니다.', approved_send:'대상 쇼핑몰에 송신합니다. 송신 뒤 수정은 몰마다 다시 해야 합니다.' }[to];
     if (risky && !confirm(`「${current.id}」\n${label}: 미니PC가 ${risky}\n진행할까요?`)) return;
+    if (to === 'uploaded') {
+      if (moveStage.busy) return;
+      moveStage.busy = true;
+      try { if (!(await autoConvert())) return; }
+      finally { moveStage.busy = false; }
+    }
     await api(`/api/batches/${encodeURIComponent(current.id)}/stage`, { method:'POST', json:{ to, from: current.stage } });
     say(`${label} 처리했습니다.`, 'ok');
     await openBatch(current.id); await loadList();
+  }
+
+  // ---- 업로드 완료 때: 자사몰 등록 파일 → 사방넷 기초등록 양식 자동 변환 ----
+  // 변환 규칙은 「사방넷 기초등록」 화면 코드를 그대로 불러 씀 (규칙이 바뀌면 여기도 자동으로 같아짐)
+  const CONV_DIR = '변환/';
+  let convFrame = null;
+  function converter() {
+    if (convFrame) return convFrame;
+    convFrame = new Promise((res, rej) => {
+      const f = document.createElement('iframe');
+      f.className = 'hidden'; f.title = '사방넷 기초등록 변환';
+      const fail = () => { f.remove(); convFrame = null; rej(new Error('기초등록 변환 화면을 불러오지 못했습니다. 새로고침(Ctrl+F5) 후 다시 눌러 주세요.')); };
+      const timer = setTimeout(fail, 20000);
+      f.onload = () => { clearTimeout(timer); typeof f.contentWindow.convertSourceFile === 'function' ? res(f.contentWindow) : fail(); };
+      f.src = 'sabang-baseregi.html?auto=' + Date.now();
+      document.body.appendChild(f);
+    });
+    return convFrame;
+  }
+  // true = 업로드 완료를 계속 진행해도 됨
+  async function autoConvert() {
+    await openBatch(current.id); // 최신 파일 목록
+    const id = current.id, base = `/api/files/${encodeURIComponent(id)}/src/`;
+    const src = current.files.filter((f) => f.area === 'src');
+    const cands = src.filter((f) => /\.(csv|xlsx|xls)$/i.test(f.path) && !f.path.startsWith(CONV_DIR));
+    if (cands.length) say('자사몰 등록 파일을 사방넷 기초등록 양식으로 바꾸는 중입니다…', 'ok');
+    const results = []; let already = false;
+    if (cands.length) {
+      const win = await converter();
+      for (const f of cands) {
+        const blob = await (await api(base + encPath(f.path))).blob();
+        const buf = await blob.arrayBuffer();
+        let r;
+        try { r = await win.convertSourceFile(new win.File([buf], f.path.split('/').pop())); }
+        catch (x) { alert(`「${f.path}」 변환 실패\n${x.message}\n\n업로드 완료를 하지 않았습니다.`); return false; }
+        if (r && r.already) already = true;
+        else if (r) results.push({ ...r, from: f.path });
+      }
+    }
+    if (!results.length) {
+      if (already) return true;
+      return confirm('자사몰 등록 파일(상품명·브랜드명·판매가 열)이나 변환된 사방넷 양식이 없습니다.\n이대로 보내면 미니PC가 판매가를 정할 수 없어 「확인 필요」가 됩니다.\n그래도 업로드 완료할까요?');
+    }
+    const problems = results.flatMap((r) => r.problems);
+    const lines = problems.slice(0, 8).map((p) => `${p.row}행 ${p.items.join(', ')} — ${p.name}`).join('\n') + (problems.length > 8 ? `\n… 외 ${problems.length - 8}건` : '');
+    if (problems.some((p) => p.noPrice)) {
+      alert(`필웨이가가 없는 상품이 있어 업로드 완료를 하지 않았습니다.\n\n${lines}\n\n「업로드 완료」를 다시 눌러 필웨이가를 입력해 주세요.`);
+      return false;
+    }
+    if (problems.length && !confirm(`변환은 됐지만 확인할 항목이 있습니다.\n\n${lines}\n\n「사방넷 기초등록」 메뉴에서 값을 저장한 뒤 다시 누르는 것을 권합니다.\n이대로 보낼까요?`)) return false;
+    // 예전 변환본은 지우고 새로 올림 (같은 모델이 두 번 들어가지 않게)
+    for (const f of src.filter((x) => x.path.startsWith(CONV_DIR))) await api(base + encPath(f.path), { method: 'DELETE' });
+    const used = new Set();
+    for (const r of results) {
+      let name = r.fileName;
+      for (let i = 2; used.has(name); i++) name = r.fileName.replace(/\.xlsx$/, `_${i}.xlsx`);
+      used.add(name);
+      await api(base + encPath(CONV_DIR + name), { method: 'PUT', body: r.buffer, headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } });
+    }
+    const eco = results.reduce((s, r) => s + r.eco, 0);
+    if (eco) alert(`⚠ 소재에 에코퍼/에코레더 문구가 있는 상품이 ${eco}건 있습니다. 소재를 확인해 주세요.`);
+    return true;
   }
 
   async function fetchFile(area, path, view) {

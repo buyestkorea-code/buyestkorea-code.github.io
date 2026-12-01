@@ -593,6 +593,48 @@ ${valid.map(v => v.toLocaleString('ko-KR') + '원').join(', ')}
   toast(`필웨이가 ${saved}개 저장${left ? ` · 아직 빈칸 ${left}행(빨간 '가격 확인 필요' 눌러 입력)` : ''}`, !!left);
 }
 
+/* ---------------- 다른 툴킷 화면(사방넷 자동화)에서 부르는 변환 ----------------
+   화면의 '변환'과 같은 함수를 그대로 씁니다.
+   반환: null = 자사몰 등록 파일이 아님 / {already:true} = 이미 사방넷 양식 / {buffer,fileName,count,problems} */
+async function convertSourceFile(file) {
+  let wb;
+  if (/\.csv$/i.test(file.name)) {
+    const bytes = await file.arrayBuffer();
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch (e) { text = new TextDecoder('euc-kr').decode(bytes); } // 엑셀에서 저장한 CSV(ANSI)
+    wb = XLSX.read(text.replace(/^﻿/, ''), { type: 'string', raw: true });
+  } else {
+    wb = await XLSXW.read(await file.arrayBuffer(), { type: 'array' });
+  }
+  const first = wb.Sheets[wb.SheetNames[0]];
+  const head = ((first ? XLSX.utils.sheet_to_json(first, { header: 1, raw: false, defval: '' })[0] : null) || [])
+    .map(v => S(v).replace(/\s/g, ''));
+  if (head.includes('필웨이가') && head.includes('모델NO')) return { already: true };
+  if (!['상품명', '브랜드명', '판매가'].every(h => head.includes(h))) return null;
+  const rows = parseSourceExcel(wb);
+  if (!rows.length) throw new Error('변환할 상품이 없어요.');
+  await loadRef();
+  const conv = buildConverter(REF);
+  RESULT_ROWS = rows.map(r => convertRow(conv, r));
+  render();
+  await askMissingFilway();
+  const problems = [];
+  RESULT_ROWS.forEach((r, i) => {
+    const bad = r.unmatched.map(u => u.field + ' 미매칭');
+    if (r.F === '' || r.F == null) bad.push('필웨이가 없음');
+    if (bad.length) problems.push({ row: i + 2, name: r.A, items: bad, noPrice: r.F === '' || r.F == null });
+  });
+  const stamp = todayYYYYMMDD();
+  return {
+    buffer: await buildWorkbookBuffer(stamp),
+    fileName: `${file.name.replace(/\.[^.]+$/, '')}_사방넷양식_${stamp}.xlsx`,
+    count: RESULT_ROWS.length,
+    eco: RESULT_ROWS.filter(isEco).length,
+    problems,
+  };
+}
+
 /* ---------------- 미매칭 수정 팝업 ---------------- */
 function closeFixPop() {
   document.getElementById('overlay').style.display = 'none';
@@ -741,8 +783,7 @@ const OUT_HEADERS = [
   ['AW','속성값7'],['AX','속성값8'],['AY','속성값9'],['AZ','속성값10'],['BA','속성값11'],['BB','속성값12'],
   ['BC','속성값13'],['BD','속성값14'],['BE','속성값15'],['BF','속성값16'],
 ];
-async function downloadResult() {
-  const stamp = todayYYYYMMDD();
+async function buildWorkbookBuffer(stamp) {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('사방넷양식');
   ws.addRow(OUT_HEADERS.map(h => h[1]));
@@ -756,7 +797,11 @@ async function downloadResult() {
   const fCol = OUT_HEADERS.findIndex(h => h[0] === 'F') + 1;
   const yellow = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
   for (let i = 1; i <= RESULT_ROWS.length + 1; i++) ws.getRow(i).getCell(fCol).fill = yellow;
-  const buf = await wb.xlsx.writeBuffer();
+  return wb.xlsx.writeBuffer();
+}
+async function downloadResult() {
+  const stamp = todayYYYYMMDD();
+  const buf = await buildWorkbookBuffer(stamp);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   a.download = `${srcBase}_사방넷양식_${stamp}.xlsx`;
