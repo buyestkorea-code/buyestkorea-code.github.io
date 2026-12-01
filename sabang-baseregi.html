@@ -280,12 +280,16 @@ function buildConverter(ref) {
     return row ? row.code : '';
   }
   // 속성값3~16 (14개), ★브랜드/★국가는 값3~5(index0~2)만 치환
+  // ★제조년월 (예:202607) 칸은 등록(변환)하는 날의 년월(YYYYMM)로 채움 — 12-01 사장님 확정
+  // (예시 문구가 그대로 남으면 몰 상품정보고시에 '★제조년월 (예:202607)'이 그대로 나감)
   function attrValues(attrCodeVal, brand, origin) {
     const row = attrTemplate.find(r => r.code === attrCodeVal);
     if (!row) return new Array(14).fill('');
+    const ym = todayYYYYMMDD().slice(0, 6);
     return row.vals.map((v, i) => {
       let s = v == null ? '' : String(v);
       if (i <= 2) s = s.split('★브랜드').join(brand || '').split('★국가').join(origin || '');
+      if (s.includes('★제조년월')) s = ym;
       return s;
     });
   }
