@@ -553,7 +553,7 @@ async function submitAddStock(){
   const btn = document.getElementById('addStockGo'); if (btn) btn.disabled = true;
   const res = await apiPost('upload_items', {corner_id: state.corner.id, actor: state.actor, items: addStockState.rows, mode: 'add', batch_id: addStockState.batchId});
   if (!res.ok){ addStockState.busy = false; if (btn) btn.disabled = false; toast(res.error||'추가 입고 실패','err'); return; }
-  toast(`신규 ${res.inserted}개 품목 등록, 기존 ${res.added}개 품목 수량 추가 (합계 +${res.total_qty}개)`, 'ok');
+  toast((res.duplicate ? '이미 반영돼 있던 입고예요(중복 반영 안 함) — ' : '') + `신규 ${res.inserted}개 품목 등록, 기존 ${res.added}개 품목 수량 추가 (합계 +${res.total_qty}개)`, 'ok');
   const itemsRes = await apiGet('items', {corner_id: state.corner.id});
   state.items = itemsRes.items || [];
   goScan();
@@ -1122,7 +1122,7 @@ function bulkRender(){
    성공한 줄은 목록에서 사라지고 실패하면 거기서 멈춘다. */
 const XL_TYPES = ['판매', '반품', '교환', '주문택배', '회수', '수기판매', '수기반품'];
 const XL_ALIAS = {'택배': '주문택배', '판매(수기)': '수기판매', '반품(수기)': '수기반품'};
-const xlState = {rows: [], file: '', defType: '판매', busy: false, msg: ''};
+const xlState = {rows: [], file: '', defType: '판매', busy: false, msg: '', saleBatchId: ''};   // saleBatchId: 실패 후 재시도 때 같은 번호 유지(서버가 중복 반영을 막음)
 function xlNormType(v){ const t = S(v).replace(/\s+/g, ''); if (!t) return ''; const a = XL_ALIAS[t] || t; return XL_TYPES.includes(a) ? a : null; }
 function xlItem(bc){ bc = S(bc); return bc ? state.items.find(i => S(i.barcode) === bc) : null; }
 function xlCheck(r){
@@ -1250,7 +1250,7 @@ async function bulkHandleExcel(file){
     }
     }
     if (!rows.length){ toast(exampleSkipped ? '예시 줄만 있어요. 예시를 지우고 실제 내용을 적어 다시 올려주세요' : '엑셀에서 읽을 줄이 없어요. 양식을 확인하세요', 'err'); return; }
-    xlState.rows = rows; xlState.file = file.name;
+    xlState.rows = rows; xlState.file = file.name; xlState.saleBatchId = '';
     xlState.msg = (bad ? `구분을 알 수 없는 ${bad}줄은 기본 구분(${xlState.defType})으로 넣었어요. 표에서 확인하세요. ` : '') + (exampleSkipped ? `[예시] 표시가 남은 ${exampleSkipped}줄은 건너뛰었어요.` : '');
     toast(`엑셀 ${rows.length}줄을 읽었어요 — 아래 미리보기를 확인하고 처리 확정을 눌러주세요`, 'ok');
   } catch (e) {
@@ -1258,10 +1258,10 @@ async function bulkHandleExcel(file){
   }
   bulkRender();
 }
-function xlSetDefault(v){ xlState.defType = v; xlState.rows.forEach(r => { if (!r.fromFile) r.type = v; }); bulkRender(); }
-function xlSetType(i, v){ const r = xlState.rows[i]; if (r){ r.type = v; r.fromFile = true; } bulkRender(); }
-function xlRemove(i){ xlState.rows.splice(i, 1); bulkRender(); }
-function xlClear(){ if (xlState.rows.length && !confirm('올린 엑셀 내용을 비울까요?')) return; xlState.rows = []; xlState.file = ''; xlState.msg = ''; bulkRender(); }
+function xlSetDefault(v){ xlState.defType = v; xlState.saleBatchId = ''; xlState.rows.forEach(r => { if (!r.fromFile) r.type = v; }); bulkRender(); }
+function xlSetType(i, v){ const r = xlState.rows[i]; if (r){ r.type = v; r.fromFile = true; } xlState.saleBatchId = ''; bulkRender(); }
+function xlRemove(i){ xlState.rows.splice(i, 1); xlState.saleBatchId = ''; bulkRender(); }
+function xlClear(){ if (xlState.rows.length && !confirm('올린 엑셀 내용을 비울까요?')) return; xlState.rows = []; xlState.file = ''; xlState.msg = ''; xlState.saleBatchId = ''; bulkRender(); }
 function xlPanelHtml(){
   const rows = xlState.rows;
   if (!rows.length) return xlState.msg ? `<div class="hint" style="color:var(--red);margin-top:8px;">${esc(xlState.msg)}</div>` : '';
@@ -1301,7 +1301,7 @@ async function xlSubmit(){
   if (!confirm(`지금 시각으로 처리할까요?\n\n${Object.entries(cnt).map(([t, n]) => t + ' ' + n + '개').join(' / ')}\n\n실제 내용과 맞는지 확인하셨나요?`)) return;
   xlState.busy = true; xlState.msg = ''; bulkRender();
   const base = {corner_id: state.corner.id, actor: state.actor};
-  let done = 0, fail = '';
+  let done = 0, fail = '', dupNote = '';
   const finish = r => { const k = xlState.rows.indexOf(r); if (k >= 0) xlState.rows.splice(k, 1); };
   // 1) 재고파일 상품의 판매는 한 번에 (같은 시각)
   const sales = todo.filter(r => (r.type === '판매' || r.type === '수기판매') && xlItem(r.barcode) && r.affect !== 0);   // 재고 미반영 판매는 아래에서 건별로
@@ -1311,8 +1311,10 @@ async function xlSubmit(){
       const price = r.price != null ? r.price : xlItem(r.barcode).price, k = r.barcode + '|' + price;
       (merged[k] = merged[k] || {barcode: S(r.barcode), qty: 0, price, discount_type: 'none', discount_value: 0}).qty += r.qty;
     });
-    const res = await apiPost('bulk_sale', Object.assign({}, base, {items: Object.values(merged), note: '엑셀 일괄', batch_id: 'xl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)}));
-    if (res.ok){ done += sales.reduce((a, r) => a + r.qty, 0); sales.forEach(finish); } else fail = '판매 일괄 기록 실패: ' + (res.error || '');
+    if (!xlState.saleBatchId) xlState.saleBatchId = 'xl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const res = await apiPost('bulk_sale', Object.assign({}, base, {items: Object.values(merged), note: '엑셀 일괄', batch_id: xlState.saleBatchId}));
+    if (res.ok){ done += sales.reduce((a, r) => a + r.qty, 0); sales.forEach(finish); xlState.saleBatchId = ''; if (res.duplicate) dupNote = '판매 일괄분은 이전 시도에서 이미 기록돼 있었어요(중복 기록 안 함).'; }
+    else fail = '판매 일괄 기록 실패: ' + (res.error || '') + ' — 같은 내용으로 다시 확정하면 중복 없이 이어서 처리돼요';
   }
   // 2) 나머지는 줄 순서대로 건별로 (수량만큼 반복)
   for (const r of todo){
@@ -1342,7 +1344,7 @@ async function xlSubmit(){
     }
     if (!fail) finish(r);
   }
-  xlState.busy = false; xlState.msg = fail;
+  xlState.busy = false; xlState.msg = fail || dupNote;
   toast(fail ? `${done}건 처리 후 멈췄어요 — ${fail}` : `${done}건 처리 완료 — 지금 시각으로 기록됐어요`, fail ? 'err' : 'ok');
   if (!xlState.rows.length) xlState.file = '';
   await afterTxn();
@@ -1374,7 +1376,7 @@ async function bulkSubmit(){
   const res = await apiPost('bulk_sale', {corner_id: state.corner.id, actor: state.actor, items, note: bulkState.note, batch_id: bulkState.batchId});
   bulkState.busy = false;
   if (!res.ok){ toast(res.error || '대량판매 실패', 'err'); bulkRender(); return; }
-  toast(`${res.count}개 판매 확정 (${money(res.amount)}원) — 같은 시각으로 기록됐어요`, 'ok');
+  toast(res.duplicate ? `이미 기록돼 있던 판매예요 — ${res.count}개 (${money(res.amount)}원), 중복 기록 안 함` : `${res.count}개 판매 확정 (${money(res.amount)}원) — 같은 시각으로 기록됐어요`, 'ok');
   bulkState.lines = []; bulkState.unreg = {}; bulkState.lastRead = null; bulkState.status = ''; bulkState.batchId = ''; bulkState.note = '';
   await afterTxn();
 }

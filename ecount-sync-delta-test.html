@@ -26,6 +26,7 @@
   #result { margin-top: 16px; padding: 12px; border-radius: 6px; }
   #result.ok { background: #f0fdf4; color: #15803d; }
   #result.err { background: #fef2f2; color: #b91c1c; }
+  #result.warn { background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; }
   .tag-sale { color: #15803d; }
   .tag-soldout { color: #b91c1c; }
   .tag-nochange { color: #9ca3af; }
@@ -501,6 +502,8 @@ async function execute() {
     if (mismatchCount > 0) {
       msg += `<br>⚠ ${mismatchCount}건은 품절/노출 상태가 이미 어긋나 있어서 자동으로 안 고치고 표시만 했어요 — 재고 확인 후 관리자 화면에서 직접 처리해주세요.`;
     }
+    const syncWarn = syncWarnInfo(data, data.processed, '반영');
+    if (syncWarn) { msg = syncWarn + '<br>' + msg; if (result.className === 'ok') result.className = 'warn'; }
     result.innerHTML = msg;
 
     // show the confirmed before/after result per row instead of the input table
@@ -525,6 +528,16 @@ async function execute() {
   }
 }
 
+// 메인 DB 반영은 성공했지만 키즈몰/검색 반영이 실패한 경우를 화면에 드러낸다 (서버는 ok:true + *_sync_error 로 알려줌)
+function syncWarnInfo(data, mainCount, mainLabel) {
+  const fails = [], details = [];
+  if (data.kids_sync_error) { fails.push('키즈몰 반영 실패'); details.push('키즈몰: ' + escapeHtml(String(data.kids_sync_error))); }
+  if (data.search_sync_error) { fails.push('검색 반영 실패'); details.push('검색: ' + escapeHtml(String(data.search_sync_error))); }
+  if (!fails.length) return null;
+  return `<b>⚠ ${[`메인 ${mainCount}건 ${mainLabel}`].concat(fails).join(' · ')}</b>`
+    + `<br>메인(바이스트) 사이트 반영은 이미 끝났습니다. <b>키즈몰·검색 실패 때문에 다시 실행할 필요는 없습니다</b> — 실패한 곳만 개발 담당에게 알려 주세요.`
+    + `<br><span style="font-size:12px">${details.join('<br>')}</span>`;
+}
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }

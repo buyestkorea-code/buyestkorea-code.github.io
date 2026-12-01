@@ -1,10 +1,13 @@
 import {searchProducts,importProducts} from './catalog.mjs';
 import {planningPrompt,validateInput,validatePlan} from '../studio-server/core.mjs';
 const ORIGIN='https://buyestkorea-code.github.io';
-const headers={'Content-Type':'application/json','Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Headers':'Content-Type,X-Studio-User,X-Studio-Pass','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Vary':'Origin','Cache-Control':'no-store'};
+const headers={'Content-Type':'application/json','Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Headers':'Content-Type,X-Studio-User,X-Studio-Pass,X-Studio-Enc','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Vary':'Origin','Cache-Control':'no-store'};
 const json=(d,status=200)=>new Response(JSON.stringify(d),{status,headers});
-async function staff(req){const user=req.headers.get('X-Studio-User'),pass=req.headers.get('X-Studio-Pass');if(!user||!pass)throw Error('로그인이 필요합니다. 툴킷에서 로그인해 주세요.');const r=await fetch('https://buyest.co.kr/toolkit_dashboard_api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',user,pass}),signal:AbortSignal.timeout(15000)});const d=await r.json();if(!r.ok||!d.ok)throw Error('직원 로그인 확인에 실패했습니다. 툴킷에 다시 로그인해 주세요.');return user;}
+// 한글 아이디/비밀번호는 헤더에 그대로 못 실어서 화면이 URL 인코딩해 보낸다(X-Studio-Enc: 1). 표시 없는 구버전 요청은 그대로 쓴다.
+function staffCreds(req){let user=(req.headers.get('X-Studio-User')||'').trim(),pass=req.headers.get('X-Studio-Pass')||'';if(req.headers.get('X-Studio-Enc')==='1'){try{user=decodeURIComponent(user).trim();pass=decodeURIComponent(pass);}catch{throw Error('로그인 정보 형식이 잘못됐습니다. 툴킷에 다시 로그인해 주세요.');}}return {user,pass};}
+async function staff(req){const {user,pass}=staffCreds(req);if(!user||!pass)throw Error('로그인이 필요합니다. 툴킷에서 로그인해 주세요.');const r=await fetch('https://buyest.co.kr/toolkit_dashboard_api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',user,pass}),signal:AbortSignal.timeout(15000)});const d=await r.json();if(!r.ok||!d.ok)throw Error('직원 로그인 확인에 실패했습니다. 툴킷에 다시 로그인해 주세요.');return user;}
 async function boundedBody(req){let size=0;const chunks=[];for await(const c of req.body||[]){size+=c.length;if(size>16_000_000)throw Error('사진 총 용량은 12MB 이하로 줄여 주세요.');chunks.push(c);}return JSON.parse(Buffer.concat(chunks).toString());}
+export {staffCreds};
 export default {async fetch(req,env){const url=new URL(req.url);if(req.method==='OPTIONS')return new Response(null,{headers});try{if(url.pathname==='/api/health')return json({ok:true,planner:!!env.GEMINI_API_KEY,version:'cards-1',imageGeneration:false});if(req.headers.get('Origin')!==ORIGIN)return json({error:'허용되지 않은 사이트입니다.'},403);const user=await staff(req);if(req.method!=='POST')return json({error:'지원하지 않는 요청입니다.'},405);const b=await boundedBody(req);
 if(url.pathname==='/api/catalog/search')return json(await searchProducts(b.queries));
 if(url.pathname==='/api/catalog/import')return json(await importProducts(b.ids));
