@@ -280,16 +280,24 @@ function buildConverter(ref) {
     return row ? row.code : '';
   }
   // 속성값3~16 (14개), ★브랜드/★국가는 값3~5(index0~2)만 치환
-  // ★제조년월 (예:202607) 칸은 등록(변환)하는 날의 년월(YYYYMM)로 채움 — 12-01 사장님 확정
+  // ★제조년월 (예:202607) 칸 → 시즌이 끝나는 날, 단 오늘보다 늦으면 오늘 (YYYYMMDD) — 12-01 사장님 확정
+  //   SS = 그해 6월 30일, FW = 그해 12월 31일. 시즌 표기가 없으면 오늘.
+  //   예) 오늘 2026-12-01: 26FW → 20261201, 25FW → 20251231, 24SS → 20240630, 스크래치 → 20261201
   // (예시 문구가 그대로 남으면 몰 상품정보고시에 '★제조년월 (예:202607)'이 그대로 나감)
-  function attrValues(attrCodeVal, brand, origin) {
+  function madeDate(A) {
+    const today = todayYYYYMMDD();
+    const m = String(A || '').match(/^\s*(\d{2})(SS|FW)/);
+    if (!m) return today;
+    const end = '20' + m[1] + (m[2] === 'SS' ? '0630' : '1231');
+    return end < today ? end : today;
+  }
+  function attrValues(attrCodeVal, brand, origin, name) {
     const row = attrTemplate.find(r => r.code === attrCodeVal);
     if (!row) return new Array(14).fill('');
-    const ym = todayYYYYMMDD().slice(0, 6);
     return row.vals.map((v, i) => {
       let s = v == null ? '' : String(v);
       if (i <= 2) s = s.split('★브랜드').join(brand || '').split('★국가').join(origin || '');
-      if (s.includes('★제조년월')) s = ym;
+      if (s.includes('★제조년월')) s = madeDate(name);
       return s;
     });
   }
@@ -360,7 +368,7 @@ function convertRow(conv, input) {
   const AC = fnum === '' ? '' : Math.round(fnum * 0.87);
   const AD = fnum;
   const AE = fnum === '' ? '' : Math.round(fnum * 1.17);
-  const attrVals = conv.attrValues(AP, O, T); // [값3..값16]
+  const attrVals = conv.attrValues(AP, O, T, A); // [값3..값16]
 
   const unmatched = [];
   if (C && !O) unmatched.push({ field: '브랜드명', kind: 'brand', value: C });
