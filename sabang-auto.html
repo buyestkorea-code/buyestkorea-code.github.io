@@ -586,7 +586,7 @@
       <h3 style="margin-top:12px">저장 기록</h3><ul class="xhist">${hist || '<li class="muted">아직 고친 적 없음 (엠디팀 시트 기본값)</li>'}</ul></div>`;
   }
   const SabangExtraLabels = { // 엔진을 불러오기 전에도 표를 그릴 수 있게 (엔진 값과 같음)
-    CONDS: { '': '없음', all: '전체', kids: '키즈 상품', kids_not_women: '키즈 상품(키즈 여성 제외)', kids_women: '키즈 여성 상품', old_season: '2년 지난 시즌·주년 상품' },
+    CONDS: { '': '없음', all: '전체', kids: '키즈 상품', kids_not_women: '키즈 상품(키즈 여성 제외)', kids_women: '키즈 여성 상품', old_season: '2년 넘은 시즌·N주년 상품(이번 달 기준)' },
     ROUNDS: { round: '원 단위 반올림', roundup: '원 단위 올림', r10: '10원 반올림', c100: '100원 올림' },
   };
 
@@ -609,7 +609,7 @@
       ['몰규칙 › 판매가 배수', '사방넷 판매가 × 배수. 비우면 판매가를 넣지 않음'],
       ['몰규칙 › 끝자리', Object.values(E.ROUNDS).join(' / ')],
       ['몰규칙 › 판매가 하한', '이 금액보다 싼 상품은 그 몰 파일에서 뺌 (BUYMA 215000)'],
-      ['몰규칙 › 대상', Object.values(E.CONDS).filter((x) => x !== '없음').join(' / ') + '  ※ 키즈 = 상품명에 「키즈」가 있음'],
+      ['몰규칙 › 대상', Object.values(E.CONDS).filter((x) => x !== '없음').join(' / ') + '  ※ 키즈 = 상품명에 「키즈」가 있음. 2년 넘은 시즌 = 시즌 시작월(SS 3월·FW 9월)부터 이번 달까지 24개월 초과'],
       ['몰규칙 › 상품명 형식', '{ } 안의 칸을 이어 붙임. 예: {영문브랜드} {상품명}'],
       ...Object.entries(E.FIELDS).map(([k, v]) => ['   {' + k + '}', v]),
       ['몰규칙 › 바꿀 말', '찾을말>바꿀말, 여러 개는 ; 로 구분. 예: 키즈 여성>*키즈'],

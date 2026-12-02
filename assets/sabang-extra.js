@@ -15,7 +15,7 @@
     kids: '키즈 상품',
     kids_not_women: '키즈 상품(키즈 여성 제외)',
     kids_women: '키즈 여성 상품',
-    old_season: '2년 지난 시즌·주년 상품',
+    old_season: '2년 넘은 시즌·N주년 상품(이번 달 기준)',
   };
   // 끝자리
   const ROUNDS = { round: '원 단위 반올림', roundup: '원 단위 올림', r10: '10원 반올림', c100: '100원 올림' };
@@ -31,6 +31,7 @@
     '바이마분류_일본어': '바이마 분류 일본어 (예: レディース ダウンジャケット)',
   };
   const SEASON_RE = /^(?:\d{2}(?:SS|FW)|\d+주년)/;
+  const SEASON_START = { SS: 3, FW: 9 }; // 시즌 시작월
 
   const toNum = (v) => {
     if (typeof v === 'number') return v;
@@ -55,10 +56,13 @@
     if (cond === 'kids_not_women') return name.includes('키즈') && !/키즈\s+여성/.test(name);
     if (cond === 'kids_women') return /키즈\s+여성/.test(name);
     if (cond === 'old_season') {
+      // N주년 상품은 항상. 시즌 상품은 시즌 시작월(SS=3월, FW=9월)부터 이번 달까지 24개월이 넘으면 (사장님 12-02: 오늘 월 기준 2년 초과)
       if (/^\d+주년\s+/.test(name)) return true;
-      const yy = (today || new Date()).getFullYear() % 100;
       const m = name.match(/^(\d{2})(SS|FW)\s+/);
-      return !!m && Number(m[1]) <= yy - 2;
+      if (!m) return false;
+      const t = today || new Date();
+      const months = (t.getFullYear() - (2000 + Number(m[1]))) * 12 + (t.getMonth() + 1) - (m[2] === 'SS' ? SEASON_START.SS : SEASON_START.FW);
+      return months > 24;
     }
     return false;
   }
