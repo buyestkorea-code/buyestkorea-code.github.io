@@ -181,6 +181,28 @@
   dialog header { display:flex; gap:10px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line); font-size:13px; font-family:var(--mono); }
   dialog header button { margin-left:auto; }
   dialog img { display:block; max-width:100%; max-height:78vh; margin:0 auto; }
+  /* 몰별 별도정보 (가격 설정과 같은 한 줄 요약 → 펼침) */
+  .xpanel { flex-basis:100%; border-top:1px solid var(--line); margin-top:4px; padding-top:12px; font-size:13px; line-height:1.6; }
+  .xpanel h3 { font-size:13px; margin:0 0 6px; }
+  .xpanel .drop { margin-top:6px; padding:14px; }
+  .xsteps { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width: 860px) { .xsteps { grid-template-columns:1fr; } }
+  .xbox { border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:#fbfcfb; }
+  .xmalls { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 4px; }
+  /* 결과: 몰마다 '파일 한 장' 모양 칩 — 이 화면에서 한 번에 무엇이 나오는지 보이게 */
+  .xfile { display:inline-flex; flex-direction:column; min-width:96px; padding:7px 10px 6px; border-radius:6px 12px 6px 6px; background:#fff; border:1px solid #b9dfd8; box-shadow:inset 0 3px 0 var(--accent); }
+  .xfile b { font-size:12.5px; } .xfile span { font-size:11px; color:var(--muted); font-family:var(--mono); }
+  .xfile.off { box-shadow:inset 0 3px 0 var(--idle); border-color:var(--line); opacity:.75; }
+  .xwarn { margin:8px 0 0; padding:8px 12px; background:var(--warn-soft); border:1px solid var(--warn-line); border-radius:8px; max-height:170px; overflow:auto; font-size:12.5px; }
+  .xwarn li { margin-left:16px; }
+  .xbad { background:var(--bad-soft); border-color:var(--bad-line); color:var(--bad); }
+  .xdiff { margin:8px 0; padding:8px 12px; background:#fff; border:1px solid var(--line); border-radius:8px; font-size:12.5px; }
+  .xnote { font:inherit; font-size:13px; padding:6px 10px; border:1px solid var(--line); border-radius:7px; width:min(380px,100%); }
+  .xhist { list-style:none; margin:6px 0 0; padding:0; font-size:12.5px; }
+  .xhist li { display:flex; gap:8px; align-items:center; padding:4px 0; border-top:1px solid #eef2ef; }
+  .xhist time { font-family:var(--mono); color:var(--muted); font-size:12px; }
+  .xhist button { margin-left:auto; font-size:12px; padding:2px 9px; border-radius:6px; border:1px solid var(--line); background:#fff; }
+  .linkbtn { border:0; background:none; color:var(--accent); font-weight:700; padding:0; text-decoration:underline; }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 </style>
 </head>
@@ -206,6 +228,7 @@
 </section>
 
 <section id="price" class="card price hidden" aria-labelledby="priceTitle"></section>
+<section id="extra" class="card price hidden" aria-labelledby="extraTitle"></section>
 
 <div id="app" class="grid hidden">
   <!-- 차수 목록 -->
@@ -284,6 +307,8 @@
     BAD_TYPE:'사진(jpg·png·webp·gif)과 엑셀(xlsx·xls·csv)만 올릴 수 있습니다.',
     KEEP_RECORD:'미니PC가 가져간 차수는 기록 보존을 위해 지울 수 없습니다.',
     NOT_RUNNING:'미니PC가 처리 중인 차수가 아니라 멈출 것이 없습니다. 새로 불러오기를 눌러 주세요.',
+    BAD_RULES:'규칙 값이 올바르지 않아 저장하지 않았습니다. 화면에 나온 확인할 곳을 고쳐 다시 올려 주세요.',
+    STAFF_ONLY:'직원 로그인으로만 할 수 있습니다.',
   };
   function say(text, kind = 'err') {
     const m = $('#msg');
@@ -308,7 +333,7 @@
   const toolkitAuth = () => { try { const a = JSON.parse(localStorage.getItem('buyest.dash.auth')); return a && a.id && a.pass ? a : null; } catch { return null; } };
   function showLogin(why) {
     $('#loginWhy').textContent = why || '툴킷에 로그인한 직원(직원관리에서 승인된 계정)만 쓸 수 있습니다. 따로 비밀번호를 넣지 않습니다.';
-    $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); $('#price').classList.add('hidden'); $('#who').textContent = '';
+    $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); $('#price').classList.add('hidden'); $('#extra').classList.add('hidden'); $('#who').textContent = '';
   }
   let loginTries = 0;
   async function autoLogin() {
@@ -329,8 +354,8 @@
     try { me = await (await api('/api/me')).json(); }
     catch { return autoLogin(); }
     if (me.role === 'staff' && me.name !== au.id) return autoLogin(); // 툴킷에 다른 직원이 로그인함
-    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#price').classList.remove('hidden');
-    loadPrice(); loadPcStatus();
+    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#price').classList.remove('hidden'); $('#extra').classList.remove('hidden');
+    loadPrice(); loadExtra(); loadPcStatus();
     clearInterval(start.timer);
     // 화면을 열어 두면 30초마다 진행 상황을 새로 불러옴 (미니PC가 처리한 결과가 바로 보이게)
     start.timer = setInterval(() => { if (document.hidden) return; loadPcStatus(); loadList().catch(() => {}); if (current && !priceEditing) openBatch(current.id).catch(() => {}); }, 30000);
@@ -472,6 +497,287 @@
         else say(x.message);
       }
     }
+  });
+
+  // ---- 몰별 별도정보 (사방넷 쇼핑몰별별도정보관리 > 대량등록 파일) ----
+  // 규칙(몰 규칙·브랜드·바이마 분류)은 서버에 저장. 엑셀 양식으로 내려받아 고치고 다시 올림.
+  // 상품 엑셀(품번코드·상품명·브랜드명·판매가[·상품분류·모델명])을 올리면 몰마다 업로드 파일 1개씩 ZIP으로 만듦.
+  const libs = {};
+  const loadLib = (src) => libs[src] || (libs[src] = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.onload = res;
+    s.onerror = () => { delete libs[src]; rej(new Error('엑셀 도구를 불러오지 못했습니다. 새로고침(Ctrl+F5) 후 다시 해 주세요.')); };
+    document.head.appendChild(s);
+  }));
+  const needExcel = () => Promise.all([loadLib('assets/sabang-extra.js'), loadLib('assets/libs/exceljs-4.4.0.min.js')]);
+  const saveBlob = (blob, name) => { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+  const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+  const cellText = (v) => v == null ? '' : typeof v === 'object' ? (v.richText ? v.richText.map((t) => t.text).join('') : v.text ?? v.result ?? '') : String(v);
+
+  let extra = null, xOpen = '', xResult = null, xPending = null;
+  async function loadExtra() {
+    try { extra = await (await api('/api/settings/mall-extra')).json(); drawExtra(); }
+    catch (x) { say(x.message); }
+  }
+  function drawExtra() {
+    const r = extra.rules, el = $('#extra');
+    const on = r.malls.filter((m) => m.use), off = r.malls.filter((m) => !m.use);
+    const who = extra.isDefault ? '기본값 · 엠디팀 시트(12/2)' : `${esc(extra.updatedBy)} · ${when(extra.updatedAt)} 저장`;
+    let html = `<h2 id="extraTitle">몰별 별도정보</h2>
+      <span class="pchip">몰 ${on.length}곳</span>
+      ${off.length ? `<span class="pchip st-제외">끔 · ${esc(off.map((m) => m.mall).join(' · '))}</span>` : ''}
+      <span class="pchip">브랜드 ${r.brands.length}</span>
+      <span class="pchip">바이마 분류 ${r.buymaCats.length} · 일본어</span>
+      <span class="muted small">${who}</span>
+      <span style="margin-left:auto;display:flex;gap:6px">
+        <button class="btn edit-btn" style="margin:0" data-x="make" aria-expanded="${xOpen === 'make'}">파일 만들기</button>
+        <button class="btn edit-btn" style="margin:0" data-x="rules" aria-expanded="${xOpen === 'rules'}">규칙 보기·고치기</button>
+      </span>`;
+    if (xOpen === 'make') html += makeHtml();
+    if (xOpen === 'rules') html += rulesHtml();
+    el.innerHTML = html;
+  }
+  function makeHtml() {
+    let res = '';
+    if (xResult) {
+      const { built, errs, items } = xResult;
+      const files = built.malls.map((m) => `<span class="xfile"><b>${esc(m)}</b><span>${built.byMall[m].length}행</span></span>`).join('');
+      const warns = errs.concat(built.warns.map((w) => `${w.code} ${w.text}`));
+      res = `<div class="xbox" style="margin-top:12px">
+        <h3>${items.length}개 상품 → 몰 ${built.malls.length}곳 파일</h3>
+        <div class="xmalls">${files || '<span class="muted">만들 파일이 없습니다.</span>'}</div>
+        ${warns.length ? `<ul class="xwarn">${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" data-x="zip" ${built.malls.length ? '' : 'disabled'}>ZIP으로 받기 (${built.malls.length}개 파일)</button>
+          <span class="small muted">사방넷 › 쇼핑몰관리 › 쇼핑몰별별도정보관리 › <b>대량등록</b>에서 「쇼핑몰선택」을 파일 이름의 몰로 고르고 올립니다. 몰 하나에 파일 하나.</span>
+        </div></div>`;
+    }
+    return `<div class="xpanel">
+      <div class="row"><b>상품 엑셀</b><span class="muted">품번코드·상품명·브랜드명·판매가 (BUYMA까지 만들려면 상품분류·모델명도)</span>
+        <button class="linkbtn" data-x="inputTpl">입력 양식 받기</button></div>
+      <div class="drop" id="xDrop" tabindex="0" role="button">상품 엑셀(.xlsx)을 끌어놓거나 클릭<div class="small" style="margin-top:2px">KREAM·쿠팡처럼 「끔」인 몰은 만들지 않습니다.</div></div>
+      <input type="file" id="xFile" accept=".xlsx" class="hidden">
+      ${res}</div>`;
+  }
+  function rulesHtml() {
+    const r = extra.rules;
+    const rows = r.malls.map((m) => {
+      const bits = [];
+      if (m.mult) bits.push(`판매가 ×${m.mult} (${SabangExtraLabels.ROUNDS[m.round || 'round']})${m.minBase ? ` · ${Number(m.minBase).toLocaleString('ko-KR')}원 이상만` : ''}`);
+      if (m.nameTpl) bits.push(`상품명 [${SabangExtraLabels.CONDS[m.nameCond]}] ${m.nameTpl}${(m.replace || []).map(([a, b]) => ` · 「${a}」→「${b}」`).join('')}${(m.noBrand || []).length ? ` · 브랜드 안 붙임: ${m.noBrand.join(', ')}` : ''}`);
+      if (m.certVal) bits.push(`인증번호 [${SabangExtraLabels.CONDS[m.certCond]}] ${m.certVal}`);
+      return `<tr${m.use ? '' : ' style="color:var(--muted)"'}><td><b>${esc(m.mall)}</b>${m.use ? '' : ' (끔)'}</td><td>${bits.map(esc).join('<br>')}</td></tr>`;
+    }).join('');
+    const pend = xPending ? `<div class="xdiff">
+        <b>올린 엑셀: ${esc(xPending.name)}</b><br>${xPending.errs.length ? `확인할 곳 ${xPending.errs.length}개 — 엑셀에서 고쳐 다시 올려 주세요. (저장하지 않았습니다)` : xPending.diff.map(esc).join('<br>') || '지금 규칙과 바뀐 것이 없습니다.'}
+        ${xPending.errs.length ? `<ul class="xwarn xbad">${xPending.errs.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
+        <div class="row" style="margin-top:8px">
+          <input class="xnote" id="xNote" maxlength="200" placeholder="무엇을 바꿨는지 (예: 브랜드 3개 추가)" aria-label="바꾼 내용 메모">
+          <button class="btn" data-x="cancelUp">취소</button>
+          <button class="btn primary" data-x="saveUp" ${xPending.errs.length || !xPending.diff.length ? 'disabled' : ''}>저장</button>
+        </div></div>` : '';
+    const hist = (extra.history || []).map((h) => `<li><time>${when(h.at)}</time><span>${esc(h.by)}${h.note ? ' · ' + esc(h.note) : ''}</span><button data-old="${esc(h.at)}">이 판 엑셀</button></li>`).join('')
+      + (extra.isDefault ? '' : `<li><time>12/2</time><span>기본값 · 엠디팀 시트</span><button data-old="default">이 판 엑셀</button></li>`);
+    return `<div class="xpanel">
+      <div class="row"><button class="btn primary" data-x="dlRules">지금 규칙 엑셀로 받기</button>
+        <button class="btn" data-x="upRules">고친 엑셀 올리기</button><input type="file" id="xRulesFile" accept=".xlsx" class="hidden">
+        <span class="small muted">엑셀의 몰규칙·브랜드·바이마분류 시트에 줄을 더하거나 고쳐서 올리면, 확인 후 저장합니다. 저장 전 판은 아래 기록에서 다시 받을 수 있습니다.</span></div>
+      ${pend}
+      <div class="pwrap"><table class="ptable"><thead><tr><th style="width:170px">쇼핑몰(사방넷 이름)</th><th>넣는 값</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <h3 style="margin-top:12px">저장 기록</h3><ul class="xhist">${hist || '<li class="muted">아직 고친 적 없음 (엠디팀 시트 기본값)</li>'}</ul></div>`;
+  }
+  const SabangExtraLabels = { // 엔진을 불러오기 전에도 표를 그릴 수 있게 (엔진 값과 같음)
+    CONDS: { '': '없음', all: '전체', kids: '키즈 상품', kids_not_women: '키즈 상품(키즈 여성 제외)', kids_women: '키즈 여성 상품', old_season: '2년 지난 시즌·주년 상품' },
+    ROUNDS: { round: '원 단위 반올림', roundup: '원 단위 올림', r10: '10원 반올림', c100: '100원 올림' },
+  };
+
+  // 규칙 → 엑셀 (설명·몰규칙·브랜드·바이마분류)
+  async function rulesWorkbook(rules, title) {
+    await needExcel();
+    const E = window.SabangExtra, wb = new ExcelJS.Workbook();
+    const head = (ws, cols, widths) => {
+      ws.addRow(cols); ws.views = [{ state: 'frozen', ySplit: 1 }];
+      ws.getRow(1).eachCell((c) => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } }; c.alignment = { vertical: 'middle', wrapText: true }; });
+      ws.getRow(1).height = 30;
+      widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+    };
+    const list = (ws, col, values, last) => { for (let r = 2; r <= last; r++) ws.getCell(r, col).dataValidation = { type: 'list', allowBlank: true, formulae: ['"' + values.join(',') + '"'], showErrorMessage: true, errorTitle: '목록에서 고르기', error: '목록에 있는 값만 쓸 수 있습니다: ' + values.join(' / ') }; };
+    const info = wb.addWorksheet('설명');
+    info.getColumn(1).width = 26; info.getColumn(2).width = 90;
+    [[title], [''], ['고치는 법', '몰규칙·브랜드·바이마분류 시트에서 줄을 고치거나 맨 아래에 새 줄을 더한 뒤, 툴킷 「사방넷 자동화 › 몰별 별도정보 › 고친 엑셀 올리기」로 올립니다.'],
+      ['', '줄을 지우면 그 몰·브랜드·분류는 규칙에서 빠집니다. 시트 이름과 첫 줄(머리글)은 바꾸지 마세요.'],
+      ['몰규칙 › 사용', 'Y = 파일을 만듦, N = 만들지 않음 (KREAM·쿠팡은 자동등록 제외라 N)'],
+      ['몰규칙 › 판매가 배수', '사방넷 판매가 × 배수. 비우면 판매가를 넣지 않음'],
+      ['몰규칙 › 끝자리', Object.values(E.ROUNDS).join(' / ')],
+      ['몰규칙 › 판매가 하한', '이 금액보다 싼 상품은 그 몰 파일에서 뺌 (BUYMA 215000)'],
+      ['몰규칙 › 대상', Object.values(E.CONDS).filter((x) => x !== '없음').join(' / ') + '  ※ 키즈 = 상품명에 「키즈」가 있음'],
+      ['몰규칙 › 상품명 형식', '{ } 안의 칸을 이어 붙임. 예: {영문브랜드} {상품명}'],
+      ...Object.entries(E.FIELDS).map(([k, v]) => ['   {' + k + '}', v]),
+      ['몰규칙 › 바꿀 말', '찾을말>바꿀말, 여러 개는 ; 로 구분. 예: 키즈 여성>*키즈'],
+      ['몰규칙 › 브랜드 안 붙이는 브랜드', '여기 적은 사방넷 브랜드는 {영문브랜드}·{국문브랜드}를 비움. 쉼표로 구분'],
+      ['몰규칙 › 인증번호', '대상인 상품에만 인증번호 칸(사방넷 수정파일 R열 = 대량등록 K열)에 값을 넣음'],
+      ['브랜드', '사방넷 브랜드명(상품 엑셀의 브랜드명과 똑같이) · 영문 표기 · 국문 표기 (대괄호 포함 그대로)'],
+      ['바이마분류', '사방넷 상품분류(예: 여성 > 의류 > 여성상의 > 패딩) · 바이마 분류(한글) · 일본어. 일본어가 BUYMA 상품명에 들어감']]
+      .forEach((r) => info.addRow(r));
+    info.getRow(1).font = { bold: true, size: 13 };
+    info.getColumn(2).alignment = { wrapText: true, vertical: 'top' };
+    const ms = wb.addWorksheet('몰규칙'); head(ms, E.MALL_COLS, [22, 7, 11, 15, 12, 24, 34, 26, 22, 24, 24, 40]);
+    rules.malls.forEach((m) => ms.addRow(E.mallToRow(m)));
+    const last = rules.malls.length + 60;
+    list(ms, 2, ['Y', 'N'], last); list(ms, 4, Object.values(E.ROUNDS), last);
+    const conds = Object.values(E.CONDS).filter((x) => x !== '없음'); list(ms, 6, conds, last); list(ms, 10, conds, last);
+    const bs = wb.addWorksheet('브랜드'); head(bs, E.BRAND_COLS, [24, 30, 30]);
+    rules.brands.forEach((b) => bs.addRow([b.name, b.en, b.ko]));
+    const cs = wb.addWorksheet('바이마분류'); head(cs, E.CAT_COLS, [40, 22, 32]);
+    rules.buymaCats.forEach((c) => cs.addRow([c.sb, c.buyma, c.ja]));
+    for (const ws of [ms, bs, cs]) ws.eachRow((row, i) => { if (i > 1) row.eachCell((c) => { c.numFmt = '@'; }); });
+    return new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  // 엑셀 → 규칙
+  async function readRulesFile(file) {
+    await needExcel();
+    const E = window.SabangExtra, wb = new ExcelJS.Workbook(), errs = [];
+    await wb.xlsx.load(await file.arrayBuffer());
+    const sheet = (name, cols) => {
+      const ws = wb.getWorksheet(name);
+      if (!ws) { errs.push(`「${name}」 시트가 없습니다. 받은 양식 그대로 써 주세요.`); return []; }
+      const hdr = []; ws.getRow(1).eachCell({ includeEmpty: true }, (c, i) => { hdr[i] = cellText(c.value).trim(); });
+      const pos = cols.map((c) => hdr.indexOf(c));
+      cols.forEach((c, i) => { if (pos[i] < 0) errs.push(`「${name}」 시트 첫 줄에 「${c}」 머리글이 없습니다.`); });
+      const out = [];
+      ws.eachRow((row, i) => { if (i === 1) return; const v = pos.map((p) => (p < 0 ? '' : cellText(row.getCell(p).value).trim())); if (v.some(Boolean)) out.push({ i, v }); });
+      return out;
+    };
+    const malls = sheet('몰규칙', E.MALL_COLS).map(({ i, v }) => E.rowToMall(v, `몰규칙 ${i}행(${v[0] || '이름 없음'})`, errs)).filter(Boolean);
+    const brands = sheet('브랜드', E.BRAND_COLS).map(({ v }) => ({ name: v[0], en: v[1], ko: v[2] }));
+    const buymaCats = sheet('바이마분류', E.CAT_COLS).map(({ v }) => ({ sb: v[0].replace(/\s+/g, ' '), buyma: v[1], ja: v[2] }));
+    const rules = { malls, brands, buymaCats };
+    for (const x of E.checkRules(rules)) if (!errs.includes(x)) errs.push(x);
+    return { rules, errs };
+  }
+  function diffRules(a, b) {
+    const out = [];
+    const canon = (o) => JSON.stringify(Object.keys(o).sort().filter((k) => o[k] !== '' && o[k] != null && !(Array.isArray(o[k]) && !o[k].length)).map((k) => [k, o[k]]));
+    const set = (arr, k) => new Map(arr.map((x) => [x[k], canon(x)]));
+    for (const [label, k, x, y] of [['몰', 'mall', a.malls, b.malls], ['브랜드', 'name', a.brands, b.brands], ['바이마 분류', 'sb', a.buymaCats, b.buymaCats]]) {
+      const A = set(x, k), B = set(y, k);
+      const add = [...B.keys()].filter((n) => !A.has(n)), del = [...A.keys()].filter((n) => !B.has(n)), mod = [...B.keys()].filter((n) => A.has(n) && A.get(n) !== B.get(n));
+      const show = (l) => l.slice(0, 8).join(', ') + (l.length > 8 ? ` 외 ${l.length - 8}` : '');
+      if (add.length) out.push(`${label} 추가 ${add.length}: ${show(add)}`);
+      if (mod.length) out.push(`${label} 바뀜 ${mod.length}: ${show(mod)}`);
+      if (del.length) out.push(`${label} 빠짐 ${del.length}: ${show(del)}`);
+    }
+    return out;
+  }
+  // 상품 엑셀 읽기 (첫 시트, 1행 머리글)
+  async function readItemsFile(file) {
+    await needExcel();
+    const wb = new ExcelJS.Workbook();
+    try { await wb.xlsx.load(await file.arrayBuffer()); } catch { throw new Error('엑셀(.xlsx)만 읽을 수 있습니다. 다른 형식이면 엑셀에서 .xlsx로 저장해 주세요.'); }
+    const ws = wb.worksheets[0];
+    const hdr = []; ws.getRow(1).eachCell({ includeEmpty: true }, (c, i) => { hdr[i] = cellText(c.value).trim(); });
+    const rows = [];
+    ws.eachRow((row, i) => { if (i === 1) return; const o = {}; hdr.forEach((h, j) => { if (h) o[h] = cellText(row.getCell(j).value); }); rows.push(o); });
+    const need = ['품번코드', '상품명', '브랜드명', '판매가'].filter((h) => !hdr.some((x) => x && x.split('\n')[0].replace(/\s/g, '') === h));
+    if (need.length) throw new Error(`상품 엑셀 첫 줄에 ${need.join('·')} 머리글이 없습니다. 「입력 양식 받기」 양식을 써 주세요.`);
+    return window.SabangExtra.readItems(rows);
+  }
+  // 몰 파일 1개: 사방넷 샘플파일(1~3행 그대로)에 4행부터 채움. 값은 텍스트(사방넷 안내의 '65000 과 같음)
+  let sampleBuf = null;
+  async function mallWorkbook(rows) {
+    if (!sampleBuf) { const r = await fetch('assets/sabang-extra-sample.xlsx'); if (!r.ok) throw new Error('사방넷 샘플 양식을 불러오지 못했습니다.'); sampleBuf = await r.arrayBuffer(); }
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(sampleBuf.slice(0));
+    const ws = wb.worksheets[0];
+    const COL = { 품번코드: 1, 판매가: 2, 상품명: 4, 인증번호: 11 };
+    rows.forEach((r, i) => {
+      for (const [k, c] of Object.entries(COL)) {
+        const v = k === '품번코드' ? r.code : r[k];
+        if (v === undefined || v === '') continue;
+        const cell = ws.getCell(4 + i, c); cell.value = String(v); cell.numFmt = '@';
+      }
+    });
+    return wb.xlsx.writeBuffer();
+  }
+  async function makeZip() {
+    await loadLib('assets/libs/jszip-3.10.1.min.js');
+    const { built, items, errs } = xResult, zip = new JSZip(), lines = [];
+    lines.push(`상품 ${items.length}개 → 몰 ${built.malls.length}곳 파일 (${new Date().toLocaleString('ko-KR')}, 규칙: ${extra.isDefault ? '기본값' : extra.updatedBy + ' ' + when(extra.updatedAt)})`, '',
+      '사방넷 > 쇼핑몰관리 > 쇼핑몰별별도정보관리 > [대량등록] 창에서', '「쇼핑몰선택」을 아래 몰로 고르고 같은 이름의 파일을 올린다. (몰 하나에 파일 하나)', '');
+    let n = 0;
+    for (const m of built.malls) {
+      const fn = `${String(++n).padStart(2, '0')}_${m.replace(/[\\/:*?"<>|]/g, '_')}.xlsx`;
+      zip.file(fn, await mallWorkbook(built.byMall[m]));
+      const cols = [...new Set(built.byMall[m].flatMap((r) => Object.keys(r).filter((k) => k !== 'code')))];
+      lines.push(`${fn}  → 쇼핑몰선택: ${m}  (${built.byMall[m].length}행 · ${cols.join(', ')})`);
+    }
+    const off = extra.rules.malls.filter((m) => !m.use).map((m) => m.mall);
+    if (off.length) lines.push('', '만들지 않은 몰(끔): ' + off.join(', '));
+    const warns = errs.concat(built.warns.map((w) => `${w.code} ${w.text}`));
+    if (warns.length) lines.push('', '확인할 것:', ...warns.map((w) => '- ' + w));
+    zip.file('00_올리는순서.txt', '﻿' + lines.join('\r\n'));
+    saveBlob(await zip.generateAsync({ type: 'blob' }), `몰별별도정보_${stamp()}.zip`);
+  }
+
+  $('#extra').addEventListener('click', async (e) => {
+    const t = e.target.closest('button,[data-x],#xDrop'); if (!t || !extra) return;
+    try {
+      if (t.id === 'xDrop') return $('#xFile').click();
+      if (t.dataset.old !== undefined) {
+        const d = await (await api('/api/settings/mall-extra?at=' + encodeURIComponent(t.dataset.old))).json();
+        return saveBlob(await rulesWorkbook(d.old.rules, `몰별 별도정보 규칙 — 이전 판 (${d.old.at === 'default' ? '기본값' : when(d.old.at)} · ${d.old.by})`), `몰별별도정보_규칙_이전판_${t.dataset.old === 'default' ? '기본값' : t.dataset.old.slice(0, 16).replace(/[-:T]/g, '')}.xlsx`);
+      }
+      const x = t.dataset.x; if (!x) return;
+      if (x === 'make' || x === 'rules') { xOpen = xOpen === x ? '' : x; return drawExtra(); }
+      if (x === 'inputTpl') {
+        await needExcel();
+        const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('상품');
+        ws.addRow(window.SabangExtra.INPUT_HEAD); ws.getRow(1).font = { bold: true };
+        ws.addRow(['185012', '키즈 여성 DD쉘 커프스 후드 패딩자켓 플린트그레이 21CKOW007C 00LCAB1 936', 'CP 컴퍼니', 899000, '여성 > 의류 > 여성상의 > 패딩', '21CKOW007C 00LCAB1 936']);
+        [10, 70, 16, 12, 34, 30].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+        ws.getColumn(1).numFmt = '@';
+        return saveBlob(new Blob([await wb.xlsx.writeBuffer()]), '몰별별도정보_상품입력양식.xlsx');
+      }
+      if (x === 'zip') { t.disabled = true; try { await makeZip(); say('ZIP을 받았습니다. 00_올리는순서.txt 순서대로 사방넷 대량등록에 올리세요.', 'ok'); } finally { t.disabled = false; } return; }
+      if (x === 'dlRules') return saveBlob(await rulesWorkbook(extra.rules, `몰별 별도정보 규칙 (${extra.isDefault ? '기본값 · 엠디팀 시트 12/2' : extra.updatedBy + ' · ' + when(extra.updatedAt)})`), `몰별별도정보_규칙_${stamp()}.xlsx`);
+      if (x === 'upRules') return $('#xRulesFile').click();
+      if (x === 'cancelUp') { xPending = null; return drawExtra(); }
+      if (x === 'saveUp') {
+        const note = ($('#xNote').value || '').trim();
+        if (!note) { $('#xNote').focus(); return say('무엇을 바꿨는지 한 줄 적어 주세요. 저장 기록에 남습니다.'); }
+        t.disabled = true;
+        try {
+          const r = await api('/api/settings/mall-extra', { method: 'PUT', json: { rules: xPending.rules, basedOn: extra.isDefault ? null : extra.updatedAt, note } });
+          const d = await r.json(); extra = { ...d, isDefault: false }; xPending = null; drawExtra();
+          say('규칙을 저장했습니다. 지금부터 파일 만들기에 바로 쓰입니다.', 'ok');
+        } catch (er) {
+          if (er.code === 'STAGE_CHANGED') { say('그 사이 다른 사람이 규칙을 저장했습니다. 새 규칙을 불러왔으니, 엑셀을 다시 받아 고쳐 올려 주세요.'); xPending = null; await loadExtra(); }
+          else { t.disabled = false; say(er.message); }
+        }
+      }
+    } catch (er) { say(er.message); }
+  });
+  $('#extra').addEventListener('keydown', (e) => { if (e.target.id === 'xDrop' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('#xFile').click(); } });
+  async function onItemsFile(f) {
+    if (!f) return;
+    try {
+      const { items, errs } = await readItemsFile(f);
+      if (!items.length) throw new Error('상품 엑셀에서 읽을 상품이 없습니다. 2행부터 품번코드·상품명·브랜드명·판매가를 채워 주세요.');
+      xResult = { items, errs, built: window.SabangExtra.build(items, extra.rules, new Date()) };
+      drawExtra();
+    } catch (er) { say(er.message); }
+  }
+  $('#extra').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const id = e.target.id; e.target.value = '';
+    if (id === 'xFile') return onItemsFile(f);
+    if (id === 'xRulesFile') {
+      try { const { rules, errs } = await readRulesFile(f); xPending = { name: f.name, rules, errs, diff: errs.length ? [] : diffRules(extra.rules, rules) }; drawExtra(); }
+      catch (er) { say('규칙 엑셀을 읽지 못했습니다: ' + er.message); }
+    }
+  });
+  for (const ev of ['dragover', 'dragleave', 'drop']) $('#extra').addEventListener(ev, (e) => {
+    if (e.target.id !== 'xDrop') return;
+    e.preventDefault(); e.target.classList.toggle('over', ev === 'dragover');
+    if (ev === 'drop') onItemsFile(e.dataTransfer.files[0]);
   });
 
   // ---- 목록 ----
