@@ -77,7 +77,7 @@
   .mini-rail i.now { background:var(--warn); }
   .mini-rail i.bad { background:var(--bad); }
 
-  .rail { list-style:none; margin:14px 0 4px; padding:0; display:grid; grid-template-columns:repeat(9,1fr); position:relative; }
+  .rail { list-style:none; margin:14px 0 4px; padding:0; display:grid; grid-template-columns:repeat(12,1fr); position:relative; }
   .rail li { position:relative; text-align:center; padding-top:22px; font-size:11.5px; color:var(--muted); line-height:1.35; }
   .rail li::before { content:""; position:absolute; top:6px; left:0; right:0; height:3px; background:var(--idle); }
   .rail li:first-child::before { left:50%; }
@@ -272,12 +272,15 @@
     ['stocked', '이카운트 재고', '미니PC'],
     ['approved_register', '등록 승인', '담당자'],
     ['registered', '사방넷 등록', '미니PC'],
+    ['extra_ready', '몰별 설정안', '미니PC'],
+    ['approved_extra', '몰별 설정 승인', '담당자'],
+    ['extra_set', '사방넷 몰별 설정', '미니PC'],
     ['approved_send', '송신 승인', '담당자'],
     ['sent', '송신 완료', '미니PC'],
   ];
   const ORDER = Object.fromEntries(RAIL.map((r, i) => [r[0], i]));
-  const LABEL = { uploading:'업로드 중', uploaded:'미니PC 대기', downloaded:'검수 중', checked:'재고 조회 중', stocked:'등록 승인 대기', needs_fix:'확인 필요', approved_register:'등록 대기', registered:'송신 승인 대기', approved_send:'송신 대기', sent:'송신 완료' };
-  const KIND = { uploading:'you', uploaded:'pc', downloaded:'pc', checked:'pc', stocked:'you', needs_fix:'bad', approved_register:'pc', registered:'you', approved_send:'pc', sent:'done' };
+  const LABEL = { uploading:'업로드 중', uploaded:'미니PC 대기', downloaded:'검수 중', checked:'재고 조회 중', stocked:'등록 승인 대기', needs_fix:'확인 필요', approved_register:'등록 대기', registered:'몰별 설정안 작성 중', extra_ready:'몰별 설정 승인 대기', approved_extra:'몰별 설정 중', extra_set:'송신 승인 대기', approved_send:'송신 대기', sent:'송신 완료' };
+  const KIND = { uploading:'you', uploaded:'pc', downloaded:'pc', checked:'pc', stocked:'you', needs_fix:'bad', approved_register:'pc', registered:'pc', extra_ready:'you', approved_extra:'pc', extra_set:'you', approved_send:'pc', sent:'done' };
   const TAGCLS = { you:'t-you', pc:'t-pc', bad:'t-bad', done:'t-done' };
 
   const $ = (s) => document.querySelector(s);
@@ -800,7 +803,7 @@
       <button class="batch" data-id="${esc(b.id)}" aria-current="${current && current.id === b.id}">
         <div class="name">${esc(b.id)}</div>
         <div class="meta"><span class="stage-tag ${TAGCLS[KIND[b.stage]]}">${LABEL[b.stage]}</span><span>${esc(b.updatedBy)} · ${when(b.updatedAt)}</span></div>
-        ${b.stage === 'sent' ? `<div class="fin">✓ 송신 완료 · ${when(b.updatedAt)}</div>` : b.stage === 'registered' || b.stage === 'approved_send' ? `<div class="fin">✓ 사방넷 등록 완료</div>` : ''}
+        ${b.stage === 'sent' ? `<div class="fin">✓ 송신 완료 · ${when(b.updatedAt)}</div>` : ['registered', 'extra_ready', 'approved_extra', 'extra_set', 'approved_send'].includes(b.stage) ? `<div class="fin">✓ 사방넷 등록 완료</div>` : ''}
         ${miniRail(b.stage)}
       </button>`).join('')
       : `<div class="empty">${filter === 'all' ? '아직 올린 차수가 없습니다.<br>위의 <b>폴더로 새 차수 올리기</b>로 시작하세요.' : '이 단계의 차수가 없습니다.'}</div>`;
@@ -842,6 +845,8 @@
     ['downloaded', 'checked', '1차 검수'],
     ['checked', 'stocked', '이카운트 재고 반영'],
     ['approved_register', 'registered', '사방넷 등록'],
+    ['registered', 'extra_ready', '몰별 설정안 작성'],
+    ['approved_extra', 'extra_set', '사방넷 몰별 설정'],
     ['approved_send', 'sent', '쇼핑몰 송신'],
   ];
   function aiDoneHtml(b) {
@@ -858,7 +863,7 @@
   }
   // 미니PC가 할 단계인데, 미니PC는 연결돼 있고 아무 일도 안 하는 채로 3분 넘게 그대로면 '멈춤 의심'
   // (12-01 테스트차수: Codex가 결과를 못 올리고 끝났는데 화면은 계속 '검수 중'으로 보였음)
-  const AI_STAGES = ['downloaded', 'checked', 'approved_register', 'approved_send'];
+  const AI_STAGES = ['downloaded', 'checked', 'approved_register', 'registered', 'approved_extra', 'approved_send'];
   function aiStalled(b) {
     if (!AI_STAGES.includes(b.stage) || !pcInfo || !pcInfo.online || pcInfo.busy) return false;
     return Date.now() - new Date(b.updatedAt) > 3 * 60000;
@@ -868,18 +873,23 @@
     const srcN = b.files.filter((f) => f.area === 'src').length;
     if (aiStalled(b)) {
       // 서버가 직원에게 허용한 되돌리기만 버튼으로 (내려받음 단계는 미니PC가 '확인 필요'로 넘겨야 함)
-      const back = { checked:['uploading', '다시 고치기'], approved_register:['stocked', '등록 승인 취소'], approved_send:['registered', '송신 승인 취소'] }[b.stage];
+      const back = { checked:['uploading', '다시 고치기'], approved_register:['stocked', '등록 승인 취소'] }[b.stage];
       return { cls:'bad', text:'<b>미니PC가 이 단계를 처리하지 않고 멈춘 것 같습니다.</b>미니PC는 연결돼 있지만 하는 일이 없습니다. 미니PC의 사방넷자동화\\_기록.txt와 차수 폴더의 _codex_*.log를 확인해 주세요.', alt: back };
     }
     switch (b.stage) {
       case 'uploading': return { cls:'', text:`<b>사진팀: 파일을 다 올렸으면 업로드 완료를 누르세요.</b>지금 ${srcN}개. 완료를 누르면 잠기고, 미니PC에 바로 알림이 가서 처리를 시작합니다.`, btn: srcN ? ['uploaded', '업로드 완료'] : null };
       case 'uploaded': return { cls:'pc', text:'<b>미니PC에 알림을 보냈습니다. 곧 내려받아 1차 검수를 시작합니다.</b>미니PC가 꺼져 있으면 켜질 때 바로 가져갑니다. 빠진 파일이 있으면 다시 고치기를 누르세요.', btn:['uploading', '다시 고치기', 'plain'] };
       case 'downloaded': return { cls:'pc', text:'<b>미니PC가 1차 검수 중입니다.</b>끝나면 결과 파일이 아래 「미니PC 결과」에 올라옵니다.' };
-      case 'needs_fix': return { cls:'bad', text:'<b>사진팀 확인이 필요합니다.</b>아래 메모와 결과 파일을 보고 고친 파일을 다시 올린 뒤 업로드 완료를 누르세요.', btn:['uploaded', '고쳐서 업로드 완료'] };
+      case 'needs_fix': return (b.history || []).some((h) => h.to === 'registered')
+        ? { cls:'bad', text:'<b>사방넷 등록 뒤 단계에서 확인이 필요합니다.</b>아래 메모와 결과 파일을 확인하세요. 몰별 설정(가격·상품명)에서 막혔으면 「몰별 설정부터 다시」를 누르면 미니PC가 몰별 설정안을 다시 만듭니다 (등록·입고는 다시 하지 않음).', btn:['registered', '몰별 설정부터 다시'] }
+        : { cls:'bad', text:'<b>사진팀 확인이 필요합니다.</b>아래 메모와 결과 파일을 보고 고친 파일을 다시 올린 뒤 업로드 완료를 누르세요.', btn:['uploaded', '고쳐서 업로드 완료'] };
       case 'checked': return { cls:'pc', text:'<b>1차 검수를 통과했습니다. 미니PC가 이카운트에서 재고를 조회해 입고수량을 적는 중입니다.</b>끝나면 「입고수량」 결과 파일이 올라옵니다.', alt:['uploading', '다시 고치기'] };
       case 'stocked': return { cls:'', text:'<b>이카운트 재고 조회와 입고수량 기입이 끝났습니다. 결과 파일의 입고수량을 확인하고 사방넷 등록을 승인하세요.</b>승인하면 미니PC가 이 입고수량으로 사방넷에 상품을 등록합니다 (쇼핑몰 송신은 아직 안 함).', btn:['approved_register', '사방넷 등록 승인'], alt:['uploading', '다시 고치기'] };
       case 'approved_register': return { cls:'pc', text:'<b>미니PC가 사방넷 등록을 진행합니다.</b>' };
-      case 'registered': return { cls:'', text:'<b>사방넷 등록이 끝났습니다. 결과를 확인하고 쇼핑몰 송신을 승인하세요.</b>승인하면 미니PC가 대상 쇼핑몰에 송신합니다. 송신 뒤 수정은 몰마다 다시 해야 합니다.', btn:['approved_send', '쇼핑몰 송신 승인'] };
+      case 'registered': return { cls:'pc', text:'<b>사방넷 등록이 끝났습니다. 미니PC가 몰별 설정안(몰별 가격·상품명·인증번호)을 만드는 중입니다.</b>끝나면 「미니PC 결과 › 몰별설정」에 몰별 파일이 올라옵니다. 사방넷에는 아직 넣지 않습니다.' };
+      case 'extra_ready': return { cls:'', text:'<b>몰별 설정안이 올라왔습니다. 몰별 가격·상품명을 확인하고 승인하세요.</b>「미니PC 결과 › 몰별설정」의 00_올리는순서.txt와 몰별 파일을 받아 보세요. 승인하면 미니PC가 사방넷 쇼핑몰별별도정보에 대량등록하고 다시 조회합니다 (쇼핑몰 송신은 아직 안 함).', btn:['approved_extra', '몰별 설정 승인'] };
+      case 'approved_extra': return { cls:'pc', text:'<b>미니PC가 사방넷에 몰별 설정(별도정보)을 넣고 다시 조회하는 중입니다.</b>' };
+      case 'extra_set': return { cls:'', text:'<b>사방넷 몰별 설정이 끝났습니다. 반영 결과를 확인하고 쇼핑몰 송신을 승인하세요.</b>승인하면 미니PC가 몰별 설정(가격·상품명)을 쓰도록 골라 대상 쇼핑몰에 송신합니다. 송신 뒤 수정은 몰마다 다시 해야 합니다.', btn:['approved_send', '쇼핑몰 송신 승인'] };
       case 'approved_send': return { cls:'pc', text:'<b>미니PC가 쇼핑몰 송신을 진행합니다.</b>' };
       case 'sent': return { cls:'done', text:'<b>송신까지 끝난 차수입니다.</b>최종 결과는 아래 「미니PC 결과」에 있습니다.' };
     }
@@ -917,7 +927,7 @@
       <div class="next ${n.cls}"><div class="say">${n.text}${['needs_fix', 'checked', 'stocked'].includes(b.stage) ? lastNote : ''}</div>
         ${n.alt ? `<button class="btn" data-stage="${n.alt[0]}">${n.alt[1]}</button>` : ''}
         ${n.btn ? `<button class="btn ${n.btn[2] === 'plain' ? '' : 'primary'}" data-stage="${n.btn[0]}">${n.btn[1]}</button>` : ''}
-        ${['uploaded', 'downloaded', 'checked', 'approved_register', 'approved_send'].includes(b.stage) ? `<button class="btn danger" data-act="stop" title="미니PC가 하던 일을 끊고 '확인 필요'로 돌립니다">■ 중지</button>` : ''}
+        ${['uploaded', 'downloaded', 'checked', 'approved_register', 'registered', 'approved_extra', 'approved_send'].includes(b.stage) ? `<button class="btn danger" data-act="stop" title="미니PC가 하던 일을 끊고 '확인 필요'로 돌립니다">■ 중지</button>` : ''}
       </div>
       ${editable ? `<div class="drop" id="drop">사진·엑셀 파일이나 폴더를 여기로 끌어 놓으세요<br>
         <button class="btn" id="pickFiles" style="margin-top:6px">파일 고르기</button> <button class="btn" id="pickDir" style="margin-top:6px">폴더 고르기</button>
@@ -958,7 +968,7 @@
 
   // ---- 중지: 미니PC가 처리 중인 차수를 멈춤 → '확인 필요' (미니PC는 10초 안에 하던 일을 끊음) ----
   async function stopBatch() {
-    const mid = { approved_register:'\n\n⚠ 사방넷 등록 도중이면 일부 상품만 등록됐을 수 있습니다. 멈춘 뒤 사방넷에서 확인해야 합니다.', approved_send:'\n\n⚠ 쇼핑몰 송신 도중이면 일부 몰만 송신됐을 수 있습니다. 멈춘 뒤 몰별 결과를 확인해야 합니다.' }[current.stage] || '';
+    const mid = { approved_extra:'\n\n⚠ 몰별 설정 도중이면 일부 몰만 별도정보가 들어갔을 수 있습니다. 멈춘 뒤 사방넷에서 확인해야 합니다.', approved_register:'\n\n⚠ 사방넷 등록 도중이면 일부 상품만 등록됐을 수 있습니다. 멈춘 뒤 사방넷에서 확인해야 합니다.', approved_send:'\n\n⚠ 쇼핑몰 송신 도중이면 일부 몰만 송신됐을 수 있습니다. 멈춘 뒤 몰별 결과를 확인해야 합니다.' }[current.stage] || '';
     const reason = prompt(`「${current.id}」\n미니PC가 하던 일을 멈추고 '확인 필요'로 돌립니다.${mid}\n\n멈추는 이유(비워도 됩니다):`, '');
     if (reason === null) return;
     await api(`/api/batches/${encodeURIComponent(current.id)}/stop`, { method:'POST', json:{ reason, from: current.stage } });
@@ -967,7 +977,7 @@
   }
 
   async function moveStage(to, label) {
-    const risky = { approved_register:'결과 파일의 입고수량으로 사방넷에 상품을 등록합니다.', approved_send:'대상 쇼핑몰에 송신합니다. 송신 뒤 수정은 몰마다 다시 해야 합니다.' }[to];
+    const risky = { approved_extra:'몰별 설정안대로 사방넷 쇼핑몰별별도정보에 대량등록합니다 (송신은 아직 안 함).', registered:'몰별 설정안을 처음부터 다시 만듭니다 (등록·입고는 다시 안 함).', approved_register:'결과 파일의 입고수량으로 사방넷에 상품을 등록합니다.', approved_send:'몰별 설정(가격·상품명)을 쓰도록 골라 대상 쇼핑몰에 송신합니다. 송신 뒤 수정은 몰마다 다시 해야 합니다.' }[to];
     if (risky && !confirm(`「${current.id}」\n${label}: 미니PC가 ${risky}\n진행할까요?`)) return;
     if (to === 'uploaded') {
       if (moveStage.busy) return;
