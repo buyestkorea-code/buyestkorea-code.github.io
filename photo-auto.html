@@ -329,6 +329,7 @@
 <script src="assets/libs/jpeg-encoder-0.4.4.js"></script>
 <script src="assets/photo-auto/templates.js"></script>
 <script src="assets/photo-auto/season.js"></script>
+<script src="assets/photo-auto/name-rules.js"></script>
 <script>
 (function(){
 'use strict';
@@ -355,6 +356,7 @@ function addFieldBox(k){
   d.appendChild(lb); d.appendChild(inp); fieldBox.appendChild(d);
 }
 FIELD_KEYS.forEach(addFieldBox);
+if(window.NameRules){ NameRules.attach(document.getElementById('pname')); NameRules.attach(fieldBox.querySelector('[data-k="상품명"]')); }
 function fld(k){return fieldBox.querySelector('[data-k="'+k+'"]');}
 function fieldKeys(){ return FIELD_KEYS.concat(state.extra); }
 function ensureField(k){ if(!fld(k)){ state.extra.push(k); addFieldBox(k); } }
@@ -1480,8 +1482,10 @@ function showWarns(list){
 $('go').addEventListener('click',function(){
   var warns=[], btn=$('go');
   if(!$('pname').value.trim()){ $('status').textContent='상품명을 먼저 입력하세요.'; return; }
+  if(window.NameRules){ var nrp0=NameRules.problems($('pname').value,'상품명'); if(nrp0.length){ $('status').textContent='⛔ '+nrp0.join(' / '); return; } }
   if(!state.photos.length){ $('status').textContent='사진을 한 장 이상 올려주세요.'; return; }
   applyAuto();
+  if(window.NameRules){ var nrp=NameRules.problems($('pname').value,'상품명').concat(NameRules.problems(fld('상품명')?fld('상품명').value:'','상세페이지 상품명')); if(nrp.length){ $('status').textContent='⛔ '+nrp.join(' / '); showWarns(nrp.map(function(x){return '★ '+x;})); return; } }
   var f=readF();
   (state.infoRows?state.infoRows.filter(function(k){ return ['상품명','수입여부','구성품'].indexOf(k)<0; }):['브랜드','카테고리','제조년월','색상','제조국','소재'].concat(BAGS.indexOf(f['카테고리'])>=0?['수납공간']:[])).forEach(function(k){ if(!f[k]) warns.push('"'+k+'" 비어 있음'); });
   if(state.info.color && !state.info.colorKnown) warns.push('색상 "'+state.info.color+'" 이(가) 일반 색상어가 아님 — 확인');

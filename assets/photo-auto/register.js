@@ -177,6 +177,7 @@ function msg(t,kind){ var m=$('rMsg'); m.textContent=t||''; m.className='hint '+
 function localCheck(v,c){
   var p=[];
   if(!c) return ['먼저 위에서 "상세페이지 만들기"를 눌러 이미지를 만드세요.'];
+  if(root.NameRules){ p=p.concat(root.NameRules.problems(c.pname,'상품명')); var df=document.querySelector('#fields [data-k="상품명"]'); if(df) p=p.concat(root.NameRules.problems(df.value,'상세페이지 상품명')); }
   if(!v.brand) p.push('브랜드가 비어 있어요.'); if(!v.origin) p.push('원산지가 비어 있어요.');
   if(!v.tiers.length||!v.tiers[0].name||!v.tiers[0].values.length) p.push('옵션(사이즈 등)의 이름과 값을 입력하세요.');
   v.tiers.forEach(function(t,i){ t.real.forEach(function(x){ if(t.values.indexOf(x)<0) p.push('옵션'+(i+1)+' 실제재고 "'+x+'" 가 옵션값에 없어요.'); }); });
@@ -202,6 +203,7 @@ function doPreview(){
   }).catch(function(e){ msg('미리보기 실패: '+e.message,'bad'); }).then(function(){ setBusy(false); });
 }
 function showPreview(j){
+  if(root.NameRules&&j&&j.product_name){ var np=root.NameRules.problems(j.product_name,'사이트 상품명'); if(j.kids&&j.kids.yn==='Y') np=np.concat(root.NameRules.problems(j.kids_name,'키즈 사이트 상품명')); if(np.length){ j.ok=false; j.problems=(j.problems||[]).concat(np); } }
   var box=$('rPrev'); box.style.display='block';
   if(j.error&&!j.product_name){ box.innerHTML='<div class="rbad">'+esc(j.error)+(j.detail?'<br>'+esc(j.detail):'')+'</div>'; msg(''); refreshButtons(); return; }
   var h='<table class="regtbl">';
