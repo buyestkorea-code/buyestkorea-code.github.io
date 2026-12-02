@@ -31,18 +31,20 @@
     return out.filter(function(o){ return !out.some(function(y){ return y!==o&&y.w.length>o.w.length&&y.w.toLowerCase().replace(/\s+/g,'').indexOf(o.w.toLowerCase().replace(/\s+/g,''))>=0; }); });
   }
   function banned(s){ return bannedHits(s).map(function(o){ return o.w; }); }
-  function check(s){ var n=bytes(s), bw=banned(s); return {bytes:n,max:MAX_BYTES,over:n>MAX_BYTES,banned:bw,ok:n<=MAX_BYTES&&!bw.length,empty:!norm(s)}; }
+  /* 맨 앞 한글 브랜드(예: '몽클레르 26FW …'의 몽클레르)는 80바이트 계산에서 뺀다 — photo-auto parseName 과 같은 규칙 */
+  function stripBrand(s){ var t=norm(s).split(/\s+/).filter(Boolean); if(t.length&&/[가-힣]/.test(t[0])&&!/^\d{2}[A-Za-z]{2,3}$/.test(t[0])) t=t.slice(1); return t.join(' '); }
+  function check(s,opt){ var n=bytes(opt&&opt.skipBrand?stripBrand(s):s), bw=banned(s); return {bytes:n,max:MAX_BYTES,over:n>MAX_BYTES,banned:bw,ok:n<=MAX_BYTES&&!bw.length,empty:!norm(s)}; }
   /* 문제 문구 목록(없으면 빈 배열). label 예: '상품명' */
-  function problems(s,label){
-    var r=check(s), p=[], L=label?label+': ':'';
+  function problems(s,label,opt){
+    var r=check(s,opt), p=[], L=label?label+': ':'';
     if(r.empty) return p;
-    if(r.over) p.push(L+r.bytes+'바이트 — 80바이트를 넘어 등록이 안됩니다. '+(r.bytes-MAX_BYTES)+'바이트 줄여 주세요.');
+    if(r.over) p.push(L+r.bytes+'바이트'+(opt&&opt.skipBrand?'(맨 앞 브랜드 제외)':'')+' — 80바이트를 넘어 등록이 안됩니다. '+(r.bytes-MAX_BYTES)+'바이트 줄여 주세요.');
     var hs=bannedHits(s); if(hs.length) p.push(L+'금칙어 '+hs.map(function(o){ return '"'+o.w+'"'+(o.fix?'(→ "'+o.fix+'"로 바꿔 등록)':''); }).join(', ')+' 이(가) 있어 등록이 안됩니다.');
     return p;
   }
 
   /* 입력칸 옆에 바이트 표시 칸을 붙인다 */
-  function attach(el){
+  function attach(el,opt){ opt=opt||{};
     if(!el||el.__nameRule) return; el.__nameRule=true;
     var css=document.getElementById('nameRuleCss');
     if(!css){ css=document.createElement('style'); css.id='nameRuleCss';
@@ -56,8 +58,10 @@
     var box=document.createElement('div'); box.className='nrbox'; box.setAttribute('aria-live','polite'); wrap.appendChild(box);
     var m=document.createElement('div'); m.className='nrmsg'; m.style.display='none'; wrap.parentNode.insertBefore(m,wrap.nextSibling);
     function upd(){
-      var r=check(el.value), p=problems(el.value);
-      box.innerHTML=r.bytes+' / '+MAX_BYTES+'<small>바이트</small>';
+      /* 한 줄 칸: 예전 작업에서 불러온 줄바꿈은 띄어쓰기로 바꾼다 */
+      if(opt.oneLine&&/[\r\n]/.test(el.value)){ el.value=el.value.replace(/\s*[\r\n]+\s*/g,' '); }
+      var r=check(el.value,opt), p=problems(el.value,'',opt);
+      box.innerHTML=r.bytes+' / '+MAX_BYTES+'<small>바이트'+(opt.skipBrand?' · 브랜드 제외':'')+'</small>';
       box.classList.toggle('bad',!r.ok); el.classList.toggle('nrbadinp',!r.ok);
       m.textContent=p.join(' '); m.style.display=p.length?'block':'none';
     }
@@ -67,5 +71,5 @@
     upd();
   }
 
-  root.NameRules={MAX_BYTES:MAX_BYTES,BANNED:BANNED,bytes:bytes,check:check,problems:problems,attach:attach};
+  root.NameRules={MAX_BYTES:MAX_BYTES,BANNED:BANNED,bytes:bytes,stripBrand:stripBrand,check:check,problems:problems,attach:attach};
 })(window);
