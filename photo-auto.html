@@ -373,6 +373,7 @@ function setInfoRows(arr,fromInput){
   if(!fromInput) $('tplRows').value=state.infoRows?state.infoRows.join(','):INFO_ROWS.join(',');
   renderRowChips();
   mark();
+  if(state.last){ state.stale=true; setApplyBtn(); }   /* 항목을 빼거나 넣으면 저장될 이미지도 바뀌어야 한다 */
 }
 function curRows(){ return state.infoRows?state.infoRows.slice():INFO_ROWS.filter(function(k){ return k!=='수납공간'; }); }
 function renderRowChips(){
@@ -380,7 +381,7 @@ function renderRowChips(){
   curRows().forEach(function(k){
     var c=document.createElement('span'); c.className='rchip'; c.appendChild(document.createTextNode(k));
     var b=document.createElement('button'); b.type='button'; b.textContent='×'; b.title=k+' 항목 삭제';
-    b.addEventListener('click',function(){ var r=curRows().filter(function(x){ return x!==k; }); if(r.length) setInfoRows(r); });
+    b.addEventListener('click',function(){ var r=curRows().filter(function(x){ return x!==k; }); if(r.length){ setInfoRows(r); if(state.last) rerender(); } });
     c.appendChild(b); box.appendChild(c);
     c.dataset.k=k; c.title='끌어서 순서 바꾸기 (선택 후 ◀ ▶ 키로도 이동)'; c.tabIndex=0;
     c.addEventListener('keydown',function(e){ var d=e.key==='ArrowLeft'?-1:(e.key==='ArrowRight'?1:0); if(!d) return; e.preventDefault(); var r=curRows(), i=r.indexOf(k), j=i+d; if(j<0||j>=r.length) return; r.splice(i,1); r.splice(j,0,k); setInfoRows(r); if(state.last){ state.stale=true; setApplyBtn(); } var n=box.querySelector('.rchip[data-k="'+k+'"]'); if(n) n.focus(); });
@@ -889,6 +890,8 @@ function normGrid(g){
   return g.map(function(r){ var o=r.slice(); while(o.length<n) o.push(''); return o; });
 }
 function gridSave(){ $('table').value=grid.map(function(r){ return r.join('\t'); }).join('\n'); $('size').value=''; }
+/* 실측표를 고치면(칸 지우기·줄 추가·붙여넣기 포함) 만들어 둔 상세 이미지에도 반영한다 — 지우기·붙여넣기는 바로 다시 그림 */
+function gridChanged(now){ if(!state.last) return; state.chart=buildSizeChart(); if(now) rerender(); else { state.stale=true; setApplyBtn(); } }
 function gridDraw(){
   var box=$('szGrid'); box.innerHTML='';
   var tb=document.createElement('table'); tb.className='szt';
@@ -930,14 +933,14 @@ function setGridRows(rows){ gridSet(rows); }
 $('szGrid').addEventListener('input',function(e){
   var t=e.target; if(t.getAttribute('data-r')==null) return;
   var r=+t.getAttribute('data-r'), c=+t.getAttribute('data-c'); grid[r][c]=t.value.replace(/[\t\n]/g,' ');
-  gridSave();
+  gridSave(); gridChanged(false);
   if(r>0&&c>0) t.classList.toggle('emp',!t.value.trim());
 });
 $('szGrid').addEventListener('change',function(){ if(window.PhotoRegister) PhotoRegister.invalidate(); });
 $('szGrid').addEventListener('click',function(e){
   var dc=e.target.getAttribute('data-delc'), dr=e.target.getAttribute('data-delr');
-  if(dc!=null){ grid.forEach(function(r){ r.splice(+dc,1); }); gridSave(); gridDraw(); }
-  if(dr!=null){ grid.splice(+dr,1); gridSave(); gridDraw(); }
+  if(dc!=null){ grid.forEach(function(r){ r.splice(+dc,1); }); gridSave(); gridDraw(); gridChanged(true); }
+  if(dr!=null){ grid.splice(+dr,1); gridSave(); gridDraw(); gridChanged(true); }
 });
 $('szGrid').addEventListener('paste',function(e){
   var t=e.target; if(t.getAttribute('data-r')==null) return;
@@ -950,10 +953,10 @@ $('szGrid').addEventListener('paste',function(e){
       while(grid.length<=r0+i) grid.push(grid[0].map(function(){return '';}));
       grid.forEach(function(row){ while(row.length<=c0+j) row.push(''); });
       grid[r0+i][c0+j]=v.trim(); }); });
-  grid=normGrid(grid); gridSave(); gridDraw();
+  grid=normGrid(grid); gridSave(); gridDraw(); gridChanged(true);
 });
-$('szAddRow').addEventListener('click',function(){ grid.push(grid[0].map(function(){return '';})); gridSave(); gridDraw(); });
-$('szAddCol').addEventListener('click',function(){ grid.forEach(function(r,i){ r.push(i===0?'항목':''); }); gridSave(); gridDraw(); });
+$('szAddRow').addEventListener('click',function(){ grid.push(grid[0].map(function(){return '';})); gridSave(); gridDraw(); gridChanged(false); });
+$('szAddCol').addEventListener('click',function(){ grid.forEach(function(r,i){ r.push(i===0?'항목':''); }); gridSave(); gridDraw(); gridChanged(false); });
 function sizeHasEmpty(chart){ var e=false; chart.rows.forEach(function(r){ for(var i=1;i<chart.header.length;i++){ if(!r[i]) e=true; } }); return e; }
 function tblSplit(l){ return l.indexOf('\t')>=0 ? l.split('\t').map(function(x){return x.trim();}) : l.split(/ +/); }
 function buildSizeChart(){
@@ -1201,8 +1204,8 @@ function applyEdit(o,v){
   var r=o.ref;
   if(!r){ state.ov[o.id]=v; return; }
   if(r.type==='field'){ fld(r.name).value=v; state.dirty[r.name]=true; mark(); }
-  else if(r.type==='hdr') state.chart.header[r.c]=v;
-  else if(r.type==='cell') state.chart.rows[r.r][r.c]=v;
+  else if(r.type==='hdr'){ state.chart.header[r.c]=v; if(grid[0]&&r.c<grid[0].length){ grid[0][r.c]=v; gridSave(); gridDraw(); } }
+  else if(r.type==='cell'){ state.chart.rows[r.r][r.c]=v; if(grid[r.r+1]&&r.c<grid[r.r+1].length){ grid[r.r+1][r.c]=v; gridSave(); gridDraw(); } }
 }
 function startEdit(o){
   if(!state.wrapEl) return;
@@ -1539,15 +1542,20 @@ $('dl').addEventListener('click',function(){
 });
 /* 다른 팀에 넘기는 컷: 첫 사진 → _0012(960×1280)·_01_(1000×1000), 둘째 사진(없으면 첫 사진) → _02_(1000×1000)
    상품 가장자리를 잘라낸 뒤, 1000×1000 캔버스에서 긴 쪽이 cutW % 가 되는 배율을 정하고 그 배율을 960×1280 에도 똑같이 쓴다(캔버스를 넘으면 그때만 줄임). 흰 캔버스 가운데에 놓는다 */
+/* 상세 칸에서 '사진 교체'로 바꾼 사진(시즌변경 PSD 사진이 소매 끝 잘린 경우 등)이 있으면 그 사진, 없으면 올린 사진 */
+function replacedSrc(p){
+  var r=null; (state.slots||[]).forEach(function(sl){ if(!r&&sl&&sl.custom&&sl.src&&(sl.key===p.key+'#m'||sl.key===p.key+'#d')) r=sl.src; });
+  return r;
+}
 function cutCanvas(p,cw,ch,pid){
-  return loadImg(p.url).then(function(im){
-    return cleanBg(adjustCanvas(toWhiteCanvas(im),p.adj),p).then(function(rr){ var c=rr.c;
+  var rs=replacedSrc(p);
+  var src=rs?Promise.resolve({c:rs}):loadImg(p.url).then(function(im){ return cleanBg(adjustCanvas(toWhiteCanvas(im),p.adj),p); });
+  return src.then(function(rr){ var c=rr.c;
     var b=trimBox(c), bw=b[2]-b[0], bh=b[3]-b[1], pc=Math.max(50,Math.min(100,parseInt($(pid||'cutW').value,10)||90))/100;
     var kBase=Math.min(1000*pc/bw,1000*pc/bh);                       /* 기준: 1000×1000 */
     var k=Math.min(kBase,cw*pc/bw,ch*pc/bh), w=Math.max(1,Math.round(bw*k)), h=Math.max(1,Math.round(bh*k));
     var r=resizeFrom(c,b[0],b[1],bw,bh,w,h), o=document.createElement('canvas'); o.width=cw; o.height=ch;
     var x=o.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cw,ch); x.drawImage(r,Math.round((cw-w)/2),Math.round((ch-h)/2)); return o;
-    });
   });
 }
 function saveBlob(b,name){ var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href);},4000); }

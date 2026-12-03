@@ -57,9 +57,11 @@
     el.parentNode.insertBefore(wrap,el); wrap.appendChild(el);
     var box=document.createElement('div'); box.className='nrbox'; box.setAttribute('aria-live','polite'); wrap.appendChild(box);
     var m=document.createElement('div'); m.className='nrmsg'; m.style.display='none'; wrap.parentNode.insertBefore(m,wrap.nextSibling);
-    function upd(){
-      /* 한 줄 칸: 예전 작업에서 불러온 줄바꿈은 띄어쓰기로 바꾼다 */
-      if(opt.oneLine&&/[\r\n]/.test(el.value)){ el.value=el.value.replace(/\s*[\r\n]+\s*/g,' '); }
+    function upd(ev){
+      /* 한 줄 칸: 칸에 직접 붙여넣은 줄바꿈만 띄어쓰기로 바꾼다.
+         미리보기 이미지에서 Ctrl+Enter 로 넣은 줄바꿈(상세 이미지의 줄 나눔)은 그대로 둔다 — 여기서 지우면 다음에 다시 그릴 때(저장·등록) 줄바꿈이 풀린다 */
+      if(opt.oneLine&&ev&&ev.type==='input'&&/[\r\n]/.test(el.value)){ el.value=el.value.replace(/\s*[\r\n]+\s*/g,' '); }
+      if(opt.oneLine&&el.tagName==='TEXTAREA'){ var n=el.value.split('\n').length; if(el.rows!==n) el.rows=n; }
       var r=check(el.value,opt), p=problems(el.value,'',opt);
       box.innerHTML=r.bytes+' / '+MAX_BYTES+'<small>바이트'+(opt.skipBrand?' · 브랜드 제외':'')+'</small>';
       box.classList.toggle('bad',!r.ok); el.classList.toggle('nrbadinp',!r.ok);
