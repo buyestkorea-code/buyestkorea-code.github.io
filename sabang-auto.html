@@ -203,6 +203,28 @@
   .xhist time { font-family:var(--mono); color:var(--muted); font-size:12px; }
   .xhist button { margin-left:auto; font-size:12px; padding:2px 9px; border-radius:6px; border:1px solid var(--line); background:#fff; }
   .linkbtn { border:0; background:none; color:var(--accent); font-weight:700; padding:0; text-decoration:underline; }
+  /* 검수 결과 (상품별 문제·주의 + 바로 고치기) */
+  .qc { margin-top:12px; border:1px solid var(--line); border-radius:10px; background:#fff; overflow:hidden; }
+  .qc-head { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:9px 12px; background:#fbfcfb; border-bottom:1px solid var(--line); font-size:13px; }
+  .qc-head b { font-size:13.5px; }
+  .qc-row { display:grid; grid-template-columns:minmax(150px,240px) 1fr auto; gap:10px; padding:9px 12px; border-top:1px solid #f0f3f1; font-size:13px; align-items:start; }
+  .qc-row:first-of-type { border-top:0; }
+  .qc-row.bad { box-shadow:inset 3px 0 0 var(--bad); }
+  .qc-row.warn { box-shadow:inset 3px 0 0 var(--warn-line); }
+  .qc-model { font-family:var(--mono); font-weight:700; word-break:break-all; font-size:12.5px; }
+  .qc-model small { display:block; font-family:inherit; font-weight:400; color:var(--muted); font-size:11.5px; margin-top:2px; }
+  .qc-items { margin:0; padding:0; list-style:none; line-height:1.55; }
+  .qc-items li { padding-left:0; }
+  .qc-items .t { display:inline-block; font-size:11px; font-weight:800; padding:0 6px; border-radius:4px; margin-right:6px; }
+  .qc-items .t.bad { background:var(--bad-soft); color:var(--bad); }
+  .qc-items .t.warn { background:var(--warn-soft); color:#7c4a03; }
+  .qc-items .how { color:var(--muted); font-size:12px; }
+  .qc-fix { display:flex; flex-direction:column; gap:5px; align-items:stretch; }
+  .qc-fix button { font-size:12px; padding:5px 10px; border-radius:7px; border:1px solid var(--line); background:#fff; font-weight:700; white-space:nowrap; }
+  .qc-fix button:hover { border-color:var(--accent); color:var(--accent); }
+  .qc-fix button.danger:hover { border-color:var(--bad); color:var(--bad); }
+  .qc-more { padding:8px 12px; border-top:1px solid #f0f3f1; font-size:12.5px; }
+  @media (max-width: 720px) { .qc-row { grid-template-columns:1fr; } .qc-fix { flex-direction:row; flex-wrap:wrap; } }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 </style>
 </head>
@@ -929,6 +951,8 @@
         ${n.btn ? `<button class="btn ${n.btn[2] === 'plain' ? '' : 'primary'}" data-stage="${n.btn[0]}">${n.btn[1]}</button>` : ''}
         ${['uploaded', 'downloaded', 'checked', 'approved_register', 'registered', 'approved_extra', 'approved_send'].includes(b.stage) ? `<button class="btn danger" data-act="stop" title="미니PC가 하던 일을 끊고 '확인 필요'로 돌립니다">■ 중지</button>` : ''}
       </div>
+      ${out.some((f) => QC_FILES.includes(f.path)) ? '<div class="qc" id="qc"><div class="qc-head muted">검수 결과를 불러오는 중…</div></div>' : ''}
+      <input type="file" id="qcFiles" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.xlsx,.xls,.csv" class="hidden"><input type="file" id="qcDir" webkitdirectory multiple class="hidden">
       ${editable ? `<div class="drop" id="drop">사진·엑셀 파일이나 폴더를 여기로 끌어 놓으세요<br>
         <button class="btn" id="pickFiles" style="margin-top:6px">파일 고르기</button> <button class="btn" id="pickDir" style="margin-top:6px">폴더 고르기</button>
         <input type="file" id="inFiles" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.xlsx,.xls,.csv" class="hidden"><input type="file" id="inDir" webkitdirectory multiple class="hidden">
@@ -941,7 +965,155 @@
         ${['uploading', 'uploaded', 'needs_fix'].includes(b.stage) ? `<div class="row" style="margin-top:16px"><button class="btn danger" data-act="delBatch">이 차수 통째로 지우기</button><span class="muted small">원본·결과·기록이 모두 지워지고 되살릴 수 없습니다. 미니PC가 가져간 뒤에는 지울 수 없습니다.</span></div>` : ''}
       </div>`;
     if (editable) wireDrop();
+    if ($('#qc')) loadQc(b, editable).catch((x) => { $('#qc').innerHTML = `<div class="qc-head">검수 결과를 읽지 못했습니다: ${esc(x.message)}</div>`; });
   }
+
+  // ---- 검수 결과: 미니PC 결과표(1차 검수·이카운트 입고수량)를 상품별로 묶어 보여 주고, 고칠 수 있는 건 여기서 바로 ----
+  const QC_FILES = ['1차_검수_결과.csv', '이카운트_입고수량.csv'];
+  function parseCsv(text) {
+    const rows = []; let row = [], cell = '', q = false;
+    text = text.replace(/^﻿/, '');
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter((r) => r.some((x) => x.trim()));
+  }
+  const nsp = (s) => String(s || '').replace(/\s+/g, '').toUpperCase();
+  // 상품 폴더 이름 끝의 모델번호 (끝의 (금액) 떼고, 끝에서부터 한글 없는 낱말 구간) — 미니PC 검수와 같은 규칙
+  function folderCode(name) {
+    const w = String(name || '').replace(/\s*\([^)]*\)\s*$/, '').trim().split(/\s+/), code = [];
+    for (let i = w.length - 1; i >= 0 && !/[가-힣]/.test(w[i]); i--) code.unshift(w[i]);
+    return code.join(' ');
+  }
+  // 모델(표시값에 [사이즈 묶음]이 붙어 있을 수 있음)의 상품 폴더들
+  function foldersOf(model, src) {
+    const key = nsp(String(model).replace(/\s*\[[^\]]*\]\s*$/, ''));
+    const tops = [...new Set(src.map((f) => f.path.split('/')[0]).filter((t, i, a) => t && t !== '변환' && src.some((f) => f.path.startsWith(t + '/'))))];
+    return tops.filter((t) => nsp(folderCode(t)) === key);
+  }
+  // 문제 한 줄 → 고치는 방법 안내
+  function qcHow(item, hasFolder) {
+    const s = item.what + ' ' + item.text;
+    if (/대표 사진|등록용 사진/.test(s)) return hasFolder ? '이 상품 폴더에 「모델_00 · _0012 · _01 · _02」 사진을 올리세요.' : '사진 폴더가 이 차수에 없습니다. 상품 폴더를 올리거나, 이번에 등록하지 않을 상품이면 사이트 CSV에서 빼세요.';
+    if (/상품정보_.*없음/.test(s)) return '상품정보_모델.xlsx를 이 상품 폴더에 올리면 사이즈·입고 대조를 합니다 (없어도 등록은 가능).';
+    if (/등록 파일/.test(item.what)) return '사이트 CSV에 이 상품이 없습니다. 이번에 안 올릴 상품이면 폴더를 빼고, 올릴 상품이면 사이트 CSV에 넣어 다시 올리세요.';
+    if (/사이즈|입고 사이즈/.test(item.what)) return '상품정보 엑셀의 옵션·입고 사이즈와 사이트 옵션이 같게 고쳐 이 상품 폴더에 다시 올리세요.';
+    if (/필웨이가/.test(item.what)) return '「업로드 완료」를 다시 누르면 필웨이가 입력 창이 뜹니다.';
+    if (/이카운트/.test(s) || item.src === 'stock') return '이카운트 품목·재고를 확인하세요 (품번 100% 일치만 인정, 사이즈 표기 TU·단품·FREE는 같은 것으로 봄).';
+    if (/같은 모델 분리/.test(item.what)) return '같은 모델 상품 폴더 이름 끝 금액이나 상품정보 사이즈를 사이트 줄과 같게 맞추세요.';
+    return '';
+  }
+  async function loadQc(b, editable) {
+    const src = b.files.filter((f) => f.area === 'src');
+    const items = [];
+    for (const name of QC_FILES) {
+      if (!b.files.some((f) => f.area === 'out' && f.path === name)) continue;
+      const text = await (await api(`/api/files/${encodeURIComponent(b.id)}/out/${encodeURIComponent(name)}`)).text();
+      const rows = parseCsv(text), head = rows.shift() || [];
+      const ix = (k) => head.findIndex((h) => h.replace(/\s/g, '').startsWith(k));
+      if (name === QC_FILES[0]) {
+        const [m, v, w, s, t] = ['모델', '판정', '항목', '근거', '내용'].map(ix);
+        for (const r of rows) if (r[v] === '문제' || r[v] === '주의') items.push({ model: r[m], level: r[v], what: r[w], text: r[t], ref: r[s], src: 'check' });
+      } else {
+        const [m, o, v, t] = ['모델', '사이즈', '판정', '메모'].map(ix);
+        for (const r of rows) if (r[v] === '문제' || r[v] === '주의') items.push({ model: r[m], level: r[v], what: '이카운트 입고수량' + (r[o] ? ` (${r[o]})` : ''), text: r[t], src: 'stock' });
+      }
+    }
+    const by = new Map();
+    for (const it of items) { if (!by.has(it.model)) by.set(it.model, []); by.get(it.model).push(it); }
+    const groups = [...by.entries()].map(([model, its]) => ({ model, its, bad: its.some((x) => x.level === '문제'), folders: model === '(차수 전체)' ? [] : foldersOf(model, src) }))
+      .sort((a, z) => (z.bad - a.bad) || a.model.localeCompare(z.model, 'ko'));
+    const nBad = groups.filter((g) => g.bad).length, nWarn = groups.length - nBad;
+    const csvs = src.filter((f) => /\.csv$/i.test(f.path) && !f.path.includes('/'));
+    const rowHtml = (g) => {
+      const noFolder = !g.folders.length && g.model !== '(차수 전체)';
+      const needPhoto = g.its.some((x) => /대표 사진|등록용 사진|상품정보_.*없음|사이즈/.test(x.what + x.text));
+      const notInSite = g.its.some((x) => /등록 파일/.test(x.what));
+      const fixes = [];
+      if (editable) {
+        if (g.folders.length === 1 && needPhoto) fixes.push(`<button data-qc="files" data-folder="${esc(g.folders[0])}">이 상품 폴더에 파일 올리기</button>`);
+        if (noFolder && !notInSite && g.its.some((x) => /대표 사진/.test(x.text))) {
+          fixes.push(`<button data-qc="dir">상품 폴더 올리기</button>`);
+          if (csvs.length) fixes.push(`<button class="danger" data-qc="dropRow" data-model="${esc(g.model.replace(/\s*\[[^\]]*\]\s*$/, ''))}">사이트 CSV에서 빼기</button>`);
+        }
+        if (notInSite && g.folders.length) fixes.push(`<button class="danger" data-qc="dropDir" data-folder="${esc(g.folders[0])}">이 폴더 빼기</button>`);
+      }
+      const where = g.folders.length ? `<small>📁 ${esc(g.folders.join(' / '))}</small>` : g.model === '(차수 전체)' ? '' : '<small>이 차수에 상품 폴더 없음</small>';
+      return `<div class="qc-row ${g.bad ? 'bad' : 'warn'}"><div class="qc-model">${esc(g.model)}${where}</div>
+        <ul class="qc-items">${g.its.map((x) => { const how = qcHow(x, g.folders.length > 0); return `<li><span class="t ${x.level === '문제' ? 'bad' : 'warn'}">${esc(x.level)}</span><b>${esc(x.what)}</b> — ${esc(x.text)}${how ? `<br><span class="how">→ ${esc(how)}</span>` : ''}</li>`; }).join('')}</ul>
+        <div class="qc-fix">${fixes.join('')}</div></div>`;
+    };
+    const show = groups.filter((g) => g.bad).concat(qcShowWarn ? groups.filter((g) => !g.bad) : []);
+    $('#qc').innerHTML = `<div class="qc-head"><b>검수 결과</b>
+        <span class="pchip st-미확인" style="background:var(--bad-soft);border-color:var(--bad-line);color:var(--bad)">문제 ${nBad}개 상품</span>
+        <span class="pchip st-미확인">주의 ${nWarn}개 상품</span>
+        ${editable ? '<span class="muted small">고친 뒤 위의 「고쳐서 업로드 완료」를 누르면 미니PC가 다시 검수합니다.</span>' : ''}</div>
+      ${show.map(rowHtml).join('') || '<div class="qc-more muted">문제·주의 없음</div>'}
+      ${nWarn ? `<div class="qc-more"><button class="linkbtn" data-qc="toggleWarn">${qcShowWarn ? '주의 상품 접기' : `주의 ${nWarn}개 상품도 보기`}</button></div>` : ''}`;
+  }
+  let qcShowWarn = false, qcTarget = '';
+  $('#detail').addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-qc]'); if (!t || !current) return;
+    e.stopPropagation();
+    const k = t.dataset.qc, id = current.id;
+    try {
+      if (k === 'toggleWarn') { qcShowWarn = !qcShowWarn; return loadQc(current, ['uploading', 'needs_fix'].includes(current.stage)); }
+      if (k === 'files') { qcTarget = t.dataset.folder; return $('#qcFiles').click(); }
+      if (k === 'dir') return $('#qcDir').click();
+      if (k === 'dropDir') {
+        const folder = t.dataset.folder, fs = current.files.filter((f) => f.area === 'src' && f.path.startsWith(folder + '/'));
+        if (!confirm(`「${folder}」 폴더의 파일 ${fs.length}개를 이 차수에서 지웁니다 (사진팀 원본 PC의 파일은 그대로).\n진행할까요?`)) return;
+        for (const f of fs) await api(`/api/files/${encodeURIComponent(id)}/src/${encPath(f.path)}`, { method: 'DELETE' });
+        say(`폴더를 뺐습니다 (${fs.length}개). 고친 뒤 「고쳐서 업로드 완료」를 누르세요.`, 'ok'); return openBatch(id);
+      }
+      if (k === 'dropRow') {
+        // 사이트 CSV에서 이 모델이 들어 있는 줄을 지움. 모델번호는 영문·숫자라 원래 글자 인코딩(EUC-KR 등)을 바꾸지 않고 바이트 그대로 지움
+        const model = t.dataset.model, enc = new TextEncoder();
+        const pats = [...new Set([model, model.replace(/\s+/g, '')])].map((p) => enc.encode(p));
+        const has = (line, pat) => { outer: for (let i = 0; i + pat.length <= line.length; i++) { for (let j = 0; j < pat.length; j++) if (line[i + j] !== pat[j]) continue outer; return true; } return false; };
+        const csvs = current.files.filter((f) => f.area === 'src' && /\.csv$/i.test(f.path) && !f.path.includes('/'));
+        let removed = 0; const plan = [];
+        for (const f of csvs) {
+          const buf = new Uint8Array(await (await api(`/api/files/${encodeURIComponent(id)}/src/${encPath(f.path)}`)).arrayBuffer());
+          // 줄 = CSV 한 상품(따옴표 안 줄바꿈은 같은 상품). 한글(UTF-8·EUC-KR) 바이트는 " 나 줄바꿈과 겹치지 않음
+          const lines = []; let s = 0, inq = false;
+          for (let i = 0; i < buf.length; i++) {
+            if (buf[i] === 34) inq = !inq;
+            else if (buf[i] === 10 && !inq) { lines.push(buf.subarray(s, i + 1)); s = i + 1; }
+          }
+          if (s < buf.length) lines.push(buf.subarray(s));
+          const keep = lines.filter((ln, i) => i === 0 || !pats.some((p) => has(ln, p)));
+          if (keep.length < lines.length) plan.push({ f, keep, n: lines.length - keep.length });
+        }
+        const total = plan.reduce((x, p) => x + p.n, 0);
+        if (!total) return say(`사이트 CSV에서 「${model}」 줄을 찾지 못했습니다. CSV를 직접 고쳐 다시 올려 주세요.`);
+        if (!confirm(`사이트 CSV에서 「${model}」이 들어 있는 ${total}줄을 지웁니다.\n(${plan.map((p) => p.f.path).join(', ')})\n\n「고쳐서 업로드 완료」를 누르면 사방넷 양식이 다시 만들어집니다. 진행할까요?`)) return;
+        for (const p of plan) {
+          const size = p.keep.reduce((x, l) => x + l.length, 0), outb = new Uint8Array(size); let o = 0;
+          for (const l of p.keep) { outb.set(l, o); o += l.length; }
+          await api(`/api/files/${encodeURIComponent(id)}/src/${encPath(p.f.path)}`, { method: 'PUT', body: outb, headers: { 'Content-Type': 'text/csv' } });
+          removed += p.n;
+        }
+        say(`사이트 CSV에서 ${removed}줄을 뺐습니다. 다른 문제도 고친 뒤 「고쳐서 업로드 완료」를 누르세요.`, 'ok'); return openBatch(id);
+      }
+    } catch (x) { say(x.message); }
+  }, true);
+  $('#detail').addEventListener('change', async (e) => {
+    if (!current) return;
+    if (e.target.id === 'qcFiles' && qcTarget) {
+      const fs = [...e.target.files]; e.target.value = '';
+      await upload(current.id, fs.map((f) => [qcTarget + '/' + f.name, f]));
+    } else if (e.target.id === 'qcDir') {
+      const fs = [...e.target.files]; e.target.value = '';
+      await upload(current.id, fs.map((f) => [f.webkitRelativePath, f]));   // 폴더 이름까지 그대로 (상품 폴더 하나)
+    }
+  });
 
   $('#detail').addEventListener('click', async (e) => {
     const t = e.target.closest('button'); if (!t || !current) return;
