@@ -353,6 +353,9 @@
   const when = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 
   let token = store.get();
+  // 12-04 점검 #2: 이 화면의 업로드 번호 — 모든 요청에 붙여, 서버가 「다른 PC에서 아직 올리는 중」인지 가릴 때 씀
+  //  (변환본·CSV 고치기 저장도 이 화면이 올린 것으로 쳐야 바로 「업로드 완료」가 됨)
+  const UPLOAD_ID = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
   let me = null, batches = [], current = null, filter = 'all';
 
   const ERR = {
@@ -370,7 +373,9 @@
     LOCKED_OUT:'틀린 로그인이 많이 들어와 15분 동안 막았습니다. 계속되면 관리자에게 알려 주세요.',
     BAD_PRICE:'가격 설정 값이 올바르지 않습니다. 쇼핑몰·계정, 배수(0.1~5), 상태를 확인해 주세요. 확정·협의표는 배수가 있어야 합니다.',
     BAD_TYPE:'사진(jpg·png·webp·gif)과 엑셀(xlsx·xls·csv)만 올릴 수 있습니다.',
-    KEEP_RECORD:'미니PC가 가져간 차수는 기록 보존을 위해 지울 수 없습니다.',
+    KEEP_RECORD:'미니PC가 가져갔거나 사방넷 등록까지 간 차수는 기록 보존을 위해 지울 수 없습니다.',
+    STILL_UPLOADING:'다른 화면(다른 PC)에서 이 차수에 아직 파일을 올리는 중입니다. 마지막 파일이 올라가고 1분 30초 뒤에 다시 눌러 주세요.',
+    ALREADY_REGISTERED:'사방넷 등록까지 한 차수는 처음부터 다시 돌릴 수 없습니다 (중복 등록·입고 방지). 「몰별 설정부터 다시」를 쓰거나 새 차수로 올려 주세요.',
     NOT_RUNNING:'미니PC가 처리 중인 차수가 아니라 멈출 것이 없습니다. 새로 불러오기를 눌러 주세요.',
     BAD_RULES:'규칙 값이 올바르지 않아 저장하지 않았습니다. 화면에 나온 확인할 곳을 고쳐 다시 올려 주세요.',
     STAFF_ONLY:'직원 로그인으로만 할 수 있습니다.',
@@ -384,6 +389,7 @@
   async function api(path, opt = {}) {
     const headers = { ...(opt.headers || {}) };
     if (token) headers.Authorization = 'Bearer ' + token;
+    if (opt.method === 'PUT') headers['X-Upload-Id'] = UPLOAD_ID;
     if (opt.json !== undefined) { headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(opt.json); }
     let r;
     try { r = await fetch(API + path, { ...opt, headers }); }
@@ -400,8 +406,10 @@
     $('#loginWhy').textContent = why || '툴킷에 로그인한 직원(직원관리에서 승인된 계정)만 쓸 수 있습니다. 따로 비밀번호를 넣지 않습니다.';
     $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); $('#price').classList.add('hidden'); $('#extra').classList.add('hidden'); $('#who').textContent = '';
   }
-  let loginTries = 0;
-  async function autoLogin() {
+  let loginTries = 0, loginPending = null;
+  // 12-04 점검 #15: 업로드 중 로그인이 끝나면 여러 줄이 동시에 401 → 로그인 확인은 한 번만 (동시에 3번 불러 로그인 창이 뜨던 문제)
+  function autoLogin() { return loginPending || (loginPending = doAutoLogin().finally(() => { loginPending = null; })); }
+  async function doAutoLogin() {
     if (++loginTries > 3) return showLogin('로그인 확인이 계속 실패합니다. 툴킷에서 로그아웃했다가 다시 로그인해 주세요.'); // 무한 반복 방지
     setTimeout(() => { loginTries = 0; }, 60000);
     const au = toolkitAuth();
@@ -417,8 +425,8 @@
     const au = toolkitAuth();
     if (!au) { token = null; store.set(null); return showLogin(); }   // 툴킷에서 로그아웃했으면 여기서도 나감
     try { me = await (await api('/api/me')).json(); }
-    catch { return autoLogin(); }
-    if (me.role === 'staff' && me.name !== au.id) return autoLogin(); // 툴킷에 다른 직원이 로그인함
+    catch (x) { if (loginPending) throw x; return autoLogin(); }   // 로그인 확인 도중이면 그쪽에서 로그인 창을 띄움
+    if (me.role === 'staff' && me.name !== au.id) { if (loginPending) return showLogin('툴킷 로그인 계정과 서버 계정이 다릅니다. 툴킷에서 다시 로그인해 주세요.'); return autoLogin(); } // 툴킷에 다른 직원이 로그인함
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#price').classList.remove('hidden'); $('#extra').classList.remove('hidden');
     loadPrice(); loadExtra(); loadPcStatus();
     clearInterval(start.timer);
@@ -993,7 +1001,6 @@
       </div>
       ${out.some((f) => QC_FILES.includes(f.path)) ? '<div class="qc" id="qc"><div class="qc-head muted">검수 결과를 불러오는 중…</div></div>' : ''}
       ${editable && src.some(isSiteFile) ? '<div class="row" style="margin-top:10px"><button class="btn" data-csved="">✎ 사이트 파일 고치기 (상품명·판매가·옵션 등)</button><span class="muted small">잘못 적힌 값을 여기서 바로 고칩니다.</span></div>' : ''}
-      <input type="file" id="qcFiles" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.xlsx,.xls,.csv" class="hidden"><input type="file" id="qcDir" webkitdirectory multiple class="hidden">
       ${editable ? `<div class="drop" id="drop">사진·엑셀 파일이나 폴더를 여기로 끌어 놓으세요<br>
         <button class="btn" id="pickFiles" style="margin-top:6px">파일 고르기</button> <button class="btn" id="pickDir" style="margin-top:6px">폴더 고르기</button>
         <input type="file" id="inFiles" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.xlsx,.xls,.csv" class="hidden"><input type="file" id="inDir" webkitdirectory multiple class="hidden">
@@ -1003,7 +1010,7 @@
         <h3>미니PC 결과 <span class="muted small">${out.length}개</span></h3>${treeHtml(out, false)}
         <h3>기록</h3>
         <ul class="history">${(b.history || []).slice().reverse().map((h) => `<li><time>${when(h.at)}</time><span><b>${esc(h.by)}</b> · ${esc((me && me.stages && me.stages[h.to]) || h.to)}${h.note ? ' — ' + esc(h.note) : ''}</span></li>`).join('')}</ul>
-        ${['uploading', 'uploaded', 'needs_fix'].includes(b.stage) ? `<div class="row" style="margin-top:16px"><button class="btn danger" data-act="delBatch">이 차수 통째로 지우기</button><span class="muted small">원본·결과·기록이 모두 지워지고 되살릴 수 없습니다. 미니PC가 가져간 뒤에는 지울 수 없습니다.</span></div>` : ''}
+        ${['uploading', 'uploaded', 'needs_fix'].includes(b.stage) && !(b.history || []).some((h) => ['approved_register', 'registered', 'extra_ready', 'approved_extra', 'extra_set', 'approved_send', 'sent'].includes(h.to)) ? `<div class="row" style="margin-top:16px"><button class="btn danger" data-act="delBatch">이 차수 통째로 지우기</button><span class="muted small">원본·결과·기록이 모두 지워지고 되살릴 수 없습니다. 미니PC가 가져간 뒤에는 지울 수 없습니다.</span></div>` : ''}
       </div>`;
     if (editable) wireDrop();
     if ($('#qc')) loadQc(b, editable).catch((x) => { $('#qc').innerHTML = `<div class="qc-head">검수 결과를 읽지 못했습니다: ${esc(x.message)}</div>`; });
@@ -1060,8 +1067,13 @@
   async function loadQc(b, editable) {
     const src = b.files.filter((f) => f.area === 'src');
     const items = [], folderHint = new Map();
+    // 12-04 점검 #10: 이카운트 결과가 이번 1차 검수보다 오래됐으면 지난번 것 → 섞지 않음
+    const outOf = (n) => b.files.find((f) => f.area === 'out' && f.path === n);
+    const chk = outOf(QC_FILES[0]), stk = outOf(QC_FILES[1]);
+    const staleStock = !!(chk && stk && new Date(stk.uploaded).getTime() < new Date(chk.uploaded).getTime());
     for (const name of QC_FILES) {
       if (!b.files.some((f) => f.area === 'out' && f.path === name)) continue;
+      if (name === QC_FILES[1] && staleStock) continue;
       const text = await (await api(`/api/files/${encodeURIComponent(b.id)}/out/${encodeURIComponent(name)}`)).text();
       const rows = parseCsv(text), head = rows.shift() || [];
       const ix = (k) => head.findIndex((h) => h.replace(/\s/g, '').startsWith(k));
@@ -1304,8 +1316,8 @@
     const k = t.dataset.qc, id = current.id;
     try {
       if (k === 'toggleWarn') { qcShowWarn = !qcShowWarn; return loadQc(current, ['uploading', 'needs_fix'].includes(current.stage)); }
-      if (k === 'files') { qcTarget = t.dataset.folder; return $('#qcFiles').click(); }
-      if (k === 'dir') return $('#qcDir').click();
+      if (k === 'files') { qcTarget = t.dataset.folder; qcBatch = id; return qcFilesIn.click(); }
+      if (k === 'dir') { qcBatch = id; return qcDirIn.click(); }
       if (k === 'dropDir') {
         const folder = t.dataset.folder, fs = current.files.filter((f) => f.area === 'src' && f.path.startsWith(folder + '/'));
         if (!confirm(`「${folder}」 폴더의 파일 ${fs.length}개를 이 차수에서 지웁니다 (사진팀 원본 PC의 파일은 그대로).\n진행할까요?`)) return;
@@ -1353,16 +1365,21 @@
       }
     } catch (x) { say(x.message); }
   }, true);
-  $('#detail').addEventListener('change', async (e) => {
-    if (!current) return;
-    if (e.target.id === 'qcFiles' && qcTarget) {
-      const fs = [...e.target.files]; e.target.value = '';
-      await upload(current.id, fs.map((f) => [qcTarget + '/' + f.name, f]));
-    } else if (e.target.id === 'qcDir') {
-      const fs = [...e.target.files]; e.target.value = '';
-      await upload(current.id, fs.map((f) => [f.webkitRelativePath, f]));   // 폴더 이름까지 그대로 (상품 폴더 하나)
-    }
-  });
+  // 12-04 점검 #3: 입력칸이 차수 화면 안에 있으면 파일 고르는 창을 30초 넘게 열어 둘 때 화면이 다시 그려져 고른 파일이 사라짐
+  //  → 화면 밖(body)에 한 번만 만들어 둠, 누른 차수도 따로 기억
+  let qcBatch = '';
+  const mkInput = (dir) => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.className = 'hidden'; if (dir) i.webkitdirectory = true; else i.accept = '.jpg,.jpeg,.png,.webp,.gif,.xlsx,.xls,.csv'; document.body.appendChild(i); return i; };
+  const qcFilesIn = mkInput(false), qcDirIn = mkInput(true);
+  qcFilesIn.onchange = async (e) => {
+    const fs = [...e.target.files], to = qcTarget, id = qcBatch; e.target.value = '';
+    if (fs.length && to && id) await upload(id, fs.map((f) => [to + '/' + f.name, f]));
+  };
+  qcDirIn.onchange = async (e) => {
+    const fs = [...e.target.files], id = qcBatch; e.target.value = '';
+    if (!fs.length || !id) return;
+    const ps = fs.map((f) => f.webkitRelativePath);
+    await upload(id, fs.map((f, i) => [topFix(ps, id)(ps[i]), f]));   // 상품 폴더 하나면 폴더 이름 그대로
+  };
 
   $('#detail').addEventListener('click', async (e) => {
     const t = e.target.closest('button'); if (!t || !current) return;
@@ -1413,7 +1430,7 @@
       try { if (!(await uploadsComplete()) || !(await autoConvert())) return; }
       finally { moveStage.busy = false; }
     }
-    await api(`/api/batches/${encodeURIComponent(current.id)}/stage`, { method:'POST', json:{ to, from: current.stage } });
+    await api(`/api/batches/${encodeURIComponent(current.id)}/stage`, { method:'POST', json:{ to, from: current.stage, uploader: UPLOAD_ID } });
     say(`${label} 처리했습니다.`, 'ok');
     await openBatch(current.id); await loadList();
   }
@@ -1440,7 +1457,8 @@
     await openBatch(current.id); // 최신 파일 목록
     const id = current.id, base = `/api/files/${encodeURIComponent(id)}/src/`;
     const src = current.files.filter((f) => f.area === 'src');
-    const cands = src.filter((f) => /\.(csv|xlsx|xls)$/i.test(f.path) && !f.path.startsWith(CONV_DIR));
+    // 12-04 점검 #14: 차수 맨 위의 사이트 파일만 변환 (상품 폴더 안 상품정보 엑셀까지 받아 느리고, 하나만 깨져도 완료가 막히던 문제)
+    const cands = src.filter((f) => !f.path.includes('/') && /\.(csv|xlsx|xls)$/i.test(f.path) && !/^상품정보_/.test(f.path));
     if (cands.length) say('자사몰 등록 파일을 사방넷 기초등록 양식으로 바꾸는 중입니다…', 'ok');
     const results = []; let already = false;
     if (cands.length) {
@@ -1451,7 +1469,8 @@
         let r;
         try { r = await win.convertSourceFile(new win.File([buf], f.path.split('/').pop())); }
         catch (x) { alert(`「${f.path}」 변환 실패\n${x.message}\n\n업로드 완료를 하지 않았습니다.`); return false; }
-        if (r && r.already) already = true;
+        // 12-04 점검 #4: 이미 사방넷 양식이면 그대로 변환/ 에 복사 (미니PC 검수는 변환/ 만 읽어 「변환 양식 없음」이 나던 문제)
+        if (r && r.already) { already = true; if (/\.xlsx$/i.test(f.path)) results.push({ fileName: f.path, buffer: buf, problems: [], eco: 0, from: f.path }); }
         else if (r) results.push({ ...r, from: f.path });
       }
     }
@@ -1507,7 +1526,7 @@
     $('#pickFiles').onclick = () => $('#inFiles').click();
     $('#pickDir').onclick = () => $('#inDir').click();
     $('#inFiles').onchange = (e) => upload(current.id, [...e.target.files].map((f) => [f.name, f]));
-    $('#inDir').onchange = (e) => upload(current.id, [...e.target.files].map((f) => [stripTop(f.webkitRelativePath), f]));
+    $('#inDir').onchange = (e) => { const fs = [...e.target.files], ps = fs.map((f) => f.webkitRelativePath), fix = topFix(ps, current.id); e.target.value = ''; return upload(current.id, fs.map((f, i) => [fix(ps[i]), f])); };
     drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
     drop.addEventListener('dragleave', () => drop.classList.remove('over'));
     drop.addEventListener('drop', async (e) => {
@@ -1515,12 +1534,25 @@
       const entries = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
       const list = [];
       for (const en of entries) await walk(en, '', list);
-      // 폴더 하나를 통째로 끌어 놓으면 그 폴더 이름은 빼고 안쪽 구조만 씀
-      const single = entries.length === 1 && entries[0].isDirectory;
-      upload(current.id, list.map(([p, f]) => [single ? stripTop(p) : p, f]));
+      // 차수 폴더 하나를 통째로 끌어 놓으면 그 폴더 이름은 빼고 안쪽 구조만 씀 (상품 폴더 하나면 이름 그대로)
+      const single = entries.length === 1 && entries[0].isDirectory, fix = single ? topFix(list.map(([p]) => p), current.id) : (p) => p;
+      upload(current.id, list.map(([p, f]) => [fix(p), f]));
     });
   }
   const stripTop = (p) => { const i = p.indexOf('/'); return i < 0 ? p : p.slice(i + 1); };
+  // 12-04 점검 #1: 폴더 하나를 올릴 때 그 폴더가 「차수 폴더」인지 「상품 폴더」인지 가림
+  //  차수 폴더(이름이 차수와 같음·안에 폴더가 있음·사이트 csv/xlsx가 바로 안에 있음) → 이름을 떼고 안쪽 구조만
+  //  상품 폴더(사진·상품정보만 바로 안에) → 폴더 이름을 그대로 둠 (전에는 잘려서 차수 맨 위에 사진이 쌓였음)
+  const sameName = (a, b) => nfc(a).replace(/\s+/g, ' ').trim().toUpperCase() === nfc(b).replace(/\s+/g, ' ').trim().toUpperCase();
+  function topFix(paths, batchId) {
+    const parts = paths.map((p) => p.split('/'));
+    const tops = new Set(parts.map((x) => x[0]));
+    if (tops.size !== 1 || parts.some((x) => x.length < 2)) return (p) => p;
+    const top = [...tops][0];
+    const batchDir = sameName(top, batchId) || parts.some((x) => x.length >= 3)
+      || parts.some((x) => x.length === 2 && /\.(csv|xlsx|xls)$/i.test(x[1]) && !/^상품정보_/.test(x[1]));
+    return batchDir ? stripTop : (p) => p;
+  }
   async function walk(entry, base, out) {
     if (entry.isFile) { out.push([base + entry.name, await new Promise((res, rej) => entry.file(res, rej))]); return; }
     const reader = entry.createReader();
@@ -1610,7 +1642,7 @@
         const [p, f] = queue.shift();
         let ok = false, why = '';
         for (let tryN = 1; tryN <= 3 && !ok; tryN++) { // 잠깐 끊긴 것은 3번까지 다시
-          try { await api(`/api/files/${encodeURIComponent(id)}/src/${encPath(p)}`, { method:'PUT', body:f, headers:{ 'Content-Type': f.type || 'application/octet-stream' } }); ok = true; }
+          try { await api(`/api/files/${encodeURIComponent(id)}/src/${encPath(p)}`, { method:'PUT', body:f, headers:{ 'Content-Type': f.type || 'application/octet-stream', 'X-Upload-Id': UPLOAD_ID } }); ok = true; }
           catch (x) {
             why = x.message;
             if (x.code && x.code !== 'SERVER_ERROR') break; // 잠김·형식 오류 등은 다시 해도 같음
