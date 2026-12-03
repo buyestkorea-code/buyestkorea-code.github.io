@@ -1,8 +1,9 @@
 # BUYEST Toolkit — Claude 작업 규칙
 
-## 세션 시작할 때
-- `notes/이어받기.md`부터 읽고, "지금 하고 있는 일"과 "다음 할 일"에서 이어서 시작한다.
-- 작업이 끝나면 `notes/이어받기.md`에 한 줄 기록을 남긴다. `notes/`는 옵시디언 볼트이고, 노트는 obsidian 플러그인의 obsidian-markdown 규칙(properties, [[위키링크]])으로 쓴다.
+## 이 저장소의 AI 파일은 "스킬·플러그인 설치용"이다
+- `.claude/`, `.agents/skills/`, `setup/`은 여러 PC·여러 AI에 같은 스킬과 플러그인을 설치하려고 둔 것이다. 설치 방법은 `setup/설치가이드.md`.
+- **이어받기·작업 기록은 이 저장소에 남기지 않는다.** 기존 방식 그대로 OneDrive 공용 메모리(`~/OneDrive/claude-sync/shared-memory/`)와 인계 폴더(`~/OneDrive/ai-sync/handoff/`)만 쓴다. 기록 장소를 두 군데로 나누지 않는다.
+- 이 저장소는 **공개**다. 업무 노트(옵시디언)는 `~/OneDrive/ai-sync/company-knowledge/옵시디언노트/`에만 두고, `notes/` 폴더는 커밋하지 않는다(.gitignore).
 
 ## 일하는 원칙 (Karpathy 4원칙)
 1. **먼저 생각한다**: 코드를 고치기 전에 관련 파일을 읽고, 무엇을 왜 바꿀지 정한다. 애매하면 추측하지 말고 묻는다.
@@ -20,5 +21,5 @@
 - claude-seo: /seo audit <url>
 - kordoc: 한글(HWP/HWPX) 문서 읽기와 양식 채우기
 - hookify, commit-commands, claude-code-setup (공식 플러그인)
-- 프로젝트 스킬: reel-to-obsidian(영상 분석 → 노트), find-skills(스킬 검색)
+- 프로젝트 스킬: reel-to-obsidian(영상 분석 → OneDrive 옵시디언노트), find-skills(스킬 검색)
 - 문서 변환: `markitdown 파일.xlsx -o 파일.md` (`pip install 'markitdown[all]'` 필요)

@@ -18,4 +18,4 @@ if has claude; then
     claude plugin install "$p" --scope project; done
 else echo "Claude Code 설치: curl -fsSL https://claude.ai/install.sh | bash"; fi
 step "5. Codex"; echo "Codex는 AGENTS.md와 .agents/skills 를 자동으로 읽습니다."
-step "끝"; echo "옵시디언 → '폴더를 볼트로 열기' → notes 폴더. ChatGPT 앱에는 플러그인 'Obsidian' 추가."
+step "끝"; echo "옵시디언 → '폴더를 볼트로 열기' → ~/OneDrive/ai-sync/company-knowledge/옵시디언노트 폴더. ChatGPT 앱에는 플러그인 'Obsidian' 추가."

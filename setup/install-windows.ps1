@@ -31,5 +31,5 @@ Write-Host "Codex는 저장소의 AGENTS.md와 .agents/skills 를 자동으로 �
 if (-not (Has codex)) { Write-Host "Codex CLI가 필요하면: npm install -g @openai/codex" -ForegroundColor Yellow }
 
 Step "끝"
-Write-Host "옵시디언을 열고 '폴더를 볼트로 열기' → 이 저장소의 notes 폴더를 고르세요." -ForegroundColor Green
+Write-Host "옵시디언을 열고 '폴더를 볼트로 열기' → OneDrive\ai-sync\company-knowledge\옵시디언노트 폴더를 고르세요." -ForegroundColor Green
 Write-Host "ChatGPT 앱에는 플러그인 목록에서 'Obsidian'을 추가하세요 (https://obsidian.md/help/connectors)." -ForegroundColor Green

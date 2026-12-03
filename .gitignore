@@ -7,3 +7,6 @@ studio-server/.data/
 studio-server/.runtime/
 
 .wrangler/
+
+# 업무 노트는 OneDrive(ai-sync/company-knowledge/옵시디언노트)에만 둔다. 이 저장소는 공개라서 올리지 않는다.
+notes/
