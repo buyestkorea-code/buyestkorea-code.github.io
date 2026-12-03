@@ -997,7 +997,7 @@
       ${editable ? `<div class="drop" id="drop">사진·엑셀 파일이나 폴더를 여기로 끌어 놓으세요<br>
         <button class="btn" id="pickFiles" style="margin-top:6px">파일 고르기</button> <button class="btn" id="pickDir" style="margin-top:6px">폴더 고르기</button>
         <input type="file" id="inFiles" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.xlsx,.xls,.csv" class="hidden"><input type="file" id="inDir" webkitdirectory multiple class="hidden">
-        <div class="progress hidden" id="prog"><i></i></div><div class="small" id="progText"></div></div>` : ''}
+        ${progHtml(b.id)}</div>${upIssueHtml(b)}` : ''}
       <div class="files">
         <h3>사진팀 원본 <span class="muted small">${src.length}개 · ${kb(src.reduce((s, f) => s + f.size, 0))}</span></h3>${treeHtml(src, editable)}
         <h3>미니PC 결과 <span class="muted small">${out.length}개</span></h3>${treeHtml(out, false)}
@@ -1310,6 +1310,7 @@
         const folder = t.dataset.folder, fs = current.files.filter((f) => f.area === 'src' && f.path.startsWith(folder + '/'));
         if (!confirm(`「${folder}」 폴더의 파일 ${fs.length}개를 이 차수에서 지웁니다 (사진팀 원본 PC의 파일은 그대로).\n진행할까요?`)) return;
         for (const f of fs) await api(`/api/files/${encodeURIComponent(id)}/src/${encPath(f.path)}`, { method: 'DELETE' });
+        forgetExpect(id, (p) => p.startsWith(folder + '/'));
         say(`폴더를 뺐습니다 (${fs.length}개). 고친 뒤 「고쳐서 업로드 완료」를 누르세요.`, 'ok'); return openBatch(id);
       }
       if (k === 'dropRow') {
@@ -1374,12 +1375,19 @@
       if (act === 'del') {
         if (!confirm(`${t.dataset.path} 파일을 지웁니다. 되살릴 수 없습니다.`)) return;
         await api(`/api/files/${encodeURIComponent(current.id)}/${t.dataset.area}/${encPath(t.dataset.path)}`, { method:'DELETE' });
+        if (t.dataset.area === 'src') forgetExpect(current.id, (p) => p === nfc(t.dataset.path));
         say('파일을 지웠습니다.', 'ok'); return openBatch(current.id);
+      }
+      if (act === 'upRetry') return await retryUploads(current.id);
+      if (act === 'upForget') {
+        if (!confirm('빠진 파일을 일부러 뺀 것이라면 「확인」을 누르세요.\n이 PC에 남은 「올려야 할 파일 목록」을 지우고, 지금 서버에 있는 파일만으로 진행합니다.')) return;
+        upFailed.delete(current.id); setExpect(current.id, []); say('올려야 할 파일 목록을 비웠습니다.', 'ok'); return drawDetail();
       }
       if (act === 'delBatch') {
         const typed = prompt(`「${current.id}」 차수의 원본·결과·기록을 모두 지웁니다. 되살릴 수 없습니다.\n지우려면 차수 이름을 똑같이 입력하세요.`);
         if (typed !== current.id) return;
         await api('/api/batches/' + encodeURIComponent(current.id), { method:'DELETE' });
+        setExpect(current.id, []); upFailed.delete(current.id); upFiles.delete(current.id);
         say('차수를 지웠습니다.', 'ok'); current = null;
         $('#detail').innerHTML = '<div class="empty">왼쪽에서 차수를 고르세요.</div>'; return loadList();
       }
@@ -1402,7 +1410,7 @@
     if (to === 'uploaded') {
       if (moveStage.busy) return;
       moveStage.busy = true;
-      try { if (!(await autoConvert())) return; }
+      try { if (!(await uploadsComplete()) || !(await autoConvert())) return; }
       finally { moveStage.busy = false; }
     }
     await api(`/api/batches/${encodeURIComponent(current.id)}/stage`, { method:'POST', json:{ to, from: current.stage } });
@@ -1521,27 +1529,107 @@
   }
   const SKIP = /(^|\/)(\.|Thumbs\.db$|desktop\.ini$)/i;
   const OK_EXT = /\.(jpe?g|png|webp|gif|xlsx|xls|csv)$/i;
+  // 12-03 근본 수정: 「20261203 키트 몽클제외」는 사진팀이 51개 상품 폴더(파일 300여 개)를 올리는 도중 2분 만에 「업로드 완료」를 눌러
+  //   105개만 남음. 원인 ① 30초마다 화면을 새로 그리면서 진행 막대가 사라져 다 올라간 것처럼 보임
+  //   ② 올리는 중에도 「업로드 완료」를 누를 수 있었고, 서버는 그 뒤 들어온 파일을 (검수에서 빠지므로) 지움 ③ 실패는 9초 뒤 사라지는 한 줄 알림뿐.
+  //   → 진행 상태를 화면과 따로 들고 있다가 다시 그릴 때마다 보여 줌, 올리는 중·실패 남음·빠진 파일 있음이면 「업로드 완료」를 막음.
+  //   「올려야 할 파일 목록」은 이 PC(localStorage)에 차수별로 남겨, 새로고침·창을 닫았다 열어도 서버 파일과 대조함.
+  const nfc = (p) => String(p).normalize('NFC');
+  const upRun = new Map();    // 차수 → { total, done }  올리는 중
+  const upFailed = new Map(); // 차수 → [[경로, File, 이유]]  실패
+  const upFiles = new Map();  // 차수 → Map(경로 → File)  이번 화면에서 고른 파일 (빠진 것 다시 올리기용)
+  const EXP_KEY = (id) => 'sabang.upload.expect.' + id;
+  const getExpect = (id) => { try { return JSON.parse(localStorage.getItem(EXP_KEY(id))) || []; } catch { return []; } };
+  const setExpect = (id, list) => { try { list.length ? localStorage.setItem(EXP_KEY(id), JSON.stringify(list)) : localStorage.removeItem(EXP_KEY(id)); } catch {} };
+  const forgetExpect = (id, drop) => setExpect(id, getExpect(id).filter((p) => !drop(p)));
+  const missingOf = (b) => {
+    const have = new Set(b.files.filter((f) => f.area === 'src').map((f) => nfc(f.path)));
+    return getExpect(b.id).filter((p) => !have.has(p));
+  };
+  window.addEventListener('beforeunload', (e) => { if (upRun.size) { e.preventDefault(); e.returnValue = ''; } });
+
+  function progHtml(id) {
+    const r = upRun.get(id);
+    if (!r) return '<div class="progress hidden" id="prog"><i></i></div><div class="small" id="progText"></div>';
+    return `<div class="progress" id="prog"><i style="width:${r.done / r.total * 100}%"></i></div>`
+      + `<div class="small" id="progText"><b>올리는 중 ${r.done} / ${r.total}개</b> — 끝날 때까지 이 창을 닫지 말고 「업로드 완료」도 누르지 마세요.</div>`;
+  }
+  function drawProg(id) {
+    if (!current || current.id !== id) return;
+    const r = upRun.get(id), prog = $('#prog'), txt = $('#progText');
+    if (!prog || !r) return;
+    prog.classList.remove('hidden'); prog.firstElementChild.style.width = (r.done / r.total * 100) + '%';
+    txt.innerHTML = `<b>올리는 중 ${r.done} / ${r.total}개</b> — 끝날 때까지 이 창을 닫지 말고 「업로드 완료」도 누르지 마세요.`;
+  }
+  // 실패·빠진 파일 상자 (다시 그려도 남음)
+  function upIssueHtml(b) {
+    if (upRun.has(b.id)) return '';
+    const failed = upFailed.get(b.id) || [], miss = missingOf(b);
+    if (!failed.length && !miss.length) return '';
+    const mem = upFiles.get(b.id), canRetry = failed.length || (mem && miss.some((p) => mem.has(p)));
+    const dirs = [...new Set(miss.map((p) => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '(맨 위)'))];
+    const rows = [...failed.map(([p, , why]) => `${p} — ${why}`), ...miss.filter((p) => !failed.some(([q]) => q === p))];
+    return `<div class="note-box" style="border-color:#c0392b;background:#fdecea;margin-top:10px">
+      <b>⚠ 아직 서버에 없는 파일 ${rows.length}개${dirs.length ? ` (폴더 ${dirs.length}개)` : ''} — 이대로는 「업로드 완료」를 할 수 없습니다.</b>
+      <div class="small" style="margin:6px 0;max-height:140px;overflow:auto">${rows.slice(0, 60).map(esc).join('<br>')}${rows.length > 60 ? `<br>… 외 ${rows.length - 60}개` : ''}</div>
+      ${canRetry ? '<button class="btn primary" data-act="upRetry">빠진 파일 다시 올리기</button> ' : '<span class="small">이 창에 고른 파일이 남아 있지 않습니다. 위 폴더를 다시 끌어 놓거나 「폴더 고르기」로 올려 주세요. </span>'}
+      <button class="btn" data-act="upForget">일부러 뺀 파일입니다</button></div>`;
+  }
+  // 「업로드 완료」 전에 반드시 통과: true = 진행해도 됨
+  async function uploadsComplete() {
+    const id = current.id;
+    if (upRun.has(id)) { const r = upRun.get(id); alert(`아직 파일을 올리는 중입니다 (${r.done} / ${r.total}개).\n다 올라간 뒤에 「업로드 완료」를 눌러 주세요.`); return false; }
+    await openBatch(id);
+    const failed = upFailed.get(id) || [], miss = missingOf(current);
+    if (!failed.length && !miss.length) return true;
+    alert(`서버에 아직 없는 파일이 ${new Set([...failed.map(([p]) => p), ...miss]).size}개 있어 「업로드 완료」를 하지 않았습니다.\n\n빨간 상자의 「빠진 파일 다시 올리기」를 누르거나 폴더를 다시 올려 주세요.\n(일부러 뺀 파일이면 「일부러 뺀 파일입니다」를 누르세요.)`);
+    return false;
+  }
+  async function retryUploads(id) {
+    const mem = upFiles.get(id) || new Map(), list = new Map();
+    for (const [p, f] of upFailed.get(id) || []) list.set(p, f);
+    for (const p of missingOf(current)) if (mem.has(p) && !list.has(p)) list.set(p, mem.get(p));
+    if (!list.size) return say('다시 올릴 파일이 이 창에 없습니다. 폴더를 다시 올려 주세요.');
+    upFailed.delete(id);
+    await upload(id, [...list]);
+  }
+
   async function upload(id, items) {
     const skipped = items.filter(([p]) => p && !SKIP.test(p) && !OK_EXT.test(p)).map(([p]) => p);
-    items = items.filter(([p]) => p && !SKIP.test(p) && OK_EXT.test(p));
+    items = items.filter(([p]) => p && !SKIP.test(p) && OK_EXT.test(p)).map(([p, f]) => [nfc(p), f]);
     if (skipped.length) say(`사진·엑셀이 아닌 파일 ${skipped.length}개는 건너뜁니다: ` + skipped.slice(0, 3).join(', ') + (skipped.length > 3 ? ' 외' : ''));
     if (!items.length) return say('올릴 사진·엑셀 파일이 없습니다.');
-    const prog = $('#prog'), bar = prog && prog.firstElementChild, txt = $('#progText');
-    if (prog) prog.classList.remove('hidden');
-    let done = 0, failed = [];
+    if (upRun.has(id)) return say('이 차수는 지금 파일을 올리는 중입니다. 끝난 뒤 다시 올려 주세요.');
+    // 올리기 전에 「올려야 할 파일 목록」부터 남김 → 도중에 창을 닫아도 빠진 것을 알 수 있음
+    setExpect(id, [...new Set([...getExpect(id), ...items.map(([p]) => p)])]);
+    const mem = upFiles.get(id) || new Map(); for (const [p, f] of items) mem.set(p, f); upFiles.set(id, mem);
+    const total = items.length, run = { total, done: 0 }, failed = [], queue = items.slice();
+    upRun.set(id, run); drawProg(id);
     const next = async () => {
-      while (items.length) {
-        const [p, f] = items.shift();
-        try { await api(`/api/files/${encodeURIComponent(id)}/src/${encPath(p)}`, { method:'PUT', body:f, headers:{ 'Content-Type': f.type || 'application/octet-stream' } }); }
-        catch (x) { failed.push(`${p} (${x.message})`); }
-        done++; if (bar) bar.style.width = (done / total * 100) + '%'; if (txt) txt.textContent = `${done} / ${total}개 올림`;
+      while (queue.length) {
+        const [p, f] = queue.shift();
+        let ok = false, why = '';
+        for (let tryN = 1; tryN <= 3 && !ok; tryN++) { // 잠깐 끊긴 것은 3번까지 다시
+          try { await api(`/api/files/${encodeURIComponent(id)}/src/${encPath(p)}`, { method:'PUT', body:f, headers:{ 'Content-Type': f.type || 'application/octet-stream' } }); ok = true; }
+          catch (x) {
+            why = x.message;
+            if (x.code && x.code !== 'SERVER_ERROR') break; // 잠김·형식 오류 등은 다시 해도 같음
+            await new Promise((r) => setTimeout(r, 1500 * tryN));
+          }
+        }
+        if (!ok) failed.push([p, f, why]);
+        run.done++; drawProg(id);
       }
     };
-    const total = items.length;
-    await Promise.all([next(), next(), next()]); // 한 번에 3개씩
-    if (failed.length) say(`${failed.length}개를 올리지 못했습니다: ` + failed.slice(0, 3).join(', ') + (failed.length > 3 ? ' 외' : ''));
-    else say(`${total}개를 올렸습니다. 다 올렸으면 「업로드 완료」를 누르세요.`, 'ok');
-    await openBatch(id);
+    try { await Promise.all([next(), next(), next()]); } // 한 번에 3개씩
+    finally { upRun.delete(id); }
+    if (failed.length) upFailed.set(id, failed); else upFailed.delete(id);
+    if (current && current.id === id) await openBatch(id).catch(() => {});
+    const miss = current && current.id === id ? missingOf(current) : [];
+    if (failed.length || miss.length) {
+      say(`${total}개 중 ${failed.length || miss.length}개가 서버에 올라가지 않았습니다. 빨간 상자를 확인해 주세요.`);
+      alert(`${total}개 중 ${failed.length || miss.length}개를 올리지 못했습니다.\n\n${(failed.length ? failed.map(([p, , w]) => `${p} — ${w}`) : miss).slice(0, 8).join('\n')}${(failed.length || miss.length) > 8 ? '\n…' : ''}\n\n빨간 상자의 「빠진 파일 다시 올리기」를 눌러 주세요. 다 올라가기 전에는 「업로드 완료」가 되지 않습니다.`);
+    } else say(`${total}개를 모두 올렸습니다 (서버 확인 완료). 다 올렸으면 「업로드 완료」를 누르세요.`, 'ok');
   }
 
   // 폴더로 새 차수: 폴더 이름 = 차수 이름
