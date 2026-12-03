@@ -1275,18 +1275,41 @@ function emptySlot(key){
   return {c:c,w:SLOT_W,h:SLOT_H,full:false,warn:'',src:null,key:key,px:100,py:100,dx:0,dy:0,empty:true};
 }
 function svOf(k){ return (state.sv[k]=state.sv[k]||{}); }
+/* 사진 교체: 칸만이 아니라 ② 사진 목록의 그 사진 자체를 새 파일로 바꾼다.
+   그래서 작업 보관함 · 불러오기 · 다시 만들기 · 등록 목록/오버 사진(_01/_02) · JPG 전체 저장이 모두 새 사진을 쓴다.
+   같은 사진이 대표 칸과 상세 칸에 같이 쓰였으면 두 칸이 함께 바뀐다. 새 사진은 자동 자르기·배경 정리 없이 올린 그대로(raw) 쓴다 */
+function photoOfSlot(key){ var r=-1; state.photos.forEach(function(p,j){ if(key===p.key+'#m'||key===p.key+'#d') r=j; }); return r; }
 function replaceSlotPhoto(key,file){
   var i=-1; state.slots.forEach(function(sl,j){ if(sl.key===key) i=j; }); if(i<0) return;
+  var pi=photoOfSlot(key);
   $('status').textContent='사진 바꾸는 중…';
   var url=URL.createObjectURL(file);
   loadImg(url).then(function(im){
-    var c=toWhiteCanvas(im), n=fitPhoto(c,100,100,true);   /* 누끼·피사체 자동 자르기 없이 올린 사진 그대로 */
-    n.src=c; n.raw=true; n.key=key; n.px=100; n.py=100; n.dx=0; n.dy=0; n.custom=true;
-    if(isFramed()&&state.slots[i].host) n.host=state.slots[i].host;
-    state.slots[i]=n; var v=svOf(key); v.px=100; v.py=100; v.dx=0; v.dy=0; v.empty=0; delete v.wide; delete v.mode;
-    state.sel=key; refreshCanvas(); state.stale=false;
-    $('status').textContent='이 칸에 "'+file.name+'" 사진을 넣었어요 — 크기·위치는 끌어서 조절하세요 (다시 만들기를 누르면 처음 사진으로 돌아가요)';
-    URL.revokeObjectURL(url);
+    var c=toWhiteCanvas(im);
+    if(pi<0){   /* 사진 목록과 연결 없는 칸(확대컷 등): 예전처럼 그 칸에만 넣는다 */
+      var n=fitPhoto(c,100,100,true); n.src=c; n.raw=true; n.key=key; n.px=100; n.py=100; n.dx=0; n.dy=0; n.custom=true;
+      if(isFramed()&&state.slots[i].host) n.host=state.slots[i].host;
+      state.slots[i]=n; var v=svOf(key); v.px=100; v.py=100; v.dx=0; v.dy=0; v.empty=0; delete v.wide; delete v.mode;
+      state.sel=key; refreshCanvas(); state.stale=false;
+      $('status').textContent='이 칸에 "'+file.name+'" 사진을 넣었어요 — 크기·위치는 끌어서 조절하세요';
+      return;
+    }
+    var old=state.photos[pi], np={file:file,url:url,key:keyOf(file),adj:null,raw:true};
+    if(np.key===old.key) np.key=old.key+'r';
+    state.photos[pi]=np;
+    var map={}; map[old.key+'#m']=np.key+'#m'; map[old.key+'#d']=np.key+'#d';
+    Object.keys(map).forEach(function(ok){ var v=state.sv[ok]; if(!v) return; delete state.sv[ok];
+      v.px=100; v.py=100; v.dx=0; v.dy=0; v.empty=0; delete v.wide; delete v.mode; delete v.pct; state.sv[map[ok]]=v; });
+    Object.keys(state.sv).forEach(function(k){ var v=state.sv[k]; if(v&&map[v.host]) v.host=map[v.host]; });
+    state.slots=state.slots.map(function(sl){
+      if(sl.host&&map[sl.host]) sl.host=map[sl.host];
+      if(!map[sl.key]) return sl;
+      var n=fitPhoto(c,100,100,true); n.src=c; n.raw=true; n.key=map[sl.key]; n.px=100; n.py=100; n.dx=0; n.dy=0; n.custom=true;
+      if(isFramed()&&sl.host) n.host=sl.host;
+      return n;
+    });
+    state.sel=map[key]; drawPhotos(); refreshCanvas(); state.stale=false;
+    $('status').textContent='② 사진 목록의 '+(pi+1)+'번 사진을 "'+file.name+'"(으)로 바꿨어요 — 작업 보관함·다시 만들기·등록 사진(목록/오버)에도 이 사진이 쓰여요. 크기·위치는 끌어서 조절하세요';
   }).catch(function(e){ $('status').textContent='사진을 읽지 못했어요: '+e.message; });
 }
 var repInput=document.createElement('input'); repInput.type='file'; repInput.accept='image/*'; repInput.style.display='none'; document.body.appendChild(repInput);
@@ -1507,15 +1530,15 @@ $('go').addEventListener('click',function(){
     function next(){
       if(i>=state.photos.length) return Promise.resolve();
       var p=state.photos[i++]; $('status').textContent='사진 처리 중… ('+i+'/'+state.photos.length+')';
-      return loadImg(p.url).then(function(im){ var c0=adjustCanvas(toWhiteCanvas(im),p.adj); if($('aicut').checked) $('status').textContent='누끼 처리 중… ('+i+'/'+state.photos.length+') — 처음엔 AI 모델을 내려받느라 오래 걸려요'; return cleanBg(c0,p).then(function(r){ if(r.err) warns.push(p.file.name+': '+r.err); else if(r.bw===2) warns.push(p.file.name+': 배경이 균일한 회색이 아니라 배경 정리를 건너뜀 — 확인'); else if(r.bw===3) warns.push(p.file.name+': 원단 확대컷(또는 제품색이 배경과 비슷함)으로 보여 배경 정리를 건너뛰고 원본 그대로 넣음 — 확인'); seq.push({name:p.file.name,c:r.c,size:sizePct(p.adj),key:p.key}); }); }).then(function(){ return new Promise(function(r){setTimeout(r,0);}); }).then(next);
+      return loadImg(p.url).then(function(im){ var c0=adjustCanvas(toWhiteCanvas(im),p.adj); if(p.raw){ seq.push({name:p.file.name,c:c0,size:sizePct(p.adj),key:p.key,raw:true}); return; } if($('aicut').checked) $('status').textContent='누끼 처리 중… ('+i+'/'+state.photos.length+') — 처음엔 AI 모델을 내려받느라 오래 걸려요'; return cleanBg(c0,p).then(function(r){ if(r.err) warns.push(p.file.name+': '+r.err); else if(r.bw===2) warns.push(p.file.name+': 배경이 균일한 회색이 아니라 배경 정리를 건너뜀 — 확인'); else if(r.bw===3) warns.push(p.file.name+': 원단 확대컷(또는 제품색이 배경과 비슷함)으로 보여 배경 정리를 건너뛰고 원본 그대로 넣음 — 확인'); seq.push({name:p.file.name,c:r.c,size:sizePct(p.adj),key:p.key}); }); }).then(function(){ return new Promise(function(r){setTimeout(r,0);}); }).then(next);
     }
     return next().then(function(){
       var items=[seq[0]].concat(seq);                       /* 메인 + 상세(메인 포함 전부) */
       var slots=items.map(function(s,ix){
-        var key=s.key+(ix===0?'#m':'#d'), v=state.sv[key]||{}, base=v.pct!=null?v.pct:s.size, px=v.px!=null?v.px:base, py=v.py!=null?v.py:base, wide=v.wide!=null?!!v.wide:((v.px!=null&&v.px!==100)||(v.py!=null&&v.py!==100)?false:null), mode=v.mode||(v.wide===1?'fill':((v.wide===0||(v.px!=null&&v.px!==100)||(v.py!=null&&v.py!==100)||v.dx||v.dy)?'fit':null)), r=fitPhoto(s.c,px,py,false,wide,mode); /* 크기·위치를 직접 바꿔 둔 예전 작업은 칸 맞춤 그대로 */
+        var key=s.key+(ix===0?'#m':'#d'), v=state.sv[key]||{}, base=v.pct!=null?v.pct:s.size, px=v.px!=null?v.px:base, py=v.py!=null?v.py:base, wide=v.wide!=null?!!v.wide:((v.px!=null&&v.px!==100)||(v.py!=null&&v.py!==100)?false:null), mode=v.mode||(v.wide===1?'fill':((v.wide===0||(v.px!=null&&v.px!==100)||(v.py!=null&&v.py!==100)||v.dx||v.dy)?'fit':null)), r=fitPhoto(s.c,px,py,!!s.raw,wide,mode); /* 크기·위치를 직접 바꿔 둔 예전 작업은 칸 맞춤 그대로 */
         if(isFramed()&&v.host&&v.host!==key) r.host=v.host;
         if(r.warn) warns.push(s.name+': '+r.warn);
-        r.src=s.c; r.key=key; r.px=px; r.py=py; r.dx=v.dx||0; r.dy=v.dy||0; if(v.empty) return emptySlot(key); return r; })
+        r.src=s.c; r.raw=!!s.raw; r.key=key; r.px=px; r.py=py; r.dx=v.dx||0; r.dy=v.dy||0; if(v.empty) return emptySlot(key); return r; })
         .filter(function(sl,ix){ return ix===0||!(state.sv[sl.key]&&state.sv[sl.key].gone); });
       if($('zoom').checked){ var z=fitPhoto(makeZoom(seq[0].c)); z.full=true; if(isFramed()) z.key='#zoom'; slots.push(z); }
       slots.forEach(function(sl){ if(sl.host&&!slots.some(function(o){ return o.key===sl.host; })) delete sl.host; }); /* 옮겨 갈 칸이 없어졌으면 제 칸으로 */
@@ -1542,14 +1565,8 @@ $('dl').addEventListener('click',function(){
 });
 /* 다른 팀에 넘기는 컷: 첫 사진 → _0012(960×1280)·_01_(1000×1000), 둘째 사진(없으면 첫 사진) → _02_(1000×1000)
    상품 가장자리를 잘라낸 뒤, 1000×1000 캔버스에서 긴 쪽이 cutW % 가 되는 배율을 정하고 그 배율을 960×1280 에도 똑같이 쓴다(캔버스를 넘으면 그때만 줄임). 흰 캔버스 가운데에 놓는다 */
-/* 상세 칸에서 '사진 교체'로 바꾼 사진(시즌변경 PSD 사진이 소매 끝 잘린 경우 등)이 있으면 그 사진, 없으면 올린 사진 */
-function replacedSrc(p){
-  var r=null; (state.slots||[]).forEach(function(sl){ if(!r&&sl&&sl.custom&&sl.src&&(sl.key===p.key+'#m'||sl.key===p.key+'#d')) r=sl.src; });
-  return r;
-}
 function cutCanvas(p,cw,ch,pid){
-  var rs=replacedSrc(p);
-  var src=rs?Promise.resolve({c:rs}):loadImg(p.url).then(function(im){ return cleanBg(adjustCanvas(toWhiteCanvas(im),p.adj),p); });
+  var src=loadImg(p.url).then(function(im){ var c0=adjustCanvas(toWhiteCanvas(im),p.adj); return p.raw?{c:c0}:cleanBg(c0,p); });
   return src.then(function(rr){ var c=rr.c;
     var b=trimBox(c), bw=b[2]-b[0], bh=b[3]-b[1], pc=Math.max(50,Math.min(100,parseInt($(pid||'cutW').value,10)||90))/100;
     var kBase=Math.min(1000*pc/bw,1000*pc/bh);                       /* 기준: 1000×1000 */
@@ -1640,7 +1657,7 @@ function saveHistory(){
   var id=state.job, photos=state.photos.slice(), canvas=state.canvas;
   var meta={v:1,pname:$('pname').value.trim(),code:codeOf(),fields:readF(),dirty:state.dirty,size:$('size').value,table:$('table').value,
     zoom:$('zoom').checked,bgwhite:$('bgwhite').checked,aicut:$('aicut').checked,ov:state.ov,chart:state.chart,xl:state.xl,infoRows:state.infoRows,tplId:state.tplId,chartMode:state.chartMode,bottomKey:state.bottomKey,
-    season:state.season?1:0,color:state.fromColor?1:0,sv:state.sv,photos:photos.map(function(p){return {key:p.key,name:p.file.name,type:p.file.type,lm:p.file.lastModified,adj:p.adj||null};})};
+    season:state.season?1:0,color:state.fromColor?1:0,sv:state.sv,photos:photos.map(function(p){return {key:p.key,name:p.file.name,type:p.file.type,lm:p.file.lastModified,adj:p.adj||null,raw:p.raw?1:0};})};
   phJson('has',{job:id,keys:JSON.stringify(photos.map(function(p){return p.key;}))}).then(function(j){
     var todo=photos.filter(function(p){ return j.have.indexOf(p.key)<0; }), i=0;
     function next(){ if(i>=todo.length) return Promise.resolve(); var p=todo[i++];
@@ -1726,7 +1743,7 @@ function loadJob(id){
     function next(){ if(i>=list.length) return Promise.resolve(); var p=list[i++];
       return phCall('file',{job:id,kind:'photo',key:p.key}).then(function(r){ return r.blob(); }).then(function(b){
         if(b.type.indexOf('image')!==0) throw 0;
-        var f=new File([b],p.name,{type:p.type||b.type,lastModified:p.lm||0}); var np={file:f,url:URL.createObjectURL(f),key:p.key,adj:p.adj||null}; state.photos.push(np); return isAdj(np.adj)?thumbOf(np,np.adj):null;
+        var f=new File([b],p.name,{type:p.type||b.type,lastModified:p.lm||0}); var np={file:f,url:URL.createObjectURL(f),key:p.key,adj:p.adj||null,raw:!!p.raw}; state.photos.push(np); return isAdj(np.adj)?thumbOf(np,np.adj):null;
       }).catch(function(){ miss.push(p.name); }).then(next); }
     return next().then(function(){
       state.sv=m.sv||{}; state.pending={ov:m.ov||{},chart:m.chart||null}; drawPhotos(); mark();
