@@ -77,7 +77,7 @@
   .mini-rail i.now { background:var(--warn); }
   .mini-rail i.bad { background:var(--bad); }
 
-  .rail { list-style:none; margin:14px 0 4px; padding:0; display:grid; grid-template-columns:repeat(9,1fr); position:relative; }
+  .rail { list-style:none; margin:14px 0 4px; padding:0; display:grid; grid-template-columns:repeat(12,1fr); position:relative; }
   .rail li { position:relative; text-align:center; padding-top:22px; font-size:11.5px; color:var(--muted); line-height:1.35; }
   .rail li::before { content:""; position:absolute; top:6px; left:0; right:0; height:3px; background:var(--idle); }
   .rail li:first-child::before { left:50%; }
@@ -181,6 +181,81 @@
   dialog header { display:flex; gap:10px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line); font-size:13px; font-family:var(--mono); }
   dialog header button { margin-left:auto; }
   dialog img { display:block; max-width:100%; max-height:78vh; margin:0 auto; }
+  /* 몰별 별도정보 (가격 설정과 같은 한 줄 요약 → 펼침) */
+  .xpanel { flex-basis:100%; border-top:1px solid var(--line); margin-top:4px; padding-top:12px; font-size:13px; line-height:1.6; }
+  .xpanel h3 { font-size:13px; margin:0 0 6px; }
+  .xpanel .drop { margin-top:6px; padding:14px; }
+  .xsteps { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width: 860px) { .xsteps { grid-template-columns:1fr; } }
+  .xbox { border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:#fbfcfb; }
+  .xmalls { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 4px; }
+  /* 결과: 몰마다 '파일 한 장' 모양 칩 — 이 화면에서 한 번에 무엇이 나오는지 보이게 */
+  .xfile { display:inline-flex; flex-direction:column; min-width:96px; padding:7px 10px 6px; border-radius:6px 12px 6px 6px; background:#fff; border:1px solid #b9dfd8; box-shadow:inset 0 3px 0 var(--accent); }
+  .xfile b { font-size:12.5px; } .xfile span { font-size:11px; color:var(--muted); font-family:var(--mono); }
+  .xfile.off { box-shadow:inset 0 3px 0 var(--idle); border-color:var(--line); opacity:.75; }
+  .xwarn { margin:8px 0 0; padding:8px 12px; background:var(--warn-soft); border:1px solid var(--warn-line); border-radius:8px; max-height:170px; overflow:auto; font-size:12.5px; }
+  .xwarn li { margin-left:16px; }
+  .xbad { background:var(--bad-soft); border-color:var(--bad-line); color:var(--bad); }
+  .xdiff { margin:8px 0; padding:8px 12px; background:#fff; border:1px solid var(--line); border-radius:8px; font-size:12.5px; }
+  .xnote { font:inherit; font-size:13px; padding:6px 10px; border:1px solid var(--line); border-radius:7px; width:min(380px,100%); }
+  .xhist { list-style:none; margin:6px 0 0; padding:0; font-size:12.5px; }
+  .xhist li { display:flex; gap:8px; align-items:center; padding:4px 0; border-top:1px solid #eef2ef; }
+  .xhist time { font-family:var(--mono); color:var(--muted); font-size:12px; }
+  .xhist button { margin-left:auto; font-size:12px; padding:2px 9px; border-radius:6px; border:1px solid var(--line); background:#fff; }
+  .linkbtn { border:0; background:none; color:var(--accent); font-weight:700; padding:0; text-decoration:underline; }
+  /* 검수 결과 (상품별 문제·주의 + 바로 고치기) */
+  .qc { margin-top:12px; border:1px solid var(--line); border-radius:10px; background:#fff; overflow:hidden; }
+  .qc-head { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:9px 12px; background:#fbfcfb; border-bottom:1px solid var(--line); font-size:13px; }
+  .qc-head b { font-size:13.5px; }
+  .qc-row { display:grid; grid-template-columns:minmax(150px,240px) 1fr auto; gap:10px; padding:9px 12px; border-top:1px solid #f0f3f1; font-size:13px; align-items:start; }
+  .qc-row:first-of-type { border-top:0; }
+  .qc-row.bad { box-shadow:inset 3px 0 0 var(--bad); }
+  .qc-row.warn { box-shadow:inset 3px 0 0 var(--warn-line); }
+  .qc-model { font-family:var(--mono); font-weight:700; word-break:break-all; font-size:12.5px; }
+  .qc-model small { display:block; font-family:inherit; font-weight:400; color:var(--muted); font-size:11.5px; margin-top:2px; }
+  .qc-items { margin:0; padding:0; list-style:none; line-height:1.55; }
+  .qc-items li { padding-left:0; }
+  .qc-items .t { display:inline-block; font-size:11px; font-weight:800; padding:0 6px; border-radius:4px; margin-right:6px; }
+  .qc-items .t.bad { background:var(--bad-soft); color:var(--bad); }
+  .qc-items .t.warn { background:var(--warn-soft); color:#7c4a03; }
+  .qc-items .how { color:var(--muted); font-size:12px; }
+  .qc-fix { display:flex; flex-direction:column; gap:5px; align-items:stretch; }
+  .qc-fix button { font-size:12px; padding:5px 10px; border-radius:7px; border:1px solid var(--line); background:#fff; font-weight:700; white-space:nowrap; }
+  .qc-fix button:hover { border-color:var(--accent); color:var(--accent); }
+  .qc-fix button.danger:hover { border-color:var(--bad); color:var(--bad); }
+  .qc-more { padding:8px 12px; border-top:1px solid #f0f3f1; font-size:12.5px; }
+  @media (max-width: 720px) { .qc-row { grid-template-columns:1fr; } .qc-fix { flex-direction:row; flex-wrap:wrap; } }
+  /* 사이트 CSV 웹 편집기 */
+  #csvEd { width:min(96vw,1400px); max-width:none; }
+  #csvEd header { font-family:inherit; flex-wrap:wrap; }
+  #csvEd .ce-bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:8px 14px; border-bottom:1px solid var(--line); font-size:13px; }
+  #csvEd .ce-bar input[type=search] { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:7px; width:min(320px,100%); }
+  #csvEd .ce-wrap { max-height:68vh; overflow:auto; }
+  #csvEd table { border-collapse:collapse; font-size:12.5px; min-width:100%; }
+  #csvEd th { position:sticky; top:0; background:#f6f8f6; text-align:left; font-size:11.5px; color:var(--muted); padding:6px 6px; border-bottom:1px solid var(--line); white-space:nowrap; z-index:1; }
+  #csvEd td { padding:3px 4px; border-bottom:1px solid #f0f3f1; vertical-align:top; }
+  #csvEd td.no { color:var(--muted); font-family:var(--mono); font-size:11px; padding-top:8px; }
+  /* 글자 길이만큼 칸이 늘어남 (긴 상품명이 잘리지 않게) */
+  #csvEd input.ce { font:inherit; font-size:12.5px; width:100%; min-width:90px; max-width:440px; field-sizing:content; padding:4px 6px; border:1px solid transparent; border-radius:5px; background:transparent; }
+  #csvEd input.ce:hover { border-color:var(--line); }
+  #csvEd input.ce:focus { border-color:var(--accent); background:#fff; outline:none; }
+  #csvEd input.ce.wide { min-width:520px; max-width:900px; }
+  /* 상품정보 엑셀 편집 */
+  #infoEd { width:min(96vw,1040px); max-width:none; }
+  #infoEd header { font-family:inherit; flex-wrap:wrap; }
+  #infoEd .ie-wrap { max-height:68vh; overflow:auto; padding:6px 14px 10px; }
+  #infoEd table { border-collapse:collapse; width:100%; font-size:13px; }
+  #infoEd th { text-align:left; font-size:12px; color:var(--muted); font-weight:700; padding:6px 8px 6px 0; vertical-align:top; white-space:nowrap; width:1%; }
+  #infoEd td { padding:3px 4px; vertical-align:top; }
+  #infoEd td small { display:block; color:var(--muted); font-size:11px; }
+  #infoEd input { font:inherit; font-size:13px; width:100%; padding:5px 8px; border:1px solid var(--line); border-radius:6px; }
+  #infoEd input:focus { border-color:var(--accent); outline:none; }
+  #infoEd input.changed { background:#fff8e1; border-color:var(--warn-line); }
+  #infoEd .ie-ref { margin:6px 0 10px; padding:8px 10px; background:#f6f8f6; border-radius:8px; font-size:12.5px; }
+  #infoEd footer { display:flex; gap:8px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); font-size:13px; }
+  #csvEd input.ce.changed { background:#fff8e1; border-color:var(--warn-line); }
+  #csvEd tr.hit td { background:var(--bad-soft); }
+  #csvEd footer { display:flex; gap:8px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); font-size:13px; }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 </style>
 </head>
@@ -206,6 +281,7 @@
 </section>
 
 <section id="price" class="card price hidden" aria-labelledby="priceTitle"></section>
+<section id="extra" class="card price hidden" aria-labelledby="extraTitle"></section>
 
 <div id="app" class="grid hidden">
   <!-- 차수 목록 -->
@@ -231,6 +307,15 @@
 </div>
 
 <dialog id="preview"><header><span id="pvName"></span><button class="btn" id="pvClose">닫기</button></header><div id="pvBody"></div></dialog>
+<dialog id="csvEd" aria-labelledby="ceTitle"><header><b id="ceTitle">사이트 파일 고치기</b><span class="muted small" id="ceFile"></span><button class="btn" id="ceClose">닫기</button></header>
+  <div class="ce-bar"><input type="search" id="ceFind" placeholder="상품명·모델번호로 찾기" aria-label="찾기"><label><input type="checkbox" id="ceAll"> 모든 칸 보기</label><label><input type="checkbox" id="ceBad"> 검수 문제 상품만</label><span class="muted small" id="ceCount"></span></div>
+  <div class="ce-wrap"><table id="ceTable"></table></div>
+  <footer><span class="muted small">고친 칸은 노란색. 저장하면 사이트 파일이 바뀌고, 「고쳐서 업로드 완료」 때 사방넷 양식이 이 값으로 다시 만들어집니다.</span><span style="margin-left:auto"></span><button class="btn" id="ceCancel">취소</button><button class="btn primary" id="ceSave">저장</button></footer>
+</dialog>
+<dialog id="infoEd" aria-labelledby="ieTitle"><header><b id="ieTitle">상품정보 엑셀 고치기</b><span class="muted small" id="ieFile"></span><button class="btn" id="ieClose">닫기</button></header>
+  <div class="ie-wrap"><div class="ie-ref" id="ieRef"></div><table id="ieTable"></table></div>
+  <footer><span class="muted small">옵션 값·실제 입고는 쉼표로 구분 (예: 4A,6A,8A). 실제 입고는 옵션 값에 있는 것만.</span><span style="margin-left:auto"></span><button class="btn" id="ieCancel">취소</button><button class="btn primary" id="ieSave">저장</button></footer>
+</dialog>
 
 <script>
 (() => {
@@ -249,12 +334,15 @@
     ['stocked', '이카운트 재고', '미니PC'],
     ['approved_register', '등록 승인', '담당자'],
     ['registered', '사방넷 등록', '미니PC'],
+    ['extra_ready', '몰별 설정안', '미니PC'],
+    ['approved_extra', '몰별 설정 승인', '담당자'],
+    ['extra_set', '사방넷 몰별 설정', '미니PC'],
     ['approved_send', '송신 승인', '담당자'],
     ['sent', '송신 완료', '미니PC'],
   ];
   const ORDER = Object.fromEntries(RAIL.map((r, i) => [r[0], i]));
-  const LABEL = { uploading:'업로드 중', uploaded:'미니PC 대기', downloaded:'검수 중', checked:'재고 조회 중', stocked:'등록 승인 대기', needs_fix:'확인 필요', approved_register:'등록 대기', registered:'송신 승인 대기', approved_send:'송신 대기', sent:'송신 완료' };
-  const KIND = { uploading:'you', uploaded:'pc', downloaded:'pc', checked:'pc', stocked:'you', needs_fix:'bad', approved_register:'pc', registered:'you', approved_send:'pc', sent:'done' };
+  const LABEL = { uploading:'업로드 중', uploaded:'미니PC 대기', downloaded:'검수 중', checked:'재고 조회 중', stocked:'등록 승인 대기', needs_fix:'확인 필요', approved_register:'등록 대기', registered:'몰별 설정안 작성 중', extra_ready:'몰별 설정 승인 대기', approved_extra:'몰별 설정 중', extra_set:'송신 승인 대기', approved_send:'송신 대기', sent:'송신 완료' };
+  const KIND = { uploading:'you', uploaded:'pc', downloaded:'pc', checked:'pc', stocked:'you', needs_fix:'bad', approved_register:'pc', registered:'pc', extra_ready:'you', approved_extra:'pc', extra_set:'you', approved_send:'pc', sent:'done' };
   const TAGCLS = { you:'t-you', pc:'t-pc', bad:'t-bad', done:'t-done' };
 
   const $ = (s) => document.querySelector(s);
@@ -284,6 +372,8 @@
     BAD_TYPE:'사진(jpg·png·webp·gif)과 엑셀(xlsx·xls·csv)만 올릴 수 있습니다.',
     KEEP_RECORD:'미니PC가 가져간 차수는 기록 보존을 위해 지울 수 없습니다.',
     NOT_RUNNING:'미니PC가 처리 중인 차수가 아니라 멈출 것이 없습니다. 새로 불러오기를 눌러 주세요.',
+    BAD_RULES:'규칙 값이 올바르지 않아 저장하지 않았습니다. 화면에 나온 확인할 곳을 고쳐 다시 올려 주세요.',
+    STAFF_ONLY:'직원 로그인으로만 할 수 있습니다.',
   };
   function say(text, kind = 'err') {
     const m = $('#msg');
@@ -308,7 +398,7 @@
   const toolkitAuth = () => { try { const a = JSON.parse(localStorage.getItem('buyest.dash.auth')); return a && a.id && a.pass ? a : null; } catch { return null; } };
   function showLogin(why) {
     $('#loginWhy').textContent = why || '툴킷에 로그인한 직원(직원관리에서 승인된 계정)만 쓸 수 있습니다. 따로 비밀번호를 넣지 않습니다.';
-    $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); $('#price').classList.add('hidden'); $('#who').textContent = '';
+    $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); $('#price').classList.add('hidden'); $('#extra').classList.add('hidden'); $('#who').textContent = '';
   }
   let loginTries = 0;
   async function autoLogin() {
@@ -329,8 +419,8 @@
     try { me = await (await api('/api/me')).json(); }
     catch { return autoLogin(); }
     if (me.role === 'staff' && me.name !== au.id) return autoLogin(); // 툴킷에 다른 직원이 로그인함
-    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#price').classList.remove('hidden');
-    loadPrice(); loadPcStatus();
+    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#price').classList.remove('hidden'); $('#extra').classList.remove('hidden');
+    loadPrice(); loadExtra(); loadPcStatus();
     clearInterval(start.timer);
     // 화면을 열어 두면 30초마다 진행 상황을 새로 불러옴 (미니PC가 처리한 결과가 바로 보이게)
     start.timer = setInterval(() => { if (document.hidden) return; loadPcStatus(); loadList().catch(() => {}); if (current && !priceEditing) openBatch(current.id).catch(() => {}); }, 30000);
@@ -474,6 +564,287 @@
     }
   });
 
+  // ---- 몰별 별도정보 (사방넷 쇼핑몰별별도정보관리 > 대량등록 파일) ----
+  // 규칙(몰 규칙·브랜드·바이마 분류)은 서버에 저장. 엑셀 양식으로 내려받아 고치고 다시 올림.
+  // 상품 엑셀(품번코드·상품명·브랜드명·판매가[·상품분류·모델명])을 올리면 몰마다 업로드 파일 1개씩 ZIP으로 만듦.
+  const libs = {};
+  const loadLib = (src) => libs[src] || (libs[src] = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.onload = res;
+    s.onerror = () => { delete libs[src]; rej(new Error('엑셀 도구를 불러오지 못했습니다. 새로고침(Ctrl+F5) 후 다시 해 주세요.')); };
+    document.head.appendChild(s);
+  }));
+  const needExcel = () => Promise.all([loadLib('assets/sabang-extra.js?v=20261203b'), loadLib('assets/libs/exceljs-4.4.0.min.js')]);
+  const saveBlob = (blob, name) => { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+  const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+  const cellText = (v) => v == null ? '' : typeof v === 'object' ? (v.richText ? v.richText.map((t) => t.text).join('') : v.text ?? v.result ?? '') : String(v);
+
+  let extra = null, xOpen = '', xResult = null, xPending = null;
+  async function loadExtra() {
+    try { extra = await (await api('/api/settings/mall-extra')).json(); drawExtra(); }
+    catch (x) { say(x.message); }
+  }
+  function drawExtra() {
+    const r = extra.rules, el = $('#extra');
+    const on = r.malls.filter((m) => m.use), off = r.malls.filter((m) => !m.use);
+    const who = extra.isDefault ? '기본값 · 엠디팀 시트(12/2)' : `${esc(extra.updatedBy)} · ${when(extra.updatedAt)} 저장`;
+    let html = `<h2 id="extraTitle">몰별 별도정보</h2>
+      <span class="pchip">몰 ${on.length}곳</span>
+      ${off.length ? `<span class="pchip st-제외">끔 · ${esc(off.map((m) => m.mall).join(' · '))}</span>` : ''}
+      <span class="pchip">브랜드 ${r.brands.length}</span>
+      <span class="pchip">바이마 분류 ${r.buymaCats.length} · 일본어</span>
+      <span class="muted small">${who}</span>
+      <span style="margin-left:auto;display:flex;gap:6px">
+        <button class="btn edit-btn" style="margin:0" data-x="make" aria-expanded="${xOpen === 'make'}">파일 만들기</button>
+        <button class="btn edit-btn" style="margin:0" data-x="rules" aria-expanded="${xOpen === 'rules'}">규칙 보기·고치기</button>
+      </span>`;
+    if (xOpen === 'make') html += makeHtml();
+    if (xOpen === 'rules') html += rulesHtml();
+    el.innerHTML = html;
+  }
+  function makeHtml() {
+    let res = '';
+    if (xResult) {
+      const { built, errs, items } = xResult;
+      const files = built.malls.map((m) => `<span class="xfile"><b>${esc(m)}</b><span>${built.byMall[m].length}행</span></span>`).join('');
+      const warns = errs.concat(built.warns.map((w) => `${w.code} ${w.text}`));
+      res = `<div class="xbox" style="margin-top:12px">
+        <h3>${items.length}개 상품 → 몰 ${built.malls.length}곳 파일</h3>
+        <div class="xmalls">${files || '<span class="muted">만들 파일이 없습니다.</span>'}</div>
+        ${warns.length ? `<ul class="xwarn">${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" data-x="zip" ${built.malls.length ? '' : 'disabled'}>ZIP으로 받기 (${built.malls.length}개 파일)</button>
+          <span class="small muted">사방넷 › 쇼핑몰관리 › 쇼핑몰별별도정보관리 › <b>대량등록</b>에서 「쇼핑몰선택」을 파일 이름의 몰로 고르고 올립니다. 몰 하나에 파일 하나.</span>
+        </div></div>`;
+    }
+    return `<div class="xpanel">
+      <div class="row"><b>상품 엑셀</b><span class="muted">품번코드·상품명·브랜드명·판매가 (BUYMA까지 만들려면 상품분류·모델명도)</span>
+        <button class="linkbtn" data-x="inputTpl">입력 양식 받기</button></div>
+      <div class="drop" id="xDrop" tabindex="0" role="button">상품 엑셀(.xlsx)을 끌어놓거나 클릭<div class="small" style="margin-top:2px">KREAM·쿠팡처럼 「끔」인 몰은 만들지 않습니다.</div></div>
+      <input type="file" id="xFile" accept=".xlsx" class="hidden">
+      ${res}</div>`;
+  }
+  function rulesHtml() {
+    const r = extra.rules;
+    const rows = r.malls.map((m) => {
+      const bits = [];
+      if (m.mult) bits.push(`판매가 ×${m.mult} (${SabangExtraLabels.ROUNDS[m.round || 'round']})${m.minBase ? ` · ${Number(m.minBase).toLocaleString('ko-KR')}원 이상만` : ''}`);
+      if (m.nameTpl) bits.push(`상품명 [${SabangExtraLabels.CONDS[m.nameCond]}] ${m.nameTpl}${(m.replace || []).map(([a, b]) => ` · 「${a}」→「${b}」`).join('')}${(m.noBrand || []).length ? ` · 브랜드 안 붙임: ${m.noBrand.join(', ')}` : ''}`);
+      if (m.certVal) bits.push(`인증번호 [${SabangExtraLabels.CONDS[m.certCond]}] ${m.certVal}`);
+      return `<tr${m.use ? '' : ' style="color:var(--muted)"'}><td><b>${esc(m.mall)}</b>${m.use ? '' : ' (끔)'}</td><td>${bits.map(esc).join('<br>')}</td></tr>`;
+    }).join('');
+    const pend = xPending ? `<div class="xdiff">
+        <b>올린 엑셀: ${esc(xPending.name)}</b><br>${xPending.errs.length ? `확인할 곳 ${xPending.errs.length}개 — 엑셀에서 고쳐 다시 올려 주세요. (저장하지 않았습니다)` : xPending.diff.map(esc).join('<br>') || '지금 규칙과 바뀐 것이 없습니다.'}
+        ${xPending.errs.length ? `<ul class="xwarn xbad">${xPending.errs.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
+        <div class="row" style="margin-top:8px">
+          <input class="xnote" id="xNote" maxlength="200" placeholder="무엇을 바꿨는지 (예: 브랜드 3개 추가)" aria-label="바꾼 내용 메모">
+          <button class="btn" data-x="cancelUp">취소</button>
+          <button class="btn primary" data-x="saveUp" ${xPending.errs.length || !xPending.diff.length ? 'disabled' : ''}>저장</button>
+        </div></div>` : '';
+    const hist = (extra.history || []).map((h) => `<li><time>${when(h.at)}</time><span>${esc(h.by)}${h.note ? ' · ' + esc(h.note) : ''}</span><button data-old="${esc(h.at)}">이 판 엑셀</button></li>`).join('')
+      + (extra.isDefault ? '' : `<li><time>12/2</time><span>기본값 · 엠디팀 시트</span><button data-old="default">이 판 엑셀</button></li>`);
+    return `<div class="xpanel">
+      <div class="row"><button class="btn primary" data-x="dlRules">지금 규칙 엑셀로 받기</button>
+        <button class="btn" data-x="upRules">고친 엑셀 올리기</button><input type="file" id="xRulesFile" accept=".xlsx" class="hidden">
+        <span class="small muted">엑셀의 몰규칙·브랜드·바이마분류 시트에 줄을 더하거나 고쳐서 올리면, 확인 후 저장합니다. 저장 전 판은 아래 기록에서 다시 받을 수 있습니다.</span></div>
+      ${pend}
+      <div class="pwrap"><table class="ptable"><thead><tr><th style="width:170px">쇼핑몰(사방넷 이름)</th><th>넣는 값</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <h3 style="margin-top:12px">저장 기록</h3><ul class="xhist">${hist || '<li class="muted">아직 고친 적 없음 (엠디팀 시트 기본값)</li>'}</ul></div>`;
+  }
+  const SabangExtraLabels = { // 엔진을 불러오기 전에도 표를 그릴 수 있게 (엔진 값과 같음)
+    CONDS: { '': '없음', all: '전체', kids: '키즈 상품', kids_not_women: '키즈 상품(키즈 여성 제외)', kids_women: '키즈 여성 상품', old_season: '2년 넘은 시즌·N주년 상품(이번 달 기준)' },
+    ROUNDS: { round: '원 단위 반올림', roundup: '원 단위 올림', r10: '10원 반올림', c100: '100원 올림' },
+  };
+
+  // 규칙 → 엑셀 (설명·몰규칙·브랜드·바이마분류)
+  async function rulesWorkbook(rules, title) {
+    await needExcel();
+    const E = window.SabangExtra, wb = new ExcelJS.Workbook();
+    const head = (ws, cols, widths) => {
+      ws.addRow(cols); ws.views = [{ state: 'frozen', ySplit: 1 }];
+      ws.getRow(1).eachCell((c) => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } }; c.alignment = { vertical: 'middle', wrapText: true }; });
+      ws.getRow(1).height = 30;
+      widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+    };
+    const list = (ws, col, values, last) => { for (let r = 2; r <= last; r++) ws.getCell(r, col).dataValidation = { type: 'list', allowBlank: true, formulae: ['"' + values.join(',') + '"'], showErrorMessage: true, errorTitle: '목록에서 고르기', error: '목록에 있는 값만 쓸 수 있습니다: ' + values.join(' / ') }; };
+    const info = wb.addWorksheet('설명');
+    info.getColumn(1).width = 26; info.getColumn(2).width = 90;
+    [[title], [''], ['고치는 법', '몰규칙·브랜드·바이마분류 시트에서 줄을 고치거나 맨 아래에 새 줄을 더한 뒤, 툴킷 「사방넷 자동화 › 몰별 별도정보 › 고친 엑셀 올리기」로 올립니다.'],
+      ['', '줄을 지우면 그 몰·브랜드·분류는 규칙에서 빠집니다. 시트 이름과 첫 줄(머리글)은 바꾸지 마세요.'],
+      ['몰규칙 › 사용', 'Y = 파일을 만듦, N = 만들지 않음 (KREAM·쿠팡은 자동등록 제외라 N)'],
+      ['몰규칙 › 판매가 배수', '사방넷 판매가 × 배수. 비우면 판매가를 넣지 않음'],
+      ['몰규칙 › 끝자리', Object.values(E.ROUNDS).join(' / ')],
+      ['몰규칙 › 판매가 하한', '이 금액보다 싼 상품은 그 몰 파일에서 뺌 (BUYMA 215000)'],
+      ['몰규칙 › 대상', Object.values(E.CONDS).filter((x) => x !== '없음').join(' / ') + '  ※ 키즈 = 상품명에 「키즈」가 있음. 2년 넘은 시즌 = 시즌 시작월(SS 3월·FW 9월)부터 이번 달까지 24개월 초과'],
+      ['몰규칙 › 상품명 형식', '{ } 안의 칸을 이어 붙임. 예: {영문브랜드} {상품명}'],
+      ...Object.entries(E.FIELDS).map(([k, v]) => ['   {' + k + '}', v]),
+      ['몰규칙 › 바꿀 말', '찾을말>바꿀말, 여러 개는 ; 로 구분. 예: 키즈 여성>*키즈'],
+      ['몰규칙 › 브랜드 안 붙이는 브랜드', '여기 적은 사방넷 브랜드는 {영문브랜드}·{국문브랜드}를 비움. 쉼표로 구분'],
+      ['몰규칙 › 인증번호', '대상인 상품에만 인증번호 칸(사방넷 수정파일 R열 = 대량등록 K열)에 값을 넣음'],
+      ['브랜드', '사방넷 브랜드명(상품 엑셀의 브랜드명과 똑같이) · 영문 표기 · 국문 표기 (대괄호 포함 그대로)'],
+      ['바이마분류', '사방넷 상품분류(예: 여성 > 의류 > 여성상의 > 패딩) · 바이마 분류(한글) · 일본어. 일본어가 BUYMA 상품명에 들어감']]
+      .forEach((r) => info.addRow(r));
+    info.getRow(1).font = { bold: true, size: 13 };
+    info.getColumn(2).alignment = { wrapText: true, vertical: 'top' };
+    const ms = wb.addWorksheet('몰규칙'); head(ms, E.MALL_COLS, [22, 7, 11, 15, 12, 24, 34, 26, 22, 24, 24, 40]);
+    rules.malls.forEach((m) => ms.addRow(E.mallToRow(m)));
+    const last = rules.malls.length + 60;
+    list(ms, 2, ['Y', 'N'], last); list(ms, 4, Object.values(E.ROUNDS), last);
+    const conds = Object.values(E.CONDS).filter((x) => x !== '없음'); list(ms, 6, conds, last); list(ms, 10, conds, last);
+    const bs = wb.addWorksheet('브랜드'); head(bs, E.BRAND_COLS, [24, 30, 30]);
+    rules.brands.forEach((b) => bs.addRow([b.name, b.en, b.ko]));
+    const cs = wb.addWorksheet('바이마분류'); head(cs, E.CAT_COLS, [40, 22, 32]);
+    rules.buymaCats.forEach((c) => cs.addRow([c.sb, c.buyma, c.ja]));
+    for (const ws of [ms, bs, cs]) ws.eachRow((row, i) => { if (i > 1) row.eachCell((c) => { c.numFmt = '@'; }); });
+    return new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  // 엑셀 → 규칙
+  async function readRulesFile(file) {
+    await needExcel();
+    const E = window.SabangExtra, wb = new ExcelJS.Workbook(), errs = [];
+    await wb.xlsx.load(await file.arrayBuffer());
+    const sheet = (name, cols) => {
+      const ws = wb.getWorksheet(name);
+      if (!ws) { errs.push(`「${name}」 시트가 없습니다. 받은 양식 그대로 써 주세요.`); return []; }
+      const hdr = []; ws.getRow(1).eachCell({ includeEmpty: true }, (c, i) => { hdr[i] = cellText(c.value).trim(); });
+      const pos = cols.map((c) => hdr.indexOf(c));
+      cols.forEach((c, i) => { if (pos[i] < 0) errs.push(`「${name}」 시트 첫 줄에 「${c}」 머리글이 없습니다.`); });
+      const out = [];
+      ws.eachRow((row, i) => { if (i === 1) return; const v = pos.map((p) => (p < 0 ? '' : cellText(row.getCell(p).value).trim())); if (v.some(Boolean)) out.push({ i, v }); });
+      return out;
+    };
+    const malls = sheet('몰규칙', E.MALL_COLS).map(({ i, v }) => E.rowToMall(v, `몰규칙 ${i}행(${v[0] || '이름 없음'})`, errs)).filter(Boolean);
+    const brands = sheet('브랜드', E.BRAND_COLS).map(({ v }) => ({ name: v[0], en: v[1], ko: v[2] }));
+    const buymaCats = sheet('바이마분류', E.CAT_COLS).map(({ v }) => ({ sb: v[0].replace(/\s+/g, ' '), buyma: v[1], ja: v[2] }));
+    const rules = { malls, brands, buymaCats };
+    for (const x of E.checkRules(rules)) if (!errs.includes(x)) errs.push(x);
+    return { rules, errs };
+  }
+  function diffRules(a, b) {
+    const out = [];
+    const canon = (o) => JSON.stringify(Object.keys(o).sort().filter((k) => o[k] !== '' && o[k] != null && !(Array.isArray(o[k]) && !o[k].length)).map((k) => [k, o[k]]));
+    const set = (arr, k) => new Map(arr.map((x) => [x[k], canon(x)]));
+    for (const [label, k, x, y] of [['몰', 'mall', a.malls, b.malls], ['브랜드', 'name', a.brands, b.brands], ['바이마 분류', 'sb', a.buymaCats, b.buymaCats]]) {
+      const A = set(x, k), B = set(y, k);
+      const add = [...B.keys()].filter((n) => !A.has(n)), del = [...A.keys()].filter((n) => !B.has(n)), mod = [...B.keys()].filter((n) => A.has(n) && A.get(n) !== B.get(n));
+      const show = (l) => l.slice(0, 8).join(', ') + (l.length > 8 ? ` 외 ${l.length - 8}` : '');
+      if (add.length) out.push(`${label} 추가 ${add.length}: ${show(add)}`);
+      if (mod.length) out.push(`${label} 바뀜 ${mod.length}: ${show(mod)}`);
+      if (del.length) out.push(`${label} 빠짐 ${del.length}: ${show(del)}`);
+    }
+    return out;
+  }
+  // 상품 엑셀 읽기 (첫 시트, 1행 머리글)
+  async function readItemsFile(file) {
+    await needExcel();
+    const wb = new ExcelJS.Workbook();
+    try { await wb.xlsx.load(await file.arrayBuffer()); } catch { throw new Error('엑셀(.xlsx)만 읽을 수 있습니다. 다른 형식이면 엑셀에서 .xlsx로 저장해 주세요.'); }
+    const ws = wb.worksheets[0];
+    const hdr = []; ws.getRow(1).eachCell({ includeEmpty: true }, (c, i) => { hdr[i] = cellText(c.value).trim(); });
+    const rows = [];
+    ws.eachRow((row, i) => { if (i === 1) return; const o = {}; hdr.forEach((h, j) => { if (h) o[h] = cellText(row.getCell(j).value); }); rows.push(o); });
+    const need = ['품번코드', '상품명', '브랜드명', '판매가'].filter((h) => !hdr.some((x) => x && x.split('\n')[0].replace(/\s/g, '') === h));
+    if (need.length) throw new Error(`상품 엑셀 첫 줄에 ${need.join('·')} 머리글이 없습니다. 「입력 양식 받기」 양식을 써 주세요.`);
+    return window.SabangExtra.readItems(rows);
+  }
+  // 몰 파일 1개: 사방넷 샘플파일(1~3행 그대로)에 4행부터 채움. 값은 텍스트(사방넷 안내의 '65000 과 같음)
+  let sampleBuf = null;
+  async function mallWorkbook(rows) {
+    if (!sampleBuf) { const r = await fetch('assets/sabang-extra-sample.xlsx'); if (!r.ok) throw new Error('사방넷 샘플 양식을 불러오지 못했습니다.'); sampleBuf = await r.arrayBuffer(); }
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(sampleBuf.slice(0));
+    const ws = wb.worksheets[0];
+    const COL = { 품번코드: 1, 판매가: 2, 상품명: 4, 인증번호: 11 };
+    rows.forEach((r, i) => {
+      for (const [k, c] of Object.entries(COL)) {
+        const v = k === '품번코드' ? r.code : r[k];
+        if (v === undefined || v === '') continue;
+        const cell = ws.getCell(4 + i, c); cell.value = String(v); cell.numFmt = '@';
+      }
+    });
+    return wb.xlsx.writeBuffer();
+  }
+  async function makeZip() {
+    await loadLib('assets/libs/jszip-3.10.1.min.js');
+    const { built, items, errs } = xResult, zip = new JSZip(), lines = [];
+    lines.push(`상품 ${items.length}개 → 몰 ${built.malls.length}곳 파일 (${new Date().toLocaleString('ko-KR')}, 규칙: ${extra.isDefault ? '기본값' : extra.updatedBy + ' ' + when(extra.updatedAt)})`, '',
+      '사방넷 > 쇼핑몰관리 > 쇼핑몰별별도정보관리 > [대량등록] 창에서', '「쇼핑몰선택」을 아래 몰로 고르고 같은 이름의 파일을 올린다. (몰 하나에 파일 하나)', '');
+    let n = 0;
+    for (const m of built.malls) {
+      const fn = `${String(++n).padStart(2, '0')}_${m.replace(/[\\/:*?"<>|]/g, '_')}.xlsx`;
+      zip.file(fn, await mallWorkbook(built.byMall[m]));
+      const cols = [...new Set(built.byMall[m].flatMap((r) => Object.keys(r).filter((k) => k !== 'code')))];
+      lines.push(`${fn}  → 쇼핑몰선택: ${m}  (${built.byMall[m].length}행 · ${cols.join(', ')})`);
+    }
+    const off = extra.rules.malls.filter((m) => !m.use).map((m) => m.mall);
+    if (off.length) lines.push('', '만들지 않은 몰(끔): ' + off.join(', '));
+    const warns = errs.concat(built.warns.map((w) => `${w.code} ${w.text}`));
+    if (warns.length) lines.push('', '확인할 것:', ...warns.map((w) => '- ' + w));
+    zip.file('00_올리는순서.txt', '\ufeff' + lines.join('\r\n'));
+    saveBlob(await zip.generateAsync({ type: 'blob' }), `몰별별도정보_${stamp()}.zip`);
+  }
+
+  $('#extra').addEventListener('click', async (e) => {
+    const t = e.target.closest('button,[data-x],#xDrop'); if (!t || !extra) return;
+    try {
+      if (t.id === 'xDrop') return $('#xFile').click();
+      if (t.dataset.old !== undefined) {
+        const d = await (await api('/api/settings/mall-extra?at=' + encodeURIComponent(t.dataset.old))).json();
+        return saveBlob(await rulesWorkbook(d.old.rules, `몰별 별도정보 규칙 — 이전 판 (${d.old.at === 'default' ? '기본값' : when(d.old.at)} · ${d.old.by})`), `몰별별도정보_규칙_이전판_${t.dataset.old === 'default' ? '기본값' : t.dataset.old.slice(0, 16).replace(/[-:T]/g, '')}.xlsx`);
+      }
+      const x = t.dataset.x; if (!x) return;
+      if (x === 'make' || x === 'rules') { xOpen = xOpen === x ? '' : x; return drawExtra(); }
+      if (x === 'inputTpl') {
+        await needExcel();
+        const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('상품');
+        ws.addRow(window.SabangExtra.INPUT_HEAD); ws.getRow(1).font = { bold: true };
+        ws.addRow(['185012', '키즈 여성 DD쉘 커프스 후드 패딩자켓 플린트그레이 21CKOW007C 00LCAB1 936', 'CP 컴퍼니', 899000, '여성 > 의류 > 여성상의 > 패딩', '21CKOW007C 00LCAB1 936']);
+        [10, 70, 16, 12, 34, 30].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+        ws.getColumn(1).numFmt = '@';
+        return saveBlob(new Blob([await wb.xlsx.writeBuffer()]), '몰별별도정보_상품입력양식.xlsx');
+      }
+      if (x === 'zip') { t.disabled = true; try { await makeZip(); say('ZIP을 받았습니다. 00_올리는순서.txt 순서대로 사방넷 대량등록에 올리세요.', 'ok'); } finally { t.disabled = false; } return; }
+      if (x === 'dlRules') return saveBlob(await rulesWorkbook(extra.rules, `몰별 별도정보 규칙 (${extra.isDefault ? '기본값 · 엠디팀 시트 12/2' : extra.updatedBy + ' · ' + when(extra.updatedAt)})`), `몰별별도정보_규칙_${stamp()}.xlsx`);
+      if (x === 'upRules') return $('#xRulesFile').click();
+      if (x === 'cancelUp') { xPending = null; return drawExtra(); }
+      if (x === 'saveUp') {
+        const note = ($('#xNote').value || '').trim();
+        if (!note) { $('#xNote').focus(); return say('무엇을 바꿨는지 한 줄 적어 주세요. 저장 기록에 남습니다.'); }
+        t.disabled = true;
+        try {
+          const r = await api('/api/settings/mall-extra', { method: 'PUT', json: { rules: xPending.rules, basedOn: extra.isDefault ? null : extra.updatedAt, note } });
+          const d = await r.json(); extra = { ...d, isDefault: false }; xPending = null; drawExtra();
+          say('규칙을 저장했습니다. 지금부터 파일 만들기에 바로 쓰입니다.', 'ok');
+        } catch (er) {
+          if (er.code === 'STAGE_CHANGED') { say('그 사이 다른 사람이 규칙을 저장했습니다. 새 규칙을 불러왔으니, 엑셀을 다시 받아 고쳐 올려 주세요.'); xPending = null; await loadExtra(); }
+          else { t.disabled = false; say(er.message); }
+        }
+      }
+    } catch (er) { say(er.message); }
+  });
+  $('#extra').addEventListener('keydown', (e) => { if (e.target.id === 'xDrop' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('#xFile').click(); } });
+  async function onItemsFile(f) {
+    if (!f) return;
+    try {
+      const { items, errs } = await readItemsFile(f);
+      if (!items.length) throw new Error('상품 엑셀에서 읽을 상품이 없습니다. 2행부터 품번코드·상품명·브랜드명·판매가를 채워 주세요.');
+      xResult = { items, errs, built: window.SabangExtra.build(items, extra.rules, new Date()) };
+      drawExtra();
+    } catch (er) { say(er.message); }
+  }
+  $('#extra').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const id = e.target.id; e.target.value = '';
+    if (id === 'xFile') return onItemsFile(f);
+    if (id === 'xRulesFile') {
+      try { const { rules, errs } = await readRulesFile(f); xPending = { name: f.name, rules, errs, diff: errs.length ? [] : diffRules(extra.rules, rules) }; drawExtra(); }
+      catch (er) { say('규칙 엑셀을 읽지 못했습니다: ' + er.message); }
+    }
+  });
+  for (const ev of ['dragover', 'dragleave', 'drop']) $('#extra').addEventListener(ev, (e) => {
+    if (e.target.id !== 'xDrop') return;
+    e.preventDefault(); e.target.classList.toggle('over', ev === 'dragover');
+    if (ev === 'drop') onItemsFile(e.dataTransfer.files[0]);
+  });
+
   // ---- 목록 ----
   async function loadList() {
     batches = (await (await api('/api/batches')).json()).batches;
@@ -494,7 +865,7 @@
       <button class="batch" data-id="${esc(b.id)}" aria-current="${current && current.id === b.id}">
         <div class="name">${esc(b.id)}</div>
         <div class="meta"><span class="stage-tag ${TAGCLS[KIND[b.stage]]}">${LABEL[b.stage]}</span><span>${esc(b.updatedBy)} · ${when(b.updatedAt)}</span></div>
-        ${b.stage === 'sent' ? `<div class="fin">✓ 송신 완료 · ${when(b.updatedAt)}</div>` : b.stage === 'registered' || b.stage === 'approved_send' ? `<div class="fin">✓ 사방넷 등록 완료</div>` : ''}
+        ${b.stage === 'sent' ? `<div class="fin">✓ 송신 완료 · ${when(b.updatedAt)}</div>` : ['registered', 'extra_ready', 'approved_extra', 'extra_set', 'approved_send'].includes(b.stage) ? `<div class="fin">✓ 사방넷 등록 완료</div>` : ''}
         ${miniRail(b.stage)}
       </button>`).join('')
       : `<div class="empty">${filter === 'all' ? '아직 올린 차수가 없습니다.<br>위의 <b>폴더로 새 차수 올리기</b>로 시작하세요.' : '이 단계의 차수가 없습니다.'}</div>`;
@@ -536,6 +907,8 @@
     ['downloaded', 'checked', '1차 검수'],
     ['checked', 'stocked', '이카운트 재고 반영'],
     ['approved_register', 'registered', '사방넷 등록'],
+    ['registered', 'extra_ready', '몰별 설정안 작성'],
+    ['approved_extra', 'extra_set', '사방넷 몰별 설정'],
     ['approved_send', 'sent', '쇼핑몰 송신'],
   ];
   function aiDoneHtml(b) {
@@ -552,7 +925,7 @@
   }
   // 미니PC가 할 단계인데, 미니PC는 연결돼 있고 아무 일도 안 하는 채로 3분 넘게 그대로면 '멈춤 의심'
   // (12-01 테스트차수: Codex가 결과를 못 올리고 끝났는데 화면은 계속 '검수 중'으로 보였음)
-  const AI_STAGES = ['downloaded', 'checked', 'approved_register', 'approved_send'];
+  const AI_STAGES = ['downloaded', 'checked', 'approved_register', 'registered', 'approved_extra', 'approved_send'];
   function aiStalled(b) {
     if (!AI_STAGES.includes(b.stage) || !pcInfo || !pcInfo.online || pcInfo.busy) return false;
     return Date.now() - new Date(b.updatedAt) > 3 * 60000;
@@ -562,18 +935,23 @@
     const srcN = b.files.filter((f) => f.area === 'src').length;
     if (aiStalled(b)) {
       // 서버가 직원에게 허용한 되돌리기만 버튼으로 (내려받음 단계는 미니PC가 '확인 필요'로 넘겨야 함)
-      const back = { checked:['uploading', '다시 고치기'], approved_register:['stocked', '등록 승인 취소'], approved_send:['registered', '송신 승인 취소'] }[b.stage];
+      const back = { checked:['uploading', '다시 고치기'], approved_register:['stocked', '등록 승인 취소'] }[b.stage];
       return { cls:'bad', text:'<b>미니PC가 이 단계를 처리하지 않고 멈춘 것 같습니다.</b>미니PC는 연결돼 있지만 하는 일이 없습니다. 미니PC의 사방넷자동화\\_기록.txt와 차수 폴더의 _codex_*.log를 확인해 주세요.', alt: back };
     }
     switch (b.stage) {
       case 'uploading': return { cls:'', text:`<b>사진팀: 파일을 다 올렸으면 업로드 완료를 누르세요.</b>지금 ${srcN}개. 완료를 누르면 잠기고, 미니PC에 바로 알림이 가서 처리를 시작합니다.`, btn: srcN ? ['uploaded', '업로드 완료'] : null };
       case 'uploaded': return { cls:'pc', text:'<b>미니PC에 알림을 보냈습니다. 곧 내려받아 1차 검수를 시작합니다.</b>미니PC가 꺼져 있으면 켜질 때 바로 가져갑니다. 빠진 파일이 있으면 다시 고치기를 누르세요.', btn:['uploading', '다시 고치기', 'plain'] };
       case 'downloaded': return { cls:'pc', text:'<b>미니PC가 1차 검수 중입니다.</b>끝나면 결과 파일이 아래 「미니PC 결과」에 올라옵니다.' };
-      case 'needs_fix': return { cls:'bad', text:'<b>사진팀 확인이 필요합니다.</b>아래 메모와 결과 파일을 보고 고친 파일을 다시 올린 뒤 업로드 완료를 누르세요.', btn:['uploaded', '고쳐서 업로드 완료'] };
+      case 'needs_fix': return (b.history || []).some((h) => h.to === 'registered')
+        ? { cls:'bad', text:'<b>사방넷 등록 뒤 단계에서 확인이 필요합니다.</b>아래 메모와 결과 파일을 확인하세요. 몰별 설정(가격·상품명)에서 막혔으면 「몰별 설정부터 다시」를 누르면 미니PC가 몰별 설정안을 다시 만듭니다 (등록·입고는 다시 하지 않음).', btn:['registered', '몰별 설정부터 다시'] }
+        : { cls:'bad', text:'<b>사진팀 확인이 필요합니다.</b>아래 메모와 결과 파일을 보고 고친 파일을 다시 올린 뒤 업로드 완료를 누르세요.', btn:['uploaded', '고쳐서 업로드 완료'] };
       case 'checked': return { cls:'pc', text:'<b>1차 검수를 통과했습니다. 미니PC가 이카운트에서 재고를 조회해 입고수량을 적는 중입니다.</b>끝나면 「입고수량」 결과 파일이 올라옵니다.', alt:['uploading', '다시 고치기'] };
       case 'stocked': return { cls:'', text:'<b>이카운트 재고 조회와 입고수량 기입이 끝났습니다. 결과 파일의 입고수량을 확인하고 사방넷 등록을 승인하세요.</b>승인하면 미니PC가 이 입고수량으로 사방넷에 상품을 등록합니다 (쇼핑몰 송신은 아직 안 함).', btn:['approved_register', '사방넷 등록 승인'], alt:['uploading', '다시 고치기'] };
       case 'approved_register': return { cls:'pc', text:'<b>미니PC가 사방넷 등록을 진행합니다.</b>' };
-      case 'registered': return { cls:'', text:'<b>사방넷 등록이 끝났습니다. 결과를 확인하고 쇼핑몰 송신을 승인하세요.</b>승인하면 미니PC가 대상 쇼핑몰에 송신합니다. 송신 뒤 수정은 몰마다 다시 해야 합니다.', btn:['approved_send', '쇼핑몰 송신 승인'] };
+      case 'registered': return { cls:'pc', text:'<b>사방넷 등록이 끝났습니다. 미니PC가 몰별 설정안(몰별 가격·상품명·인증번호)을 만드는 중입니다.</b>끝나면 「미니PC 결과 › 몰별설정」에 몰별 파일이 올라옵니다. 사방넷에는 아직 넣지 않습니다.' };
+      case 'extra_ready': return { cls:'', text:'<b>몰별 설정안이 올라왔습니다. 몰별 가격·상품명을 확인하고 승인하세요.</b>「미니PC 결과 › 몰별설정」의 00_올리는순서.txt와 몰별 파일을 받아 보세요. 승인하면 미니PC가 사방넷 쇼핑몰별별도정보에 대량등록하고 다시 조회합니다 (쇼핑몰 송신은 아직 안 함).', btn:['approved_extra', '몰별 설정 승인'] };
+      case 'approved_extra': return { cls:'pc', text:'<b>미니PC가 사방넷에 몰별 설정(별도정보)을 넣고 다시 조회하는 중입니다.</b>' };
+      case 'extra_set': return { cls:'', text:'<b>사방넷 몰별 설정이 끝났습니다. 반영 결과를 확인하고 쇼핑몰 송신을 승인하세요.</b>승인하면 미니PC가 몰별 설정(가격·상품명)을 쓰도록 골라 대상 쇼핑몰에 송신합니다. 송신 뒤 수정은 몰마다 다시 해야 합니다.', btn:['approved_send', '쇼핑몰 송신 승인'] };
       case 'approved_send': return { cls:'pc', text:'<b>미니PC가 쇼핑몰 송신을 진행합니다.</b>' };
       case 'sent': return { cls:'done', text:'<b>송신까지 끝난 차수입니다.</b>최종 결과는 아래 「미니PC 결과」에 있습니다.' };
     }
@@ -611,8 +989,11 @@
       <div class="next ${n.cls}"><div class="say">${n.text}${['needs_fix', 'checked', 'stocked'].includes(b.stage) ? lastNote : ''}</div>
         ${n.alt ? `<button class="btn" data-stage="${n.alt[0]}">${n.alt[1]}</button>` : ''}
         ${n.btn ? `<button class="btn ${n.btn[2] === 'plain' ? '' : 'primary'}" data-stage="${n.btn[0]}">${n.btn[1]}</button>` : ''}
-        ${['uploaded', 'downloaded', 'checked', 'approved_register', 'approved_send'].includes(b.stage) ? `<button class="btn danger" data-act="stop" title="미니PC가 하던 일을 끊고 '확인 필요'로 돌립니다">■ 중지</button>` : ''}
+        ${['uploaded', 'downloaded', 'checked', 'approved_register', 'registered', 'approved_extra', 'approved_send'].includes(b.stage) ? `<button class="btn danger" data-act="stop" title="미니PC가 하던 일을 끊고 '확인 필요'로 돌립니다">■ 중지</button>` : ''}
       </div>
+      ${out.some((f) => QC_FILES.includes(f.path)) ? '<div class="qc" id="qc"><div class="qc-head muted">검수 결과를 불러오는 중…</div></div>' : ''}
+      ${editable && src.some(isSiteFile) ? '<div class="row" style="margin-top:10px"><button class="btn" data-csved="">✎ 사이트 파일 고치기 (상품명·판매가·옵션 등)</button><span class="muted small">잘못 적힌 값을 여기서 바로 고칩니다.</span></div>' : ''}
+      <input type="file" id="qcFiles" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.xlsx,.xls,.csv" class="hidden"><input type="file" id="qcDir" webkitdirectory multiple class="hidden">
       ${editable ? `<div class="drop" id="drop">사진·엑셀 파일이나 폴더를 여기로 끌어 놓으세요<br>
         <button class="btn" id="pickFiles" style="margin-top:6px">파일 고르기</button> <button class="btn" id="pickDir" style="margin-top:6px">폴더 고르기</button>
         <input type="file" id="inFiles" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.xlsx,.xls,.csv" class="hidden"><input type="file" id="inDir" webkitdirectory multiple class="hidden">
@@ -625,7 +1006,362 @@
         ${['uploading', 'uploaded', 'needs_fix'].includes(b.stage) ? `<div class="row" style="margin-top:16px"><button class="btn danger" data-act="delBatch">이 차수 통째로 지우기</button><span class="muted small">원본·결과·기록이 모두 지워지고 되살릴 수 없습니다. 미니PC가 가져간 뒤에는 지울 수 없습니다.</span></div>` : ''}
       </div>`;
     if (editable) wireDrop();
+    if ($('#qc')) loadQc(b, editable).catch((x) => { $('#qc').innerHTML = `<div class="qc-head">검수 결과를 읽지 못했습니다: ${esc(x.message)}</div>`; });
   }
+
+  // ---- 검수 결과: 미니PC 결과표(1차 검수·이카운트 입고수량)를 상품별로 묶어 보여 주고, 고칠 수 있는 건 여기서 바로 ----
+  const QC_FILES = ['1차_검수_결과.csv', '이카운트_입고수량.csv'];
+  // 사이트 파일 = 차수 맨 위의 csv·xlsx (변환본·상품정보 제외)
+  const isSiteFile = (f) => f.area === 'src' && !f.path.includes('/') && (/\.csv$/i.test(f.path) || (/\.xlsx$/i.test(f.path) && !/^상품정보_/.test(f.path)));
+  // 상품 폴더의 상품정보 엑셀 (기본양식_ 은 진짜 상품정보가 없을 때만)
+  function infoFileOf(folder, src) {
+    const fs = src.filter((f) => f.path.startsWith(folder + '/') && /(^|\/)상품정보_.+\.xlsx$/i.test(f.path));
+    return fs.find((f) => !/상품정보_기본양식/.test(f.path)) || fs[0] || null;
+  }
+  function parseCsv(text) {
+    const rows = []; let row = [], cell = '', q = false;
+    text = text.replace(/^\ufeff/, '');
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter((r) => r.some((x) => x.trim()));
+  }
+  const nsp = (s) => String(s || '').replace(/\s+/g, '').toUpperCase();
+  // 상품 폴더 이름 끝의 모델번호 (끝의 (금액) 떼고, 끝에서부터 한글 없는 낱말 구간) — 미니PC 검수와 같은 규칙
+  function folderCode(name) {
+    const w = String(name || '').replace(/\s*\([^)]*\)\s*$/, '').trim().split(/\s+/), code = [];
+    for (let i = w.length - 1; i >= 0 && !/[가-힣]/.test(w[i]); i--) code.unshift(w[i]);
+    return code.join(' ');
+  }
+  // 모델(표시값에 [사이즈 묶음]이 붙어 있을 수 있음)의 상품 폴더들
+  function foldersOf(model, src) {
+    const key = nsp(String(model).replace(/\s*\[[^\]]*\]\s*$/, ''));
+    const tops = [...new Set(src.map((f) => f.path.split('/')[0]).filter((t, i, a) => t && t !== '변환' && src.some((f) => f.path.startsWith(t + '/'))))];
+    return tops.filter((t) => nsp(folderCode(t)) === key);
+  }
+  // 문제 한 줄 → 고치는 방법 안내
+  function qcHow(item, hasFolder) {
+    const s = item.what + ' ' + item.text;
+    if (/대표 사진|등록용 사진/.test(s)) return hasFolder ? '이 상품 폴더에 「모델_00 · _0012 · _01 · _02」 사진을 올리세요.' : '사진 폴더가 이 차수에 없습니다. 상품 폴더를 올리거나, 이번에 등록하지 않을 상품이면 사이트 파일에서 빼세요.';
+    if (/상품정보_.*없음/.test(s)) return '상품정보_모델.xlsx를 이 상품 폴더에 올리면 사이즈·입고 대조를 합니다 (없어도 등록은 가능).';
+    if (/등록 파일/.test(item.what)) return '사이트 파일에 이 상품이 없습니다. 이번에 안 올릴 상품이면 폴더를 빼고, 올릴 상품이면 사이트 파일에 넣어 다시 올리세요.';
+    if (/사이즈|입고 사이즈/.test(item.what)) return '상품정보 엑셀의 옵션·입고 사이즈와 사이트 옵션이 같게 고쳐 이 상품 폴더에 다시 올리세요.';
+    if (/필웨이가/.test(item.what)) return '「업로드 완료」를 다시 누르면 필웨이가 입력 창이 뜹니다.';
+    if (/이카운트/.test(s) || item.src === 'stock') return '이카운트 품목·재고를 확인하세요 (품번 100% 일치만 인정, 사이즈 표기 TU·단품·FREE는 같은 것으로 봄).';
+    if (/같은 모델 분리/.test(item.what)) return '같은 모델 상품 폴더 이름 끝 금액이나 상품정보 사이즈를 사이트 줄과 같게 맞추세요.';
+    return '';
+  }
+  async function loadQc(b, editable) {
+    const src = b.files.filter((f) => f.area === 'src');
+    const items = [], folderHint = new Map();
+    for (const name of QC_FILES) {
+      if (!b.files.some((f) => f.area === 'out' && f.path === name)) continue;
+      const text = await (await api(`/api/files/${encodeURIComponent(b.id)}/out/${encodeURIComponent(name)}`)).text();
+      const rows = parseCsv(text), head = rows.shift() || [];
+      const ix = (k) => head.findIndex((h) => h.replace(/\s/g, '').startsWith(k));
+      if (name === QC_FILES[0]) {
+        const [m, v, w, s, t, d] = ['모델', '판정', '항목', '근거', '내용', '상품폴더'].map(ix);
+        for (const r of rows) {
+          if (d >= 0 && r[d]) folderHint.set(r[m], r[d]);   // 12-03 Codex #9: 검수표가 정한 이 상품의 폴더
+          if (r[v] === '문제' || r[v] === '주의') items.push({ model: r[m], level: r[v], what: r[w], text: r[t], ref: r[s], src: 'check' });
+        }
+      } else {
+        const [m, o, v, t] = ['모델', '사이즈', '판정', '메모'].map(ix);
+        for (const r of rows) if (r[v] === '문제' || r[v] === '주의') items.push({ model: r[m], level: r[v], what: '이카운트 입고수량' + (r[o] ? ` (${r[o]})` : ''), text: r[t], src: 'stock' });
+      }
+    }
+    const by = new Map();
+    for (const it of items) { if (!by.has(it.model)) by.set(it.model, []); by.get(it.model).push(it); }
+    const groups = [...by.entries()].map(([model, its]) => ({ model, its, bad: its.some((x) => x.level === '문제'), folders: model === '(차수 전체)' ? [] : (folderHint.has(model) && src.some((f) => f.path.startsWith(folderHint.get(model) + '/')) ? [folderHint.get(model)] : foldersOf(model, src)) }))
+      .sort((a, z) => (z.bad - a.bad) || a.model.localeCompare(z.model, 'ko'));
+    const nBad = groups.filter((g) => g.bad).length, nWarn = groups.length - nBad;
+    const csvs = src.filter((f) => /\.csv$/i.test(f.path) && !f.path.includes('/'));
+    const sites = src.filter(isSiteFile);
+    const rowHtml = (g) => {
+      const noFolder = !g.folders.length && g.model !== '(차수 전체)';
+      const needPhoto = g.its.some((x) => /대표 사진|등록용 사진|상품정보_.*없음|사이즈/.test(x.what + x.text));
+      const notInSite = g.its.some((x) => /등록 파일/.test(x.what));
+      const fixes = [];
+      if (editable) {
+        if (g.folders.length === 1 && needPhoto) fixes.push(`<button data-qc="files" data-folder="${esc(g.folders[0])}">이 상품 폴더에 파일 올리기</button>`);
+        if (noFolder && !notInSite && g.its.some((x) => /대표 사진/.test(x.text))) {
+          fixes.push(`<button data-qc="dir">상품 폴더 올리기</button>`);
+          if (csvs.length) fixes.push(`<button class="danger" data-qc="dropRow" data-model="${esc(g.model)}">사이트 CSV에서 빼기</button>`);
+        }
+        if (notInSite && g.folders.length) fixes.push(`<button class="danger" data-qc="dropDir" data-folder="${esc(g.folders[0])}">이 폴더 빼기</button>`);
+        if (!notInSite && g.model !== '(차수 전체)' && sites.length) fixes.push(`<button data-csved="${esc(g.model)}">사이트 상품 정보 고치기</button>`);
+        const info = g.folders.length === 1 && infoFileOf(g.folders[0], src);
+        if (info) fixes.push(`<button data-infoed="${esc(info.path)}" data-model="${esc(g.model)}">상품정보 엑셀 고치기</button>`);
+      }
+      const where = g.folders.length ? `<small>📁 ${esc(g.folders.join(' / '))}</small>` : g.model === '(차수 전체)' ? '' : '<small>이 차수에 상품 폴더 없음</small>';
+      return `<div class="qc-row ${g.bad ? 'bad' : 'warn'}"><div class="qc-model">${esc(g.model)}${where}</div>
+        <ul class="qc-items">${g.its.map((x) => { const how = qcHow(x, g.folders.length > 0); return `<li><span class="t ${x.level === '문제' ? 'bad' : 'warn'}">${esc(x.level)}</span><b>${esc(x.what)}</b> — ${esc(x.text)}${how ? `<br><span class="how">→ ${esc(how)}</span>` : ''}</li>`; }).join('')}</ul>
+        <div class="qc-fix">${fixes.join('')}</div></div>`;
+    };
+    const show = groups.filter((g) => g.bad).concat(qcShowWarn ? groups.filter((g) => !g.bad) : []);
+    $('#qc').innerHTML = `<div class="qc-head"><b>검수 결과</b>
+        <span class="pchip st-미확인" style="background:var(--bad-soft);border-color:var(--bad-line);color:var(--bad)">문제 ${nBad}개 상품</span>
+        <span class="pchip st-미확인">주의 ${nWarn}개 상품</span>
+        ${editable ? '<span class="muted small">고친 뒤 위의 「고쳐서 업로드 완료」를 누르면 미니PC가 다시 검수합니다.</span>' : ''}</div>
+      ${show.map(rowHtml).join('') || '<div class="qc-more muted">문제·주의 없음</div>'}
+      ${nWarn ? `<div class="qc-more"><button class="linkbtn" data-qc="toggleWarn">${qcShowWarn ? '주의 상품 접기' : `주의 ${nWarn}개 상품도 보기`}</button></div>` : ''}`;
+  }
+  let qcShowWarn = false, qcTarget = '';
+
+  // ---- 사이트 CSV 웹 편집기: 상품명·판매가 등 잘못 적힌 값을 바로 고침 ----
+  // 원본 인코딩(EUC-KR/UTF-8) 상관없이 읽고, 저장은 UTF-8(BOM). 기초등록 변환기가 둘 다 읽음.
+  const CE_KEY = /상품명|브랜드|판매가|가격|옵션|모델|품번|색상|원산지|소재|카테고리|시즌|성별/;
+  let ce = null; // { file, head, rows, orig, badKeys:Set }
+  const csvCell = (v) => /[",\r\n]|^\s|\s$/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  // 엑셀 셀 → 글자
+  const xText = (v) => v == null ? '' : typeof v === 'object' ? (v.richText ? v.richText.map((t) => t.text).join('') : v.text ?? v.result ?? (v instanceof Date ? v.toISOString().slice(0, 10) : '')) : String(v);
+  async function loadSiteFile(f) {
+    const bytes = new Uint8Array(await (await api(`/api/files/${encodeURIComponent(current.id)}/src/${encPath(f.path)}`)).arrayBuffer());
+    if (/\.csv$/i.test(f.path)) {
+      let text; try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { text = new TextDecoder('euc-kr').decode(bytes); }
+      return { kind: 'csv', rows: parseCsv(text) };
+    }
+    await loadLib('assets/libs/exceljs-4.4.0.min.js');
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(bytes.buffer);
+    const ws = wb.worksheets[0], rows = [];
+    const width = ws.columnCount;
+    ws.eachRow({ includeEmpty: false }, (row, i) => {
+      const r = []; for (let c = 1; c <= width; c++) r.push(xText(row.getCell(c).value));
+      rows[i - 1] = r;
+    });
+    for (let i = 0; i < rows.length; i++) if (!rows[i]) rows[i] = new Array(width).fill('');
+    return { kind: 'xlsx', rows, wb, ws };
+  }
+  async function openCsvEditor(focus) {
+    // 12-03 Codex #9: 「모델 [4A,6A]」면 모델로 찾고, 그 사이즈가 다 들어 있는 줄만 보여 줌
+    const fm = /^(.*?)\s*\[([^\]]*)\]\s*$/.exec(focus || '');
+    const focusModel = fm ? fm[1] : focus, focusSizes = fm ? fm[2].split(',').map((x) => x.trim().toUpperCase()).filter(Boolean) : [];
+    const files = current.files.filter((f) => f.area === 'src' && isSiteFile(f));
+    if (!files.length) return say('이 차수에 사이트 파일(csv·xlsx)이 없습니다.');
+    // 고를 파일: 모델이 들어 있는 첫 파일, 없으면 첫 파일
+    let pick = null, data = null;
+    for (const f of files) {
+      const d = await loadSiteFile(f);
+      const hit = !!focusModel && d.rows.some((r) => r.some((c) => nsp(c).includes(nsp(focusModel))));
+      if (!pick || hit) { pick = f; data = d; }
+      if (hit || !focusModel) break;   // 그 모델이 든 파일을 찾았거나, 모델 지정이 없으면 첫 파일
+    }
+    const head = data.rows.shift() || [];
+    const width = Math.max(head.length, ...data.rows.map((r) => r.length));
+    while (head.length < width) head.push(`(칸 ${head.length + 1})`);
+    const rows = data.rows.map((r) => { const x = r.slice(); while (x.length < width) x.push(''); return x; });
+    // 검수 문제 상품(모델)
+    const badKeys = new Set();
+    const qcRows = [...document.querySelectorAll('#qc .qc-row.bad .qc-model')].map((e) => e.firstChild && e.firstChild.textContent.replace(/\s*\[[^\]]*\]\s*$/, '')).filter(Boolean);
+    qcRows.forEach((m) => badKeys.add(nsp(m)));
+    ce = { file: pick, kind: data.kind, wb: data.wb, ws: data.ws, head, rows, orig: rows.map((r) => r.slice()), badKeys, focusModel: focusModel || '', focusSizes };
+    $('#ceFile').textContent = pick.path + ` · ${rows.length}개 상품`;
+    $('#ceFind').value = focusModel || ''; $('#ceAll').checked = false; $('#ceBad').checked = false;
+    drawCsvEditor();
+    $('#csvEd').showModal();
+  }
+  const ceRowHit = (r) => [...ce.badKeys].some((k) => r.some((c) => nsp(c).includes(k)));
+  function drawCsvEditor() {
+    const all = $('#ceAll').checked, onlyBad = $('#ceBad').checked, q = nsp($('#ceFind').value);
+    let cols = ce.head.map((h, i) => i).filter((i) => all || CE_KEY.test(ce.head[i]));
+    if (!cols.length) cols = ce.head.map((h, i) => i).slice(0, 8);
+    const nameCol = ce.head.findIndex((h) => /상품명/.test(h));
+    const bySize = ce.focusSizes.length && q === nsp(ce.focusModel);
+    const sizeOk = (r) => { const t = new Set(r.join(' ').toUpperCase().split(/[^0-9A-Z가-힣]+/)); return ce.focusSizes.every((z) => t.has(z)); };
+    const list = ce.rows.map((r, i) => [r, i]).filter(([r]) => (!q || r.some((c) => nsp(c).includes(q))) && (!onlyBad || ceRowHit(r)) && (!bySize || sizeOk(r)));
+    $('#ceCount').textContent = `${list.length} / ${ce.rows.length}개 상품 · 칸 ${cols.length}개` + (bySize ? ` · 사이즈 ${ce.focusSizes.join(',')} 줄만` : '');
+    $('#ceTable').innerHTML = `<thead><tr><th>#</th>${cols.map((c) => `<th>${esc(ce.head[c])}</th>`).join('')}</tr></thead><tbody>${
+      list.map(([r, i]) => `<tr class="${ceRowHit(r) ? 'hit' : ''}"><td class="no">${i + 2}</td>${cols.map((c) => `<td><input class="ce${c === nameCol ? ' wide' : ''}${r[c] !== ce.orig[i][c] ? ' changed' : ''}" data-r="${i}" data-c="${c}" value="${esc(r[c])}" title="${esc(r[c])}" aria-label="${esc(ce.head[c])} ${i + 2}행"></td>`).join('')}</tr>`).join('')}</tbody>`;
+  }
+  $('#ceTable').addEventListener('input', (e) => {
+    const t = e.target; if (!t.matches('input.ce')) return;
+    const r = +t.dataset.r, c = +t.dataset.c;
+    ce.rows[r][c] = t.value; t.title = t.value; t.classList.toggle('changed', t.value !== ce.orig[r][c]);
+  });
+  for (const id of ['ceFind', 'ceAll', 'ceBad']) $('#' + id).addEventListener(id === 'ceFind' ? 'input' : 'change', () => ce && drawCsvEditor());
+  const ceClose = () => {
+    const n = ce ? ce.rows.reduce((s, r, i) => s + r.filter((v, c) => v !== ce.orig[i][c]).length, 0) : 0;
+    if (n && !confirm(`고친 칸 ${n}개를 저장하지 않고 닫습니다.`)) return;
+    $('#csvEd').close(); ce = null;
+  };
+  $('#ceClose').onclick = ceClose; $('#ceCancel').onclick = ceClose;
+  $('#csvEd').addEventListener('cancel', (e) => { e.preventDefault(); ceClose(); });
+  $('#ceSave').onclick = async () => {
+    if (!ce) return;
+    const changes = [];
+    ce.rows.forEach((r, i) => r.forEach((v, c) => { if (v !== ce.orig[i][c]) changes.push(`${i + 2}행 ${ce.head[c]}: ${ce.orig[i][c] || '(빈칸)'} → ${v || '(빈칸)'}`); }));
+    if (!changes.length) { $('#csvEd').close(); ce = null; return; }
+    if (!confirm(`사이트 파일(${ce.file.path})에서 ${changes.length}칸을 고칩니다.\n\n${changes.slice(0, 12).join('\n')}${changes.length > 12 ? `\n… 외 ${changes.length - 12}칸` : ''}\n\n저장할까요?`)) return;
+    let body, ctype;
+    if (ce.kind === 'csv') {
+      body = new TextEncoder().encode('\ufeff' + [ce.head, ...ce.rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n'); ctype = 'text/csv';
+    } else {
+      // 엑셀: 바뀐 칸만 그 자리에 씀 (숫자였던 칸은 숫자로)
+      ce.rows.forEach((r, i) => r.forEach((v, c) => {
+        if (v === ce.orig[i][c]) return;
+        const cell = ce.ws.getCell(i + 2, c + 1);
+        cell.value = typeof cell.value === 'number' && /^-?\d+(\.\d+)?$/.test(v.replace(/,/g, '')) ? Number(v.replace(/,/g, '')) : v;
+      }));
+      body = await ce.wb.xlsx.writeBuffer(); ctype = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    }
+    try {
+      $('#ceSave').disabled = true;
+      await api(`/api/files/${encodeURIComponent(current.id)}/src/${encPath(ce.file.path)}`, { method: 'PUT', body, headers: { 'Content-Type': ctype } });
+      $('#csvEd').close(); ce = null;
+      say(`사이트 파일 ${changes.length}칸을 고쳤습니다. 다 고쳤으면 「고쳐서 업로드 완료」를 누르세요.`, 'ok');
+      await openBatch(current.id);
+    } catch (x) { say(x.message); } finally { $('#ceSave').disabled = false; }
+  };
+  // ---- 상품정보 엑셀(사진 자동화 양식) 편집: C열 항목 이름 옆 칸(D, 옵션은 D·E·F, 카테고리는 D~H) ----
+  // 미니PC 1차 검수(batch_check.read_info)와 같은 칸을 읽고 씀
+  const IE_FIELDS = [
+    [/^브랜드$/, 'D'], [/^소재$/, 'D'], [/^원산지$/, 'D'], [/^키즈상품여부/, 'D'],
+    [/^옵션\s*\d\s*줄/, 'DEF', ['옵션 이름', '옵션 값 (쉼표)', '실제 입고 (쉼표)']],
+    [/^카테고리$/, 'DEFGH'],
+    [/^(브랜드한글|품목|수입여부|제조년월|색상|구성품|수납공간)/, 'D'],
+  ];
+  let ie = null; // { file, wb, ws, cells:[{addr, label, sub, orig, val}] }
+  async function openInfoEditor(path, model) {
+    await loadLib('assets/libs/exceljs-4.4.0.min.js');
+    const buf = await (await api(`/api/files/${encodeURIComponent(current.id)}/src/${encPath(path)}`)).arrayBuffer();
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
+    const ws = wb.worksheets[0], cells = [];
+    for (let r = 1; r <= Math.min(ws.rowCount, 80); r++) {
+      const label = xText(ws.getCell(r, 3).value).trim();
+      if (!label) continue;
+      const f = IE_FIELDS.find(([re]) => re.test(label.replace(/\s+/g, ' ')));
+      if (!f) continue;
+      [...f[1]].forEach((col, k) => {
+        const addr = col + r, v = xText(ws.getCell(addr).value);
+        cells.push({ addr, row: r, label, sub: f[2] ? f[2][k] : (f[1].length > 1 ? `${k + 1}` : ''), orig: v, val: v });
+      });
+    }
+    if (!cells.length) return say('상품정보 양식의 항목(C열)을 찾지 못했습니다. 엑셀을 받아 직접 고쳐 주세요.');
+    ie = { file: path, wb, ws, cells };
+    $('#ieFile').textContent = path;
+    const qcRow = [...document.querySelectorAll('#qc .qc-row')].find((x) => x.querySelector('.qc-model').firstChild.textContent === model);
+    $('#ieRef').innerHTML = qcRow ? `<b>${esc(model)}</b> 검수 결과<br>${esc(qcRow.querySelector('.qc-items').innerText).replace(/\n/g, '<br>')}` : `<b>${esc(model || '')}</b>`;
+    const byRow = new Map(); cells.forEach((c, i) => { if (!byRow.has(c.row)) byRow.set(c.row, []); byRow.get(c.row).push([c, i]); });
+    $('#ieTable').innerHTML = [...byRow.values()].map((list) => `<tr><th>${esc(list[0][0].label)}</th>${list.length > 1
+      ? `<td><div style="display:grid;grid-template-columns:${list.length > 3 ? 'repeat(auto-fill,minmax(240px,1fr))' : `repeat(${list.length},minmax(0,1fr))`};gap:6px">${list.map(([c, i]) => `<label><small>${esc(c.sub)}</small><input data-i="${i}" value="${esc(c.val)}" title="${esc(c.val)}" aria-label="${esc(c.label)} ${esc(c.sub)}"></label>`).join('')}</div></td>`
+      : `<td><input data-i="${list[0][1]}" value="${esc(list[0][0].val)}" title="${esc(list[0][0].val)}" aria-label="${esc(list[0][0].label)}"></td>`}</tr>`).join('');
+    $('#infoEd').showModal();
+  }
+  $('#ieTable').addEventListener('input', (e) => {
+    const t = e.target; if (!t.matches('input[data-i]') || !ie) return;
+    const c = ie.cells[+t.dataset.i]; c.val = t.value; t.title = t.value; t.classList.toggle('changed', c.val !== c.orig);
+  });
+  const ieClose = () => {
+    const n = ie ? ie.cells.filter((c) => c.val !== c.orig).length : 0;
+    if (n && !confirm(`고친 칸 ${n}개를 저장하지 않고 닫습니다.`)) return;
+    $('#infoEd').close(); ie = null;
+  };
+  $('#ieClose').onclick = ieClose; $('#ieCancel').onclick = ieClose;
+  $('#infoEd').addEventListener('cancel', (e) => { e.preventDefault(); ieClose(); });
+  $('#ieSave').onclick = async () => {
+    if (!ie) return;
+    const ch = ie.cells.filter((c) => c.val !== c.orig);
+    if (!ch.length) { $('#infoEd').close(); ie = null; return; }
+    // 옵션 줄: 실제 입고는 옵션 값에 있는 것만 (미니PC 검수의 「입고 사이즈」 문제와 같은 기준)
+    const warn = [];
+    for (const r of new Set(ie.cells.filter((c) => /^옵션/.test(c.label)).map((c) => c.row))) {
+      const [, vals, stock] = ie.cells.filter((c) => c.row === r).map((c) => c.val.split(',').map((x) => x.trim().toUpperCase()).filter(Boolean));
+      const bad = (stock || []).filter((s) => !(vals || []).includes(s));
+      if (bad.length) warn.push(`${r}행 실제 입고 ${bad.join(',')} 가 옵션 값에 없음`);
+    }
+    if (!confirm(`상품정보 엑셀에서 ${ch.length}칸을 고칩니다.\n\n${ch.slice(0, 12).map((c) => `${c.addr} ${c.label}${c.sub ? ' ' + c.sub : ''}: ${c.orig || '(빈칸)'} → ${c.val || '(빈칸)'}`).join('\n')}${warn.length ? `\n\n⚠ ${warn.join('\n⚠ ')}` : ''}\n\n저장할까요?`)) return;
+    for (const c of ch) {
+      const cell = ie.ws.getCell(c.addr);
+      cell.value = (typeof cell.value === 'number' || /가격/.test(c.label)) && /^\d+$/.test(c.val.replace(/,/g, '')) ? Number(c.val.replace(/,/g, '')) : c.val;
+    }
+    try {
+      $('#ieSave').disabled = true;
+      await api(`/api/files/${encodeURIComponent(current.id)}/src/${encPath(ie.file)}`, { method: 'PUT', body: await ie.wb.xlsx.writeBuffer(), headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } });
+      $('#infoEd').close(); ie = null;
+      say(`상품정보 엑셀 ${ch.length}칸을 고쳤습니다. 다 고쳤으면 「고쳐서 업로드 완료」를 누르세요.`, 'ok');
+      await openBatch(current.id);
+    } catch (x) { say(x.message); } finally { $('#ieSave').disabled = false; }
+  };
+  $('#detail').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-infoed]'); if (!t || !current) return;
+    e.stopPropagation();
+    openInfoEditor(t.dataset.infoed, t.dataset.model || '').catch((x) => say(x.message));
+  }, true);
+  $('#detail').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-csved]'); if (!t || !current) return;
+    e.stopPropagation();
+    openCsvEditor(t.dataset.csved || '').catch((x) => say(x.message));
+  }, true);
+  $('#detail').addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-qc]'); if (!t || !current) return;
+    e.stopPropagation();
+    const k = t.dataset.qc, id = current.id;
+    try {
+      if (k === 'toggleWarn') { qcShowWarn = !qcShowWarn; return loadQc(current, ['uploading', 'needs_fix'].includes(current.stage)); }
+      if (k === 'files') { qcTarget = t.dataset.folder; return $('#qcFiles').click(); }
+      if (k === 'dir') return $('#qcDir').click();
+      if (k === 'dropDir') {
+        const folder = t.dataset.folder, fs = current.files.filter((f) => f.area === 'src' && f.path.startsWith(folder + '/'));
+        if (!confirm(`「${folder}」 폴더의 파일 ${fs.length}개를 이 차수에서 지웁니다 (사진팀 원본 PC의 파일은 그대로).\n진행할까요?`)) return;
+        for (const f of fs) await api(`/api/files/${encodeURIComponent(id)}/src/${encPath(f.path)}`, { method: 'DELETE' });
+        say(`폴더를 뺐습니다 (${fs.length}개). 고친 뒤 「고쳐서 업로드 완료」를 누르세요.`, 'ok'); return openBatch(id);
+      }
+      if (k === 'dropRow') {
+        // 사이트 CSV에서 이 모델이 들어 있는 줄을 지움. 모델번호는 영문·숫자라 원래 글자 인코딩(EUC-KR 등)을 바꾸지 않고 바이트 그대로 지움
+        // 12-03(Codex 점검 ⑧): 품번이 「들어 있는」 줄이 아니라 품번이 낱말로 딱 맞는 줄만 (ABC123 이 ABC1234 줄을 지우지 않게).
+        //   같은 품번 여러 상품이면 「품번 [사이즈들]」의 사이즈가 모두 있는 줄만 (키즈 4A~10A 를 빼도 키즈여성 12A·14A 는 남게)
+        const full = t.dataset.model, model = full.replace(/\s*\[[^\]]*\]\s*$/, ''), enc = new TextEncoder();
+        const sizes = (/\[([^\]]*)\]\s*$/.exec(full) || [, ''])[1].split(',').map((x) => x.trim()).filter((x) => x && x !== '옵션 없음');
+        const pats = [...new Set([model, model.replace(/\s+/g, '')])].map((p) => enc.encode(p));
+        const word = (c) => c === undefined || !((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)); // 앞뒤가 영문·숫자가 아님
+        const has = (line, pat) => { outer: for (let i = 0; i + pat.length <= line.length; i++) { for (let j = 0; j < pat.length; j++) if (line[i + j] !== pat[j]) continue outer; if (word(line[i - 1]) && word(line[i + pat.length])) return true; } return false; };
+        const sizeOk = (ln) => !sizes.length || sizes.every((s) => has(ln, enc.encode(s)));
+        const show = (ln) => { let s; try { s = new TextDecoder('utf-8', { fatal: true }).decode(ln); } catch { s = new TextDecoder('euc-kr').decode(ln); } return s.replace(/^﻿/, '').split(',')[0].replace(/"/g, '').slice(0, 70); };
+        const csvs = current.files.filter((f) => f.area === 'src' && /\.csv$/i.test(f.path) && !f.path.includes('/'));
+        let removed = 0; const plan = [];
+        for (const f of csvs) {
+          const buf = new Uint8Array(await (await api(`/api/files/${encodeURIComponent(id)}/src/${encPath(f.path)}`)).arrayBuffer());
+          // 줄 = CSV 한 상품(따옴표 안 줄바꿈은 같은 상품). 한글(UTF-8·EUC-KR) 바이트는 " 나 줄바꿈과 겹치지 않음
+          const lines = []; let s = 0, inq = false;
+          for (let i = 0; i < buf.length; i++) {
+            if (buf[i] === 34) inq = !inq;
+            else if (buf[i] === 10 && !inq) { lines.push(buf.subarray(s, i + 1)); s = i + 1; }
+          }
+          if (s < buf.length) lines.push(buf.subarray(s));
+          const drop = (ln, i) => i > 0 && pats.some((p) => has(ln, p)) && sizeOk(ln);
+          const gone = lines.filter(drop), keep = lines.filter((ln, i) => !drop(ln, i));
+          if (gone.length) plan.push({ f, keep, n: gone.length, names: gone.map(show) });
+        }
+        const total = plan.reduce((x, p) => x + p.n, 0);
+        if (!total) return say(`사이트 CSV에서 「${full}」 줄을 찾지 못했습니다. CSV를 직접 고쳐 다시 올려 주세요.`);
+        const list = plan.flatMap((p) => p.names.map((n) => `· ${n}  (${p.f.path})`));
+        if (!confirm(`사이트 CSV에서 아래 ${total}줄을 지웁니다.\n${list.slice(0, 10).join('\n')}${list.length > 10 ? `\n… 외 ${list.length - 10}줄` : ''}\n\n「고쳐서 업로드 완료」를 누르면 사방넷 양식이 다시 만들어집니다. 진행할까요?`)) return;
+        for (const p of plan) {
+          const size = p.keep.reduce((x, l) => x + l.length, 0), outb = new Uint8Array(size); let o = 0;
+          for (const l of p.keep) { outb.set(l, o); o += l.length; }
+          await api(`/api/files/${encodeURIComponent(id)}/src/${encPath(p.f.path)}`, { method: 'PUT', body: outb, headers: { 'Content-Type': 'text/csv' } });
+          removed += p.n;
+        }
+        say(`사이트 CSV에서 ${removed}줄을 뺐습니다. 다른 문제도 고친 뒤 「고쳐서 업로드 완료」를 누르세요.`, 'ok'); return openBatch(id);
+      }
+    } catch (x) { say(x.message); }
+  }, true);
+  $('#detail').addEventListener('change', async (e) => {
+    if (!current) return;
+    if (e.target.id === 'qcFiles' && qcTarget) {
+      const fs = [...e.target.files]; e.target.value = '';
+      await upload(current.id, fs.map((f) => [qcTarget + '/' + f.name, f]));
+    } else if (e.target.id === 'qcDir') {
+      const fs = [...e.target.files]; e.target.value = '';
+      await upload(current.id, fs.map((f) => [f.webkitRelativePath, f]));   // 폴더 이름까지 그대로 (상품 폴더 하나)
+    }
+  });
 
   $('#detail').addEventListener('click', async (e) => {
     const t = e.target.closest('button'); if (!t || !current) return;
@@ -652,7 +1388,7 @@
 
   // ---- 중지: 미니PC가 처리 중인 차수를 멈춤 → '확인 필요' (미니PC는 10초 안에 하던 일을 끊음) ----
   async function stopBatch() {
-    const mid = { approved_register:'\n\n⚠ 사방넷 등록 도중이면 일부 상품만 등록됐을 수 있습니다. 멈춘 뒤 사방넷에서 확인해야 합니다.', approved_send:'\n\n⚠ 쇼핑몰 송신 도중이면 일부 몰만 송신됐을 수 있습니다. 멈춘 뒤 몰별 결과를 확인해야 합니다.' }[current.stage] || '';
+    const mid = { approved_extra:'\n\n⚠ 몰별 설정 도중이면 일부 몰만 별도정보가 들어갔을 수 있습니다. 멈춘 뒤 사방넷에서 확인해야 합니다.', approved_register:'\n\n⚠ 사방넷 등록 도중이면 일부 상품만 등록됐을 수 있습니다. 멈춘 뒤 사방넷에서 확인해야 합니다.', approved_send:'\n\n⚠ 쇼핑몰 송신 도중이면 일부 몰만 송신됐을 수 있습니다. 멈춘 뒤 몰별 결과를 확인해야 합니다.' }[current.stage] || '';
     const reason = prompt(`「${current.id}」\n미니PC가 하던 일을 멈추고 '확인 필요'로 돌립니다.${mid}\n\n멈추는 이유(비워도 됩니다):`, '');
     if (reason === null) return;
     await api(`/api/batches/${encodeURIComponent(current.id)}/stop`, { method:'POST', json:{ reason, from: current.stage } });
@@ -661,7 +1397,7 @@
   }
 
   async function moveStage(to, label) {
-    const risky = { approved_register:'결과 파일의 입고수량으로 사방넷에 상품을 등록합니다.', approved_send:'대상 쇼핑몰에 송신합니다. 송신 뒤 수정은 몰마다 다시 해야 합니다.' }[to];
+    const risky = { approved_extra:'몰별 설정안대로 사방넷 쇼핑몰별별도정보에 대량등록합니다 (송신은 아직 안 함).', registered:'몰별 설정안을 처음부터 다시 만듭니다 (등록·입고는 다시 안 함).', approved_register:'결과 파일의 입고수량으로 사방넷에 상품을 등록합니다.', approved_send:'몰별 설정(가격·상품명)을 쓰도록 골라 대상 쇼핑몰에 송신합니다. 송신 뒤 수정은 몰마다 다시 해야 합니다.' }[to];
     if (risky && !confirm(`「${current.id}」\n${label}: 미니PC가 ${risky}\n진행할까요?`)) return;
     if (to === 'uploaded') {
       if (moveStage.busy) return;
@@ -711,9 +1447,14 @@
         else if (r) results.push({ ...r, from: f.path });
       }
     }
+    const oldConv = src.filter((x) => x.path.startsWith(CONV_DIR));
     if (!results.length) {
       if (already) return true;
-      return confirm('자사몰 등록 파일(상품명·브랜드명·판매가 열)이나 변환된 사방넷 양식이 없습니다.\n이대로 보내면 미니PC가 판매가를 정할 수 없어 「확인 필요」가 됩니다.\n그래도 업로드 완료할까요?');
+      // 12-03(Codex 점검 ⑥): 사이트 파일을 지웠는데 예전 변환본이 남아 있으면, 예전 가격·상품명으로 진행될 수 있음 → 같이 지움
+      if (!confirm('자사몰 등록 파일(상품명·브랜드명·판매가 열)이나 변환된 사방넷 양식이 없습니다.\n이대로 보내면 미니PC가 판매가를 정할 수 없어 「확인 필요」가 됩니다.'
+        + (oldConv.length ? `\n(예전에 만든 변환본 ${oldConv.length}개는 지금 원본과 맞지 않아 지웁니다.)` : '') + '\n그래도 업로드 완료할까요?')) return false;
+      for (const f of oldConv) await api(base + encPath(f.path), { method: 'DELETE' });
+      return true;
     }
     const problems = results.flatMap((r) => r.problems);
     const lines = problems.slice(0, 8).map((p) => `${p.row}행 ${p.items.join(', ')} — ${p.name}`).join('\n') + (problems.length > 8 ? `\n… 외 ${problems.length - 8}건` : '');
@@ -722,8 +1463,8 @@
       return false;
     }
     if (problems.length && !confirm(`변환은 됐지만 확인할 항목이 있습니다.\n\n${lines}\n\n「사방넷 기초등록」 메뉴에서 값을 저장한 뒤 다시 누르는 것을 권합니다.\n이대로 보낼까요?`)) return false;
-    // 예전 변환본은 지우고 새로 올림 (같은 모델이 두 번 들어가지 않게)
-    for (const f of src.filter((x) => x.path.startsWith(CONV_DIR))) await api(base + encPath(f.path), { method: 'DELETE' });
+    // 새 변환본을 먼저 다 올린 뒤, 이번에 만들지 않은 예전 변환본을 지움 (같은 모델이 두 번 들어가지 않게)
+    // 12-03(Codex 점검 ⑥): 중간에 실패하면 예외로 끝나 「업로드 완료」로 넘어가지 않음 → 미니PC가 섞인 변환본을 받지 않음. 다시 누르면 처음부터
     const used = new Set();
     for (const r of results) {
       let name = r.fileName;
@@ -731,6 +1472,7 @@
       used.add(name);
       await api(base + encPath(CONV_DIR + name), { method: 'PUT', body: r.buffer, headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } });
     }
+    for (const f of oldConv) if (!used.has(f.path.slice(CONV_DIR.length))) await api(base + encPath(f.path), { method: 'DELETE' });
     const eco = results.reduce((s, r) => s + r.eco, 0);
     if (eco) alert(`⚠ 소재에 에코퍼/에코레더 문구가 있는 상품이 ${eco}건 있습니다. 소재를 확인해 주세요.`);
     return true;
