@@ -319,6 +319,20 @@
   .t button{background:none;border:0;color:#9db8ff;font-weight:700;cursor:pointer;padding:0;}
   body:has(.bulk.on) #toast{bottom:80px;}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;}}
+  /* 상품정보(고시) 엑셀 — ④ 위 접는 카드 */
+  details.ann{padding:0 24px;} details.ann>summary{cursor:pointer;padding:18px 0;display:flex;gap:12px;align-items:baseline;list-style:none;}
+  details.ann>summary::-webkit-details-marker{display:none;} details.ann>summary::before{content:'▸';font-size:13px;} details.ann[open]>summary::before{content:'▾';}
+  details.ann>summary b{font-size:16px;} details.ann>summary span{color:#52525b;font-size:13px;} details.ann[open]{padding-bottom:24px;}
+  .ann-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px;padding:0;list-style:none;}
+  .ann-steps li{border:1px solid #e4e4e7;border-top:4px solid #e4e4e7;border-radius:10px;padding:14px;line-height:1.55;display:flex;flex-direction:column;gap:8px;}
+  .ann-steps li[data-st=now]{border-top-color:var(--ink);} .ann-steps li[data-st=done]{border-top-color:var(--green);} .ann-steps li[data-st=off]{opacity:.55;}
+  .ann-steps li>b{font-size:15px;} .ann-steps li>b i{font-style:normal;color:var(--faint);margin-right:6px;font-variant-numeric:tabular-nums;}
+  .ann-steps .s{color:#3f3f46;font-size:13.5px;} .ann-steps .r{font-size:13.5px;} .ann-steps .r b{color:var(--ink);} .ann-steps .ok{color:var(--green);} .ann-steps .err{color:var(--red);}
+  .ann-steps .kb{align-self:flex-start;} .ann-file{font-size:13px;max-width:100%;}
+  .ann-dl{display:flex;flex-wrap:wrap;gap:6px;} .ann-dl .mini b{color:var(--ink);margin-left:4px;font-variant-numeric:tabular-nums;}
+  .ann-note{margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#f4f4f5;color:#3f3f46;line-height:1.65;font-size:13.5px;} .ann-note b{color:var(--ink);}
+  .ann-pick select{height:34px;border:1px solid #cfcec8;border-radius:6px;background:#fff;font-size:13px;max-width:230px;}
+  @media (max-width:1100px){.ann-steps{grid-template-columns:1fr;}}
 </style>
 </head>
 <body class="alt cxmode">
@@ -608,6 +622,31 @@
     <div class="mt-key"><span><i class="keep"></i>재고 있음(유지)</span><span><i class="target"></i>연결하면 뺄 입찰이 돼요</span><span><i class="review"></i><b>?</b> 아직 비교 못 함</span></div>
     <p class="cx-warn" id="mtWarn" hidden></p>
   </div>
+  <details class="kcard ann" id="annCard">
+    <summary><b>상품정보(고시) 엑셀 만들기</b><span>크림은 상품정보가 없는 상품에 입찰할 수 없어요. 우리 연결 상품 중 상품정보가 없는 것만 판매자센터 일괄 업로드용 엑셀로 만들어요.</span></summary>
+    <p class="ann-note">판매자센터 <b>상품 정보 관리 → 일괄 다운로드</b>를 눌러 받은 ZIP(1시간 안에 받아야 해요)을 아래 1단계에 올리면, 이미 등록된 상품은 빼고 <b>상품정보가 없는 연결 상품만</b> 남겨요. 받은 엑셀은 판매자센터 <b>일괄 업로드</b>에서 같은 카테고리를 고르고 올려 주세요.<br>
+      칸은 모두 <b>상세페이지설명참고</b>, AS 책임자와 전화번호는 <b>바이스트/1644-9861</b>로 채워요. <b>같은 상품번호를 다시 올리면 판매자센터 내용이 덮어써지니</b>, 꼭 오늘 받은 ZIP으로 만든 파일만 올려 주세요. 이 화면은 크림에 아무것도 올리지 않아요.</p>
+    <ol class="ann-steps">
+      <li id="annS1" data-st="now"><b><i>1</i>등록된 상품 목록 올리기</b>
+        <span class="s">판매자센터에서 받은 ZIP(또는 그 안의 엑셀)을 고르세요. 파일은 이 컴퓨터에서만 읽어요.</span>
+        <input class="ann-file" type="file" id="annFile" accept=".zip,.xlsx" multiple aria-label="판매자센터 일괄 다운로드 ZIP 고르기">
+        <span class="r" id="annR1" role="status" aria-live="polite"></span></li>
+      <li id="annS2" data-st="off"><b><i>2</i>고시 카테고리 정하기</b>
+        <span class="s">크림 상품 분류를 읽어 의류·구두/신발·가방·패션잡화·귀금속 중 하나로 정해요. 크림에서 읽기만 해요.</span>
+        <span class="r" id="annR2" role="status" aria-live="polite">1단계를 먼저 해 주세요.</span>
+        <span class="frow"><button class="kb pri sm" type="button" id="annFill" hidden>카테고리 읽기</button><button class="kb sm" type="button" id="annStop" hidden>중단</button></span></li>
+      <li id="annS3" data-st="off"><b><i>3</i>업로드용 엑셀 받기</b>
+        <span class="s">카테고리마다 파일 하나예요. 판매자센터 일괄 업로드에서 같은 카테고리를 고르고 올리세요.</span>
+        <span class="r" id="annR3">1단계를 먼저 해 주세요.</span>
+        <span class="ann-dl" id="annDl"></span></li>
+    </ol>
+    <div id="annPick" hidden>
+      <div class="hd"><h2>카테고리 확인 필요 <b class="g num" id="annPickN"></b></h2><button class="kb sm" type="button" id="annPickXl">이 목록 엑셀로 받기</button></div>
+      <p class="finfo">크림 분류로 고시 종류를 정하지 못한 상품이에요. 상품을 보고 맞는 카테고리를 고르면 바로 저장되고 3단계 파일에 들어가요. 모르겠으면 비워 두세요(엑셀에 안 들어가요).</p>
+      <table class="mpt ann-pick"><colgroup><col style="width:110px"><col><col style="width:170px"><col style="width:70px"><col style="width:250px"></colgroup>
+        <thead><tr><th>크림 상품</th><th>상품 · 근거</th><th>우리 품번</th><th class="r">재고</th><th>고시 카테고리</th></tr></thead><tbody id="annPickBody"></tbody></table>
+    </div>
+  </details>
   <div class="kcard">
     <div id="mtRecent"></div>
     <div class="mt-only" id="mtOnly" hidden></div>
@@ -2249,6 +2288,184 @@
   setAdm(adm||h0==='map'||h0==='stock',false);
   $('admToggle').addEventListener('click',function(){ var on=!document.body.classList.contains('adm'); setAdm(on,true); if(!on&&!document.body.classList.contains('cxmode')&&!document.body.classList.contains('mtmode')) setMode('cancel'); });
   setMode(h0==='map'?'map':(h0==='stock'?'stock':(h0==='match'?'match':'cancel')));
+})();
+</script>
+<script>
+/* ④ 상품정보(고시) 엑셀: 판매자센터 일괄 다운로드 ZIP 을 브라우저에서 읽어 이미 등록된 상품을 빼고, 카테고리별 일괄 업로드 엑셀을 만든다.
+   ZIP 은 서버로 보내지 않는다. 서버에는 대상 목록·카테고리 읽기 요청·직원이 고른 카테고리만 오간다. 크림에는 아무것도 올리지 않는다. */
+(function(){
+  'use strict';
+  var API='https://buyest.co.kr/kream_map_api.php';
+  var ENV=(new URLSearchParams(location.search).get('env')==='dev')?'dev':'';
+  var LIBS=['assets/libs/jszip-3.10.1.min.js','assets/libs/xlsx.full-0.20.2.min.js'];
+  var MAXROWS=1000;
+  var MAXFILE=50*1024*1024, MAXENT=20, MAXUNZIP=200*1024*1024;   // 판매자센터 ZIP 은 0.4MB·엑셀 5개 — 이보다 훨씬 크면 다른 파일로 보고 읽지 않는다   // 한 파일 최대 줄 수(판매자센터 한도 미확인 — 넘으면 _1·_2 로 나눈다)
+  var FILL='상세페이지설명참고', AS='바이스트/1644-9861';
+  // 판매자센터 업로드 양식 5종의 1행(12-03 받은 양식 그대로)
+  var HEAD={
+    '의류':['상품번호','고시정보 카테고리','소재','색상','치수','제조자/수입자','제조국','세탁방법 및 취급시 주의사항','제조년월','품질보증기준','AS 책임자와 전화번호'],
+    '구두/신발':['상품번호','고시정보 카테고리','소재','색상','발길이','굽높이','제조자/수입자','제조국','취급시 주의사항','제조년월','품질보증기준','AS 책임자와 전화번호'],
+    '가방':['상품번호','고시정보 카테고리','종류','소재','색상','크기','제조자/수입자','제조국','취급시 주의사항','품질보증기준','AS 책임자와 전화번호'],
+    '패션잡화(모자/벨트/액세서리)':['상품번호','고시정보 카테고리','종류','소재','치수','제조자/수입자','제조국','취급시 주의사항','품질보증기준','AS 책임자와 전화번호'],
+    '귀금속/보석/시계류':['상품번호','고시정보 카테고리','소재','순도','중량','제조자/수입자','제조국','치수','착용 시 주의사항','주요사양','보증서 제공여부','품질보증기준','AS 책임자와 전화번호']
+  };
+  var CATS=Object.keys(HEAD);
+  var A={reg:null,regInfo:'',list:null,busy:false,timer:0,loaded:false};
+  function $(i){ return document.getElementById(i); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function nf(n){ return (+n||0).toLocaleString('ko-KR'); }
+  function toast(m){ var t=$('toast'); if(!t){ alert(m); return; } var d=document.createElement('div'); d.className='t'; d.textContent=m; t.appendChild(d); setTimeout(function(){ d.remove(); },3600); }
+  function getAuth(){ try{ var a=JSON.parse(localStorage.getItem('buyest.dash.auth')); return (a&&a.id)?a:null; }catch(e){ return null; } }
+  function api(body){
+    var a=getAuth(); if(!a) return Promise.reject(new Error('툴킷에 로그인한 뒤 새로고침해 주세요.'));
+    var b={user:a.id,pass:a.pass,env:ENV}; for(var k in body) b[k]=body[k];
+    return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){
+      return r.json().then(function(j){ if(!j.ok){ throw new Error(j.need_login?'툴킷에 다시 로그인해 주세요.':(j.error||('서버 오류 '+r.status))); } return j; });
+    });
+  }
+  function loadLibs(){
+    if(window.JSZip&&window.XLSX) return Promise.resolve();
+    return LIBS.reduce(function(p,src){ return p.then(function(){ return new Promise(function(ok,no){
+      if((src.indexOf('jszip')>=0&&window.JSZip)||(src.indexOf('xlsx')>=0&&window.XLSX)) return ok();
+      var s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=function(){ no(new Error('엑셀 도구를 불러오지 못했어요. 새로고침해 주세요.')); }; document.head.appendChild(s);
+    }); }); },Promise.resolve());
+  }
+  function stamp(){ var d=new Date(); return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'); }
+  function fileCat(c){ return c.replace(/\//g,'_'); }
+  function save(blob,name){ var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500); }
+
+  /* 1단계: 등록된 상품번호 읽기. 판매자센터 엑셀(시트 KREAM, 1행 머리글, A열 상품번호). */
+  function readBook(buf,name,reg,per){
+    var wb=XLSX.read(buf,{type:'array'}), ws=wb.Sheets.KREAM||wb.Sheets[wb.SheetNames[0]];
+    var rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+    if(!rows.length||String(rows[0][0]).trim()!=='상품번호') throw new Error(name+' 은 판매자센터 상품정보 엑셀이 아니에요(1행 첫 칸이 상품번호가 아님).');
+    var n=0; for(var i=1;i<rows.length;i++){ var v=rows[i][0]; if(v==null) continue; v=String(v).trim(); if(!/^\d{1,10}$/.test(v)) continue; reg[+v]=String(rows[i][1]||''); n++; }
+    per.push(name.replace(/\.xlsx$/i,'').replace(/[⧸∕]/g,'/')+' '+nf(n)+'개');
+    return n;
+  }
+  function readFiles(files){
+    var reg={}, per=[], when='';
+    return loadLibs().then(function(){
+      var list=[].slice.call(files), big=list.filter(function(f){ return f.size>MAXFILE; });
+      if(big.length) throw new Error(big[0].name+' 은 너무 커요(50MB 넘음). 판매자센터 일괄 다운로드 ZIP 을 골라 주세요.');
+      if(list.length>MAXENT) throw new Error('파일은 한 번에 '+MAXENT+'개까지 고를 수 있어요.');
+      var jobs=list.map(function(f){
+        var m=f.name.match(/(\d{8})_(\d{2})(\d{2})/); if(m) when=m[1].slice(4,6)+'-'+m[1].slice(6)+' '+m[2]+':'+m[3];
+        return f.arrayBuffer().then(function(buf){
+          if(/\.xlsx$/i.test(f.name)) return readBook(buf,f.name,reg,per);
+          return JSZip.loadAsync(buf).then(function(z){
+            var ents=Object.keys(z.files).filter(function(k){ return /\.xlsx$/i.test(k)&&!z.files[k].dir; });
+            if(!ents.length) throw new Error(f.name+' 안에 엑셀이 없어요. 판매자센터 일괄 다운로드 ZIP 을 골라 주세요.');
+            if(Object.keys(z.files).length>MAXENT||ents.length>MAXENT) throw new Error(f.name+' 안에 파일이 너무 많아요('+MAXENT+'개 넘음). 판매자센터 일괄 다운로드 ZIP 이 맞는지 확인해 주세요.');
+            var unz=ents.reduce(function(a,k){ var d=z.files[k]._data; return a+((d&&d.uncompressedSize)||0); },0);
+            if(unz>MAXUNZIP) throw new Error(f.name+' 은 풀면 너무 커요(200MB 넘음). 판매자센터 일괄 다운로드 ZIP 이 맞는지 확인해 주세요.');
+            return Promise.all(ents.map(function(k){ return z.files[k].async('uint8array').then(function(b){ return readBook(b,k.split('/').pop(),reg,per); }); }));
+          });
+        });
+      });
+      return Promise.all(jobs);
+    }).then(function(){
+      var n=Object.keys(reg).length; if(!n) throw new Error('등록된 상품번호를 하나도 못 읽었어요. 판매자센터 일괄 다운로드 ZIP 이 맞는지 확인해 주세요.');
+      return {reg:reg,info:'등록된 상품 '+nf(n)+'개를 읽었어요'+(when?' (받은 시각 '+when+')':'')+' — '+per.join(' · ')};
+    });
+  }
+
+  /* 미등록 대상 */
+  function missing(){ if(!A.reg||!A.list) return []; return A.list.rows.filter(function(r){ return !A.reg[r.pid]; }); }
+  function render(){
+    var L=A.list, miss=missing(), s1=$('annS1'), s2=$('annS2'), s3=$('annS3');
+    if(!A.reg){ s1.dataset.st='now'; s2.dataset.st='off'; s3.dataset.st='off'; $('annR2').textContent='1단계를 먼저 해 주세요.'; $('annR3').textContent='1단계를 먼저 해 주세요.'; $('annFill').hidden=true; $('annStop').hidden=true; $('annDl').innerHTML=''; $('annPick').hidden=true; return; }
+    s1.dataset.st='done';
+    if(!L){ $('annR2').textContent='연결 상품을 불러오는 중이에요…'; return; }
+    var job=L.job, running=!!job&&(job.status==='queued'||job.status==='running');
+    var need=miss.filter(function(r){ return r.need==='fill'||r.need==='wait'; }), pick=miss.filter(function(r){ return r.need==='pick'||(r.need===''&&r.manual); });
+    var ready={}; CATS.forEach(function(c){ ready[c]=[]; }); miss.forEach(function(r){ if(r.ann_cat&&ready[r.ann_cat]) ready[r.ann_cat].push(r); });
+    var nReady=CATS.reduce(function(a,c){ return a+ready[c].length; },0), nPick=miss.filter(function(r){ return r.need==='pick'; }).length;
+    var head='연결된 재고 상품 <b>'+nf(L.total)+'</b>개 중 상품정보가 없는 상품 <b>'+nf(miss.length)+'</b>개. ';
+    if(!L.table_ready){ s2.dataset.st='now'; $('annR2').innerHTML=head+'<span class="err">서버 준비 전이라 카테고리를 읽을 수 없어요.</span>'; $('annFill').hidden=true; }
+    else if(running){ s2.dataset.st='now'; $('annR2').innerHTML=head+'크림에서 카테고리를 읽는 중 <b>'+nf(job.tried)+' / '+nf(job.req_limit)+'</b> (약 '+Math.max(1,Math.ceil((job.req_limit-job.tried)*0.45/60))+'분 남음)'; $('annFill').hidden=true; $('annStop').hidden=false; }
+    else if(need.length){ s2.dataset.st='now'; $('annR2').innerHTML=head+'카테고리를 아직 못 읽은 상품 <b>'+nf(need.length)+'</b>개 — 눌러 주세요(약 '+Math.max(1,Math.ceil(need.length*0.45/60))+'분).'+(job&&job.status==='failed'&&job.error?'<br><span class="err">지난번: '+esc(job.error)+'</span>':''); $('annFill').hidden=false; $('annFill').textContent=nf(need.length)+'개 카테고리 읽기'; $('annStop').hidden=true; }
+    else { s2.dataset.st='done'; $('annR2').innerHTML=head+'<span class="ok">카테고리를 모두 읽었어요.</span>'+(nPick?' 정하지 못한 <b>'+nf(nPick)+'</b>개는 아래에서 골라 주세요.':''); $('annFill').hidden=true; $('annStop').hidden=true; }
+    s3.dataset.st=nReady?'now':'off';
+    $('annR3').innerHTML=nReady?'엑셀에 들어갈 상품 <b>'+nf(nReady)+'</b>개'+(miss.length-nReady?' · 아직 카테고리 없는 <b>'+nf(miss.length-nReady)+'</b>개는 빠져요':''):(miss.length?'카테고리가 정해진 상품이 아직 없어요.':'<span class="ok">상품정보가 없는 연결 상품이 없어요. 올릴 파일이 없어요.</span>');
+    $('annDl').innerHTML=nReady?CATS.filter(function(c){ return ready[c].length; }).map(function(c){ return '<button class="mini" type="button" data-anndl="'+esc(c)+'">'+esc(c)+'<b>'+nf(ready[c].length)+'</b></button>'; }).join('')+'<button class="kb pri sm" type="button" data-anndl="*">모두 받기(ZIP)</button>':'';
+    A.ready=ready;
+    $('annPick').hidden=!pick.length; $('annPickN').textContent=pick.length?nf(pick.length):'';
+    $('annPickBody').innerHTML=pick.map(function(r){
+      return '<tr data-pid="'+r.pid+'"><td><a class="kid" href="https://kream.co.kr/products/'+r.pid+'" target="_blank" rel="noopener">'+r.pid+'</a>'+(r.model?'<span class="code">'+esc(r.model)+'</span>':'')+'</td>'
+        +'<td>'+esc(r.brand)+'<div class="nm">'+esc(r.name)+'</div><div class="why2">'+esc(r.basis)+'</div></td><td>'+esc((r.styles||[]).join(', '))+'</td><td class="r num">'+nf(r.qty)+'</td>'
+        +'<td><select data-annset="'+r.pid+'" aria-label="크림 '+r.pid+' 고시 카테고리"><option value="">고르세요(비우면 빠짐)</option>'+CATS.map(function(c){ return '<option'+(r.ann_cat===c?' selected':'')+'>'+esc(c)+'</option>'; }).join('')+'</select></td></tr>';
+    }).join('');
+  }
+  function load(){
+    return api({action:'ann_list'}).then(function(j){ A.list=j; render(); schedule(); }).catch(function(e){ $('annR2').innerHTML='<span class="err">'+esc(e.message)+'</span>'; });
+  }
+  // 읽는 동안은 가벼운 진행 상태만 5초마다 묻고, 끝나면 목록을 한 번 새로 받는다
+  function schedule(){
+    clearTimeout(A.timer); var j=A.list&&A.list.job;
+    if(!(j&&(j.status==='queued'||j.status==='running'))) return;
+    A.timer=setTimeout(function(){
+      if(!$('annCard').open) return schedule();
+      api({action:'ann_status'}).then(function(r){ A.list.job=r.job; if(r.job&&(r.job.status==='queued'||r.job.status==='running')){ render(); schedule(); } else { if(r.job&&r.job.status==='done') toast('카테고리 읽기가 끝났어요.'); load(); } })
+        .catch(function(){ schedule(); });
+    },5000);
+  }
+  function book(cat,rows){
+    var h=HEAD[cat], aoa=[h];
+    rows.forEach(function(r){ var row=[+r.pid,cat]; for(var i=2;i<h.length;i++) row.push(h[i]==='AS 책임자와 전화번호'?AS:FILL); aoa.push(row); });
+    var ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=h.map(function(){ return {wch:13}; });
+    var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'KREAM');
+    return XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  }
+  function files(cat){
+    var rows=A.ready[cat].slice().sort(function(a,b){ return a.pid-b.pid; }), out=[], parts=Math.ceil(rows.length/MAXROWS);
+    for(var i=0;i<parts;i++) out.push({name:'KREAM_상품정보등록_'+fileCat(cat)+'_'+stamp()+(parts>1?'_'+(i+1):'')+'.xlsx',data:book(cat,rows.slice(i*MAXROWS,(i+1)*MAXROWS))});
+    return out;
+  }
+  function download(cat){
+    return loadLibs().then(function(){
+      var XL='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      if(cat!=='*'){ var f=files(cat); if(f.length===1) return save(new Blob([f[0].data],{type:XL}),f[0].name); var z1=new JSZip(); f.forEach(function(x){ z1.file(x.name,x.data); }); return z1.generateAsync({type:'blob'}).then(function(b){ save(b,'KREAM_상품정보등록_'+fileCat(cat)+'_'+stamp()+'.zip'); }); }
+      var z=new JSZip(); CATS.forEach(function(c){ if(A.ready[c].length) files(c).forEach(function(x){ z.file(x.name,x.data); }); });
+      return z.generateAsync({type:'blob'}).then(function(b){ save(b,'KREAM_상품정보등록_'+stamp()+'.zip'); });
+    });
+  }
+  $('annCard').addEventListener('toggle',function(){ if($('annCard').open&&!A.loaded){ A.loaded=true; load(); } });
+  $('annFile').addEventListener('change',function(){
+    var fs=this.files; if(!fs||!fs.length) return;
+    $('annR1').className='r'; $('annR1').textContent='읽는 중이에요…';
+    readFiles(fs).then(function(o){ A.reg=o.reg; $('annR1').className='r ok'; $('annR1').textContent=o.info; render(); if(!A.list) load(); })
+      .catch(function(e){ A.reg=null; $('annR1').className='r err'; $('annR1').textContent=e.message; render(); });
+  });
+  $('annFill').addEventListener('click',function(){
+    var pids=missing().filter(function(r){ return r.need==='fill'||r.need==='wait'; }).map(function(r){ return r.pid; });
+    if(!pids.length) return;
+    $('annFill').disabled=true;
+    api({action:'ann_fill_start',pids:pids}).then(function(j){ toast(j.queued?nf(j.queued)+'개 카테고리 읽기를 요청했어요. 1분 안에 시작해요.':'새로 읽을 상품이 없어요.'); return load(); })
+      .catch(function(e){ toast(e.message); }).then(function(){ $('annFill').disabled=false; });
+  });
+  $('annStop').addEventListener('click',function(){ api({action:'ann_fill_stop'}).then(function(){ toast('멈추라고 요청했어요. 읽은 것은 남아요.'); return load(); }).catch(function(e){ toast(e.message); }); });
+  $('annDl').addEventListener('click',function(e){
+    var b=e.target.closest('[data-anndl]'); if(!b) return; b.disabled=true;
+    download(b.dataset.anndl).catch(function(x){ toast(x.message||'파일을 만들지 못했어요.'); }).then(function(){ b.disabled=false; });
+  });
+  $('annPickBody').addEventListener('change',function(e){
+    var s=e.target.closest('[data-annset]'); if(!s) return; var pid=+s.dataset.annset, v=s.value; s.disabled=true;
+    api({action:'ann_set',kream_product_id:pid,ann_cat:v}).then(function(j){
+      A.list.rows.forEach(function(r){ if(r.pid===pid){ r.ann_cat=j.ann_cat; r.need=j.need; r.manual=j.manual; r.basis=j.basis; } });
+      toast(v?'크림 '+pid+' → '+v+' 로 정했어요.':'크림 '+pid+' 카테고리를 비웠어요.'); render();
+    }).catch(function(x){ toast(x.message); s.disabled=false; });
+  });
+  $('annPickXl').addEventListener('click',function(){
+    loadLibs().then(function(){
+      var rows=missing().filter(function(r){ return r.need==='pick'||(r.need===''&&r.manual); });
+      var aoa=[['크림 상품번호','브랜드','크림 상품명','크림 모델번호','우리 품번','재고','고른 고시 카테고리','근거']].concat(rows.map(function(r){ return [+r.pid,r.brand,r.name,r.model,(r.styles||[]).join(', '),r.qty,r.ann_cat,r.basis]; }));
+      var ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:12},{wch:16},{wch:48},{wch:18},{wch:22},{wch:6},{wch:26},{wch:40}];
+      var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'확인 필요');
+      save(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]),'크림_고시카테고리_확인필요_'+stamp()+'.xlsx');
+    }).catch(function(e){ toast(e.message); });
+  });
+  window.__ann=A;   // 화면 시험용
 })();
 </script>
 </body>
