@@ -235,10 +235,24 @@
   #csvEd th { position:sticky; top:0; background:#f6f8f6; text-align:left; font-size:11.5px; color:var(--muted); padding:6px 6px; border-bottom:1px solid var(--line); white-space:nowrap; z-index:1; }
   #csvEd td { padding:3px 4px; border-bottom:1px solid #f0f3f1; vertical-align:top; }
   #csvEd td.no { color:var(--muted); font-family:var(--mono); font-size:11px; padding-top:8px; }
-  #csvEd input.ce { font:inherit; font-size:12.5px; width:100%; min-width:90px; padding:4px 6px; border:1px solid transparent; border-radius:5px; background:transparent; }
+  /* 글자 길이만큼 칸이 늘어남 (긴 상품명이 잘리지 않게) */
+  #csvEd input.ce { font:inherit; font-size:12.5px; width:100%; min-width:90px; max-width:440px; field-sizing:content; padding:4px 6px; border:1px solid transparent; border-radius:5px; background:transparent; }
   #csvEd input.ce:hover { border-color:var(--line); }
   #csvEd input.ce:focus { border-color:var(--accent); background:#fff; outline:none; }
-  #csvEd input.ce.wide { min-width:380px; }
+  #csvEd input.ce.wide { min-width:520px; max-width:900px; }
+  /* 상품정보 엑셀 편집 */
+  #infoEd { width:min(96vw,1040px); max-width:none; }
+  #infoEd header { font-family:inherit; flex-wrap:wrap; }
+  #infoEd .ie-wrap { max-height:68vh; overflow:auto; padding:6px 14px 10px; }
+  #infoEd table { border-collapse:collapse; width:100%; font-size:13px; }
+  #infoEd th { text-align:left; font-size:12px; color:var(--muted); font-weight:700; padding:6px 8px 6px 0; vertical-align:top; white-space:nowrap; width:1%; }
+  #infoEd td { padding:3px 4px; vertical-align:top; }
+  #infoEd td small { display:block; color:var(--muted); font-size:11px; }
+  #infoEd input { font:inherit; font-size:13px; width:100%; padding:5px 8px; border:1px solid var(--line); border-radius:6px; }
+  #infoEd input:focus { border-color:var(--accent); outline:none; }
+  #infoEd input.changed { background:#fff8e1; border-color:var(--warn-line); }
+  #infoEd .ie-ref { margin:6px 0 10px; padding:8px 10px; background:#f6f8f6; border-radius:8px; font-size:12.5px; }
+  #infoEd footer { display:flex; gap:8px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); font-size:13px; }
   #csvEd input.ce.changed { background:#fff8e1; border-color:var(--warn-line); }
   #csvEd tr.hit td { background:var(--bad-soft); }
   #csvEd footer { display:flex; gap:8px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); font-size:13px; }
@@ -293,10 +307,14 @@
 </div>
 
 <dialog id="preview"><header><span id="pvName"></span><button class="btn" id="pvClose">닫기</button></header><div id="pvBody"></div></dialog>
-<dialog id="csvEd" aria-labelledby="ceTitle"><header><b id="ceTitle">사이트 CSV 고치기</b><span class="muted small" id="ceFile"></span><button class="btn" id="ceClose">닫기</button></header>
+<dialog id="csvEd" aria-labelledby="ceTitle"><header><b id="ceTitle">사이트 파일 고치기</b><span class="muted small" id="ceFile"></span><button class="btn" id="ceClose">닫기</button></header>
   <div class="ce-bar"><input type="search" id="ceFind" placeholder="상품명·모델번호로 찾기" aria-label="찾기"><label><input type="checkbox" id="ceAll"> 모든 칸 보기</label><label><input type="checkbox" id="ceBad"> 검수 문제 상품만</label><span class="muted small" id="ceCount"></span></div>
   <div class="ce-wrap"><table id="ceTable"></table></div>
-  <footer><span class="muted small">고친 칸은 노란색. 저장하면 사이트 CSV가 바뀌고, 「고쳐서 업로드 완료」 때 사방넷 양식이 이 값으로 다시 만들어집니다.</span><span style="margin-left:auto"></span><button class="btn" id="ceCancel">취소</button><button class="btn primary" id="ceSave">저장</button></footer>
+  <footer><span class="muted small">고친 칸은 노란색. 저장하면 사이트 파일이 바뀌고, 「고쳐서 업로드 완료」 때 사방넷 양식이 이 값으로 다시 만들어집니다.</span><span style="margin-left:auto"></span><button class="btn" id="ceCancel">취소</button><button class="btn primary" id="ceSave">저장</button></footer>
+</dialog>
+<dialog id="infoEd" aria-labelledby="ieTitle"><header><b id="ieTitle">상품정보 엑셀 고치기</b><span class="muted small" id="ieFile"></span><button class="btn" id="ieClose">닫기</button></header>
+  <div class="ie-wrap"><div class="ie-ref" id="ieRef"></div><table id="ieTable"></table></div>
+  <footer><span class="muted small">옵션 값·실제 입고는 쉼표로 구분 (예: 4A,6A,8A). 실제 입고는 옵션 값에 있는 것만.</span><span style="margin-left:auto"></span><button class="btn" id="ieCancel">취소</button><button class="btn primary" id="ieSave">저장</button></footer>
 </dialog>
 
 <script>
@@ -760,7 +778,7 @@
     if (off.length) lines.push('', '만들지 않은 몰(끔): ' + off.join(', '));
     const warns = errs.concat(built.warns.map((w) => `${w.code} ${w.text}`));
     if (warns.length) lines.push('', '확인할 것:', ...warns.map((w) => '- ' + w));
-    zip.file('00_올리는순서.txt', '﻿' + lines.join('\r\n'));
+    zip.file('00_올리는순서.txt', '\ufeff' + lines.join('\r\n'));
     saveBlob(await zip.generateAsync({ type: 'blob' }), `몰별별도정보_${stamp()}.zip`);
   }
 
@@ -974,7 +992,7 @@
         ${['uploaded', 'downloaded', 'checked', 'approved_register', 'registered', 'approved_extra', 'approved_send'].includes(b.stage) ? `<button class="btn danger" data-act="stop" title="미니PC가 하던 일을 끊고 '확인 필요'로 돌립니다">■ 중지</button>` : ''}
       </div>
       ${out.some((f) => QC_FILES.includes(f.path)) ? '<div class="qc" id="qc"><div class="qc-head muted">검수 결과를 불러오는 중…</div></div>' : ''}
-      ${editable && src.some((f) => /\.csv$/i.test(f.path) && !f.path.includes('/')) ? '<div class="row" style="margin-top:10px"><button class="btn" data-csved="">✎ 사이트 CSV 고치기 (상품명·판매가·옵션 등)</button><span class="muted small">잘못 적힌 값을 여기서 바로 고칩니다.</span></div>' : ''}
+      ${editable && src.some(isSiteFile) ? '<div class="row" style="margin-top:10px"><button class="btn" data-csved="">✎ 사이트 파일 고치기 (상품명·판매가·옵션 등)</button><span class="muted small">잘못 적힌 값을 여기서 바로 고칩니다.</span></div>' : ''}
       <input type="file" id="qcFiles" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.xlsx,.xls,.csv" class="hidden"><input type="file" id="qcDir" webkitdirectory multiple class="hidden">
       ${editable ? `<div class="drop" id="drop">사진·엑셀 파일이나 폴더를 여기로 끌어 놓으세요<br>
         <button class="btn" id="pickFiles" style="margin-top:6px">파일 고르기</button> <button class="btn" id="pickDir" style="margin-top:6px">폴더 고르기</button>
@@ -993,9 +1011,16 @@
 
   // ---- 검수 결과: 미니PC 결과표(1차 검수·이카운트 입고수량)를 상품별로 묶어 보여 주고, 고칠 수 있는 건 여기서 바로 ----
   const QC_FILES = ['1차_검수_결과.csv', '이카운트_입고수량.csv'];
+  // 사이트 파일 = 차수 맨 위의 csv·xlsx (변환본·상품정보 제외)
+  const isSiteFile = (f) => f.area === 'src' && !f.path.includes('/') && (/\.csv$/i.test(f.path) || (/\.xlsx$/i.test(f.path) && !/^상품정보_/.test(f.path)));
+  // 상품 폴더의 상품정보 엑셀 (기본양식_ 은 진짜 상품정보가 없을 때만)
+  function infoFileOf(folder, src) {
+    const fs = src.filter((f) => f.path.startsWith(folder + '/') && /(^|\/)상품정보_.+\.xlsx$/i.test(f.path));
+    return fs.find((f) => !/상품정보_기본양식/.test(f.path)) || fs[0] || null;
+  }
   function parseCsv(text) {
     const rows = []; let row = [], cell = '', q = false;
-    text = text.replace(/^﻿/, '');
+    text = text.replace(/^\ufeff/, '');
     for (let i = 0; i < text.length; i++) {
       const c = text[i];
       if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
@@ -1023,9 +1048,9 @@
   // 문제 한 줄 → 고치는 방법 안내
   function qcHow(item, hasFolder) {
     const s = item.what + ' ' + item.text;
-    if (/대표 사진|등록용 사진/.test(s)) return hasFolder ? '이 상품 폴더에 「모델_00 · _0012 · _01 · _02」 사진을 올리세요.' : '사진 폴더가 이 차수에 없습니다. 상품 폴더를 올리거나, 이번에 등록하지 않을 상품이면 사이트 CSV에서 빼세요.';
+    if (/대표 사진|등록용 사진/.test(s)) return hasFolder ? '이 상품 폴더에 「모델_00 · _0012 · _01 · _02」 사진을 올리세요.' : '사진 폴더가 이 차수에 없습니다. 상품 폴더를 올리거나, 이번에 등록하지 않을 상품이면 사이트 파일에서 빼세요.';
     if (/상품정보_.*없음/.test(s)) return '상품정보_모델.xlsx를 이 상품 폴더에 올리면 사이즈·입고 대조를 합니다 (없어도 등록은 가능).';
-    if (/등록 파일/.test(item.what)) return '사이트 CSV에 이 상품이 없습니다. 이번에 안 올릴 상품이면 폴더를 빼고, 올릴 상품이면 사이트 CSV에 넣어 다시 올리세요.';
+    if (/등록 파일/.test(item.what)) return '사이트 파일에 이 상품이 없습니다. 이번에 안 올릴 상품이면 폴더를 빼고, 올릴 상품이면 사이트 파일에 넣어 다시 올리세요.';
     if (/사이즈|입고 사이즈/.test(item.what)) return '상품정보 엑셀의 옵션·입고 사이즈와 사이트 옵션이 같게 고쳐 이 상품 폴더에 다시 올리세요.';
     if (/필웨이가/.test(item.what)) return '「업로드 완료」를 다시 누르면 필웨이가 입력 창이 뜹니다.';
     if (/이카운트/.test(s) || item.src === 'stock') return '이카운트 품목·재고를 확인하세요 (품번 100% 일치만 인정, 사이즈 표기 TU·단품·FREE는 같은 것으로 봄).';
@@ -1054,6 +1079,7 @@
       .sort((a, z) => (z.bad - a.bad) || a.model.localeCompare(z.model, 'ko'));
     const nBad = groups.filter((g) => g.bad).length, nWarn = groups.length - nBad;
     const csvs = src.filter((f) => /\.csv$/i.test(f.path) && !f.path.includes('/'));
+    const sites = src.filter(isSiteFile);
     const rowHtml = (g) => {
       const noFolder = !g.folders.length && g.model !== '(차수 전체)';
       const needPhoto = g.its.some((x) => /대표 사진|등록용 사진|상품정보_.*없음|사이즈/.test(x.what + x.text));
@@ -1066,7 +1092,9 @@
           if (csvs.length) fixes.push(`<button class="danger" data-qc="dropRow" data-model="${esc(g.model.replace(/\s*\[[^\]]*\]\s*$/, ''))}">사이트 CSV에서 빼기</button>`);
         }
         if (notInSite && g.folders.length) fixes.push(`<button class="danger" data-qc="dropDir" data-folder="${esc(g.folders[0])}">이 폴더 빼기</button>`);
-        if (!notInSite && g.model !== '(차수 전체)' && csvs.length) fixes.push(`<button data-csved="${esc(g.model.replace(/\s*\[[^\]]*\]\s*$/, ''))}">상품 정보 고치기</button>`);
+        if (!notInSite && g.model !== '(차수 전체)' && sites.length) fixes.push(`<button data-csved="${esc(g.model.replace(/\s*\[[^\]]*\]\s*$/, ''))}">사이트 상품 정보 고치기</button>`);
+        const info = g.folders.length === 1 && infoFileOf(g.folders[0], src);
+        if (info) fixes.push(`<button data-infoed="${esc(info.path)}" data-model="${esc(g.model)}">상품정보 엑셀 고치기</button>`);
       }
       const where = g.folders.length ? `<small>📁 ${esc(g.folders.join(' / '))}</small>` : g.model === '(차수 전체)' ? '' : '<small>이 차수에 상품 폴더 없음</small>';
       return `<div class="qc-row ${g.bad ? 'bad' : 'warn'}"><div class="qc-model">${esc(g.model)}${where}</div>
@@ -1088,18 +1116,35 @@
   const CE_KEY = /상품명|브랜드|판매가|가격|옵션|모델|품번|색상|원산지|소재|카테고리|시즌|성별/;
   let ce = null; // { file, head, rows, orig, badKeys:Set }
   const csvCell = (v) => /[",\r\n]|^\s|\s$/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-  async function openCsvEditor(focusModel) {
-    const csvs = current.files.filter((f) => f.area === 'src' && /\.csv$/i.test(f.path) && !f.path.includes('/'));
-    if (!csvs.length) return say('이 차수에 사이트 CSV가 없습니다.');
-    // 고를 파일: 모델이 들어 있는 첫 CSV, 없으면 첫 CSV
-    let pick = null, data = null;
-    for (const f of csvs) {
-      const bytes = new Uint8Array(await (await api(`/api/files/${encodeURIComponent(current.id)}/src/${encPath(f.path)}`)).arrayBuffer());
+  // 엑셀 셀 → 글자
+  const xText = (v) => v == null ? '' : typeof v === 'object' ? (v.richText ? v.richText.map((t) => t.text).join('') : v.text ?? v.result ?? (v instanceof Date ? v.toISOString().slice(0, 10) : '')) : String(v);
+  async function loadSiteFile(f) {
+    const bytes = new Uint8Array(await (await api(`/api/files/${encodeURIComponent(current.id)}/src/${encPath(f.path)}`)).arrayBuffer());
+    if (/\.csv$/i.test(f.path)) {
       let text; try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { text = new TextDecoder('euc-kr').decode(bytes); }
-      const rows = parseCsv(text);
-      const hit = !!focusModel && rows.some((r) => r.some((c) => nsp(c).includes(nsp(focusModel))));
-      if (!pick || hit) { pick = f; data = { rows }; }
-      if (hit || !focusModel) break;   // 그 모델이 든 CSV를 찾았거나, 모델 지정이 없으면 첫 CSV
+      return { kind: 'csv', rows: parseCsv(text) };
+    }
+    await loadLib('assets/libs/exceljs-4.4.0.min.js');
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(bytes.buffer);
+    const ws = wb.worksheets[0], rows = [];
+    const width = ws.columnCount;
+    ws.eachRow({ includeEmpty: false }, (row, i) => {
+      const r = []; for (let c = 1; c <= width; c++) r.push(xText(row.getCell(c).value));
+      rows[i - 1] = r;
+    });
+    for (let i = 0; i < rows.length; i++) if (!rows[i]) rows[i] = new Array(width).fill('');
+    return { kind: 'xlsx', rows, wb, ws };
+  }
+  async function openCsvEditor(focusModel) {
+    const files = current.files.filter((f) => f.area === 'src' && isSiteFile(f));
+    if (!files.length) return say('이 차수에 사이트 파일(csv·xlsx)이 없습니다.');
+    // 고를 파일: 모델이 들어 있는 첫 파일, 없으면 첫 파일
+    let pick = null, data = null;
+    for (const f of files) {
+      const d = await loadSiteFile(f);
+      const hit = !!focusModel && d.rows.some((r) => r.some((c) => nsp(c).includes(nsp(focusModel))));
+      if (!pick || hit) { pick = f; data = d; }
+      if (hit || !focusModel) break;   // 그 모델이 든 파일을 찾았거나, 모델 지정이 없으면 첫 파일
     }
     const head = data.rows.shift() || [];
     const width = Math.max(head.length, ...data.rows.map((r) => r.length));
@@ -1109,7 +1154,7 @@
     const badKeys = new Set();
     const qcRows = [...document.querySelectorAll('#qc .qc-row.bad .qc-model')].map((e) => e.firstChild && e.firstChild.textContent.replace(/\s*\[[^\]]*\]\s*$/, '')).filter(Boolean);
     qcRows.forEach((m) => badKeys.add(nsp(m)));
-    ce = { file: pick, head, rows, orig: rows.map((r) => r.slice()), badKeys };
+    ce = { file: pick, kind: data.kind, wb: data.wb, ws: data.ws, head, rows, orig: rows.map((r) => r.slice()), badKeys };
     $('#ceFile').textContent = pick.path + ` · ${rows.length}개 상품`;
     $('#ceFind').value = focusModel || ''; $('#ceAll').checked = false; $('#ceBad').checked = false;
     drawCsvEditor();
@@ -1124,12 +1169,12 @@
     const list = ce.rows.map((r, i) => [r, i]).filter(([r]) => (!q || r.some((c) => nsp(c).includes(q))) && (!onlyBad || ceRowHit(r)));
     $('#ceCount').textContent = `${list.length} / ${ce.rows.length}개 상품 · 칸 ${cols.length}개`;
     $('#ceTable').innerHTML = `<thead><tr><th>#</th>${cols.map((c) => `<th>${esc(ce.head[c])}</th>`).join('')}</tr></thead><tbody>${
-      list.map(([r, i]) => `<tr class="${ceRowHit(r) ? 'hit' : ''}"><td class="no">${i + 2}</td>${cols.map((c) => `<td><input class="ce${c === nameCol ? ' wide' : ''}${r[c] !== ce.orig[i][c] ? ' changed' : ''}" data-r="${i}" data-c="${c}" value="${esc(r[c])}" aria-label="${esc(ce.head[c])} ${i + 2}행"></td>`).join('')}</tr>`).join('')}</tbody>`;
+      list.map(([r, i]) => `<tr class="${ceRowHit(r) ? 'hit' : ''}"><td class="no">${i + 2}</td>${cols.map((c) => `<td><input class="ce${c === nameCol ? ' wide' : ''}${r[c] !== ce.orig[i][c] ? ' changed' : ''}" data-r="${i}" data-c="${c}" value="${esc(r[c])}" title="${esc(r[c])}" aria-label="${esc(ce.head[c])} ${i + 2}행"></td>`).join('')}</tr>`).join('')}</tbody>`;
   }
   $('#ceTable').addEventListener('input', (e) => {
     const t = e.target; if (!t.matches('input.ce')) return;
     const r = +t.dataset.r, c = +t.dataset.c;
-    ce.rows[r][c] = t.value; t.classList.toggle('changed', t.value !== ce.orig[r][c]);
+    ce.rows[r][c] = t.value; t.title = t.value; t.classList.toggle('changed', t.value !== ce.orig[r][c]);
   });
   for (const id of ['ceFind', 'ceAll', 'ceBad']) $('#' + id).addEventListener(id === 'ceFind' ? 'input' : 'change', () => ce && drawCsvEditor());
   const ceClose = () => {
@@ -1144,16 +1189,102 @@
     const changes = [];
     ce.rows.forEach((r, i) => r.forEach((v, c) => { if (v !== ce.orig[i][c]) changes.push(`${i + 2}행 ${ce.head[c]}: ${ce.orig[i][c] || '(빈칸)'} → ${v || '(빈칸)'}`); }));
     if (!changes.length) { $('#csvEd').close(); ce = null; return; }
-    if (!confirm(`사이트 CSV에서 ${changes.length}칸을 고칩니다.\n\n${changes.slice(0, 12).join('\n')}${changes.length > 12 ? `\n… 외 ${changes.length - 12}칸` : ''}\n\n저장할까요?`)) return;
-    const text = '﻿' + [ce.head, ...ce.rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+    if (!confirm(`사이트 파일(${ce.file.path})에서 ${changes.length}칸을 고칩니다.\n\n${changes.slice(0, 12).join('\n')}${changes.length > 12 ? `\n… 외 ${changes.length - 12}칸` : ''}\n\n저장할까요?`)) return;
+    let body, ctype;
+    if (ce.kind === 'csv') {
+      body = new TextEncoder().encode('\ufeff' + [ce.head, ...ce.rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n'); ctype = 'text/csv';
+    } else {
+      // 엑셀: 바뀐 칸만 그 자리에 씀 (숫자였던 칸은 숫자로)
+      ce.rows.forEach((r, i) => r.forEach((v, c) => {
+        if (v === ce.orig[i][c]) return;
+        const cell = ce.ws.getCell(i + 2, c + 1);
+        cell.value = typeof cell.value === 'number' && /^-?\d+(\.\d+)?$/.test(v.replace(/,/g, '')) ? Number(v.replace(/,/g, '')) : v;
+      }));
+      body = await ce.wb.xlsx.writeBuffer(); ctype = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    }
     try {
       $('#ceSave').disabled = true;
-      await api(`/api/files/${encodeURIComponent(current.id)}/src/${encPath(ce.file.path)}`, { method: 'PUT', body: new TextEncoder().encode(text), headers: { 'Content-Type': 'text/csv' } });
+      await api(`/api/files/${encodeURIComponent(current.id)}/src/${encPath(ce.file.path)}`, { method: 'PUT', body, headers: { 'Content-Type': ctype } });
       $('#csvEd').close(); ce = null;
-      say(`사이트 CSV ${changes.length}칸을 고쳤습니다. 다 고쳤으면 「고쳐서 업로드 완료」를 누르세요.`, 'ok');
+      say(`사이트 파일 ${changes.length}칸을 고쳤습니다. 다 고쳤으면 「고쳐서 업로드 완료」를 누르세요.`, 'ok');
       await openBatch(current.id);
     } catch (x) { say(x.message); } finally { $('#ceSave').disabled = false; }
   };
+  // ---- 상품정보 엑셀(사진 자동화 양식) 편집: C열 항목 이름 옆 칸(D, 옵션은 D·E·F, 카테고리는 D~H) ----
+  // 미니PC 1차 검수(batch_check.read_info)와 같은 칸을 읽고 씀
+  const IE_FIELDS = [
+    [/^브랜드$/, 'D'], [/^소재$/, 'D'], [/^원산지$/, 'D'], [/^키즈상품여부/, 'D'],
+    [/^옵션\s*\d\s*줄/, 'DEF', ['옵션 이름', '옵션 값 (쉼표)', '실제 입고 (쉼표)']],
+    [/^카테고리$/, 'DEFGH'],
+    [/^(브랜드한글|품목|수입여부|제조년월|색상|구성품|수납공간)/, 'D'],
+  ];
+  let ie = null; // { file, wb, ws, cells:[{addr, label, sub, orig, val}] }
+  async function openInfoEditor(path, model) {
+    await loadLib('assets/libs/exceljs-4.4.0.min.js');
+    const buf = await (await api(`/api/files/${encodeURIComponent(current.id)}/src/${encPath(path)}`)).arrayBuffer();
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
+    const ws = wb.worksheets[0], cells = [];
+    for (let r = 1; r <= Math.min(ws.rowCount, 80); r++) {
+      const label = xText(ws.getCell(r, 3).value).trim();
+      if (!label) continue;
+      const f = IE_FIELDS.find(([re]) => re.test(label.replace(/\s+/g, ' ')));
+      if (!f) continue;
+      [...f[1]].forEach((col, k) => {
+        const addr = col + r, v = xText(ws.getCell(addr).value);
+        cells.push({ addr, row: r, label, sub: f[2] ? f[2][k] : (f[1].length > 1 ? `${k + 1}` : ''), orig: v, val: v });
+      });
+    }
+    if (!cells.length) return say('상품정보 양식의 항목(C열)을 찾지 못했습니다. 엑셀을 받아 직접 고쳐 주세요.');
+    ie = { file: path, wb, ws, cells };
+    $('#ieFile').textContent = path;
+    const qcRow = [...document.querySelectorAll('#qc .qc-row')].find((x) => x.querySelector('.qc-model').firstChild.textContent === model);
+    $('#ieRef').innerHTML = qcRow ? `<b>${esc(model)}</b> 검수 결과<br>${esc(qcRow.querySelector('.qc-items').innerText).replace(/\n/g, '<br>')}` : `<b>${esc(model || '')}</b>`;
+    const byRow = new Map(); cells.forEach((c, i) => { if (!byRow.has(c.row)) byRow.set(c.row, []); byRow.get(c.row).push([c, i]); });
+    $('#ieTable').innerHTML = [...byRow.values()].map((list) => `<tr><th>${esc(list[0][0].label)}</th>${list.length > 1
+      ? `<td><div style="display:grid;grid-template-columns:${list.length > 3 ? 'repeat(auto-fill,minmax(240px,1fr))' : `repeat(${list.length},minmax(0,1fr))`};gap:6px">${list.map(([c, i]) => `<label><small>${esc(c.sub)}</small><input data-i="${i}" value="${esc(c.val)}" title="${esc(c.val)}" aria-label="${esc(c.label)} ${esc(c.sub)}"></label>`).join('')}</div></td>`
+      : `<td><input data-i="${list[0][1]}" value="${esc(list[0][0].val)}" title="${esc(list[0][0].val)}" aria-label="${esc(list[0][0].label)}"></td>`}</tr>`).join('');
+    $('#infoEd').showModal();
+  }
+  $('#ieTable').addEventListener('input', (e) => {
+    const t = e.target; if (!t.matches('input[data-i]') || !ie) return;
+    const c = ie.cells[+t.dataset.i]; c.val = t.value; t.title = t.value; t.classList.toggle('changed', c.val !== c.orig);
+  });
+  const ieClose = () => {
+    const n = ie ? ie.cells.filter((c) => c.val !== c.orig).length : 0;
+    if (n && !confirm(`고친 칸 ${n}개를 저장하지 않고 닫습니다.`)) return;
+    $('#infoEd').close(); ie = null;
+  };
+  $('#ieClose').onclick = ieClose; $('#ieCancel').onclick = ieClose;
+  $('#infoEd').addEventListener('cancel', (e) => { e.preventDefault(); ieClose(); });
+  $('#ieSave').onclick = async () => {
+    if (!ie) return;
+    const ch = ie.cells.filter((c) => c.val !== c.orig);
+    if (!ch.length) { $('#infoEd').close(); ie = null; return; }
+    // 옵션 줄: 실제 입고는 옵션 값에 있는 것만 (미니PC 검수의 「입고 사이즈」 문제와 같은 기준)
+    const warn = [];
+    for (const r of new Set(ie.cells.filter((c) => /^옵션/.test(c.label)).map((c) => c.row))) {
+      const [, vals, stock] = ie.cells.filter((c) => c.row === r).map((c) => c.val.split(',').map((x) => x.trim().toUpperCase()).filter(Boolean));
+      const bad = (stock || []).filter((s) => !(vals || []).includes(s));
+      if (bad.length) warn.push(`${r}행 실제 입고 ${bad.join(',')} 가 옵션 값에 없음`);
+    }
+    if (!confirm(`상품정보 엑셀에서 ${ch.length}칸을 고칩니다.\n\n${ch.slice(0, 12).map((c) => `${c.addr} ${c.label}${c.sub ? ' ' + c.sub : ''}: ${c.orig || '(빈칸)'} → ${c.val || '(빈칸)'}`).join('\n')}${warn.length ? `\n\n⚠ ${warn.join('\n⚠ ')}` : ''}\n\n저장할까요?`)) return;
+    for (const c of ch) {
+      const cell = ie.ws.getCell(c.addr);
+      cell.value = (typeof cell.value === 'number' || /가격/.test(c.label)) && /^\d+$/.test(c.val.replace(/,/g, '')) ? Number(c.val.replace(/,/g, '')) : c.val;
+    }
+    try {
+      $('#ieSave').disabled = true;
+      await api(`/api/files/${encodeURIComponent(current.id)}/src/${encPath(ie.file)}`, { method: 'PUT', body: await ie.wb.xlsx.writeBuffer(), headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } });
+      $('#infoEd').close(); ie = null;
+      say(`상품정보 엑셀 ${ch.length}칸을 고쳤습니다. 다 고쳤으면 「고쳐서 업로드 완료」를 누르세요.`, 'ok');
+      await openBatch(current.id);
+    } catch (x) { say(x.message); } finally { $('#ieSave').disabled = false; }
+  };
+  $('#detail').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-infoed]'); if (!t || !current) return;
+    e.stopPropagation();
+    openInfoEditor(t.dataset.infoed, t.dataset.model || '').catch((x) => say(x.message));
+  }, true);
   $('#detail').addEventListener('click', (e) => {
     const t = e.target.closest('[data-csved]'); if (!t || !current) return;
     e.stopPropagation();
