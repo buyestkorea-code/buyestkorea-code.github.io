@@ -125,7 +125,11 @@
         const noBrand = (r.noBrand || []).includes(brandName);
         const ctx = noBrand ? { ...ctxBase, '영문브랜드': '', '국문브랜드': '' } : ctxBase;
         const f = fill(r.nameTpl, ctx);
-        if (f.missing) skip = f.missing;
+        if (f.missing) {
+          // 12-03 Codex #11: 상품명만 못 만들면 가격·인증번호는 넣고 상품명만 비움. 일본어 상품명 몰(바이마)은 몰 전체를 뺌.
+          if (/_일본어/.test(r.nameTpl)) skip = f.missing;
+          else warns.push(`${r.mall}: ${f.missing} → 상품명은 비워 둠(가격·인증번호만 넣음). 브랜드표에 추가 후 다시 만들거나 승인 전에 확인`);
+        }
         else {
           let t = f.text;
           for (const [from, to] of r.replace || []) if (from) t = t.split(from).join(to ?? '');

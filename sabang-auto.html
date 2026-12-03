@@ -573,7 +573,7 @@
     s.onerror = () => { delete libs[src]; rej(new Error('엑셀 도구를 불러오지 못했습니다. 새로고침(Ctrl+F5) 후 다시 해 주세요.')); };
     document.head.appendChild(s);
   }));
-  const needExcel = () => Promise.all([loadLib('assets/sabang-extra.js'), loadLib('assets/libs/exceljs-4.4.0.min.js')]);
+  const needExcel = () => Promise.all([loadLib('assets/sabang-extra.js?v=20261203b'), loadLib('assets/libs/exceljs-4.4.0.min.js')]);
   const saveBlob = (blob, name) => { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
   const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
   const cellText = (v) => v == null ? '' : typeof v === 'object' ? (v.richText ? v.richText.map((t) => t.text).join('') : v.text ?? v.result ?? '') : String(v);
@@ -1059,15 +1059,18 @@
   }
   async function loadQc(b, editable) {
     const src = b.files.filter((f) => f.area === 'src');
-    const items = [];
+    const items = [], folderHint = new Map();
     for (const name of QC_FILES) {
       if (!b.files.some((f) => f.area === 'out' && f.path === name)) continue;
       const text = await (await api(`/api/files/${encodeURIComponent(b.id)}/out/${encodeURIComponent(name)}`)).text();
       const rows = parseCsv(text), head = rows.shift() || [];
       const ix = (k) => head.findIndex((h) => h.replace(/\s/g, '').startsWith(k));
       if (name === QC_FILES[0]) {
-        const [m, v, w, s, t] = ['모델', '판정', '항목', '근거', '내용'].map(ix);
-        for (const r of rows) if (r[v] === '문제' || r[v] === '주의') items.push({ model: r[m], level: r[v], what: r[w], text: r[t], ref: r[s], src: 'check' });
+        const [m, v, w, s, t, d] = ['모델', '판정', '항목', '근거', '내용', '상품폴더'].map(ix);
+        for (const r of rows) {
+          if (d >= 0 && r[d]) folderHint.set(r[m], r[d]);   // 12-03 Codex #9: 검수표가 정한 이 상품의 폴더
+          if (r[v] === '문제' || r[v] === '주의') items.push({ model: r[m], level: r[v], what: r[w], text: r[t], ref: r[s], src: 'check' });
+        }
       } else {
         const [m, o, v, t] = ['모델', '사이즈', '판정', '메모'].map(ix);
         for (const r of rows) if (r[v] === '문제' || r[v] === '주의') items.push({ model: r[m], level: r[v], what: '이카운트 입고수량' + (r[o] ? ` (${r[o]})` : ''), text: r[t], src: 'stock' });
@@ -1075,7 +1078,7 @@
     }
     const by = new Map();
     for (const it of items) { if (!by.has(it.model)) by.set(it.model, []); by.get(it.model).push(it); }
-    const groups = [...by.entries()].map(([model, its]) => ({ model, its, bad: its.some((x) => x.level === '문제'), folders: model === '(차수 전체)' ? [] : foldersOf(model, src) }))
+    const groups = [...by.entries()].map(([model, its]) => ({ model, its, bad: its.some((x) => x.level === '문제'), folders: model === '(차수 전체)' ? [] : (folderHint.has(model) && src.some((f) => f.path.startsWith(folderHint.get(model) + '/')) ? [folderHint.get(model)] : foldersOf(model, src)) }))
       .sort((a, z) => (z.bad - a.bad) || a.model.localeCompare(z.model, 'ko'));
     const nBad = groups.filter((g) => g.bad).length, nWarn = groups.length - nBad;
     const csvs = src.filter((f) => /\.csv$/i.test(f.path) && !f.path.includes('/'));
@@ -1089,10 +1092,10 @@
         if (g.folders.length === 1 && needPhoto) fixes.push(`<button data-qc="files" data-folder="${esc(g.folders[0])}">이 상품 폴더에 파일 올리기</button>`);
         if (noFolder && !notInSite && g.its.some((x) => /대표 사진/.test(x.text))) {
           fixes.push(`<button data-qc="dir">상품 폴더 올리기</button>`);
-          if (csvs.length) fixes.push(`<button class="danger" data-qc="dropRow" data-model="${esc(g.model.replace(/\s*\[[^\]]*\]\s*$/, ''))}">사이트 CSV에서 빼기</button>`);
+          if (csvs.length) fixes.push(`<button class="danger" data-qc="dropRow" data-model="${esc(g.model)}">사이트 CSV에서 빼기</button>`);
         }
         if (notInSite && g.folders.length) fixes.push(`<button class="danger" data-qc="dropDir" data-folder="${esc(g.folders[0])}">이 폴더 빼기</button>`);
-        if (!notInSite && g.model !== '(차수 전체)' && sites.length) fixes.push(`<button data-csved="${esc(g.model.replace(/\s*\[[^\]]*\]\s*$/, ''))}">사이트 상품 정보 고치기</button>`);
+        if (!notInSite && g.model !== '(차수 전체)' && sites.length) fixes.push(`<button data-csved="${esc(g.model)}">사이트 상품 정보 고치기</button>`);
         const info = g.folders.length === 1 && infoFileOf(g.folders[0], src);
         if (info) fixes.push(`<button data-infoed="${esc(info.path)}" data-model="${esc(g.model)}">상품정보 엑셀 고치기</button>`);
       }
@@ -1135,7 +1138,10 @@
     for (let i = 0; i < rows.length; i++) if (!rows[i]) rows[i] = new Array(width).fill('');
     return { kind: 'xlsx', rows, wb, ws };
   }
-  async function openCsvEditor(focusModel) {
+  async function openCsvEditor(focus) {
+    // 12-03 Codex #9: 「모델 [4A,6A]」면 모델로 찾고, 그 사이즈가 다 들어 있는 줄만 보여 줌
+    const fm = /^(.*?)\s*\[([^\]]*)\]\s*$/.exec(focus || '');
+    const focusModel = fm ? fm[1] : focus, focusSizes = fm ? fm[2].split(',').map((x) => x.trim().toUpperCase()).filter(Boolean) : [];
     const files = current.files.filter((f) => f.area === 'src' && isSiteFile(f));
     if (!files.length) return say('이 차수에 사이트 파일(csv·xlsx)이 없습니다.');
     // 고를 파일: 모델이 들어 있는 첫 파일, 없으면 첫 파일
@@ -1154,7 +1160,7 @@
     const badKeys = new Set();
     const qcRows = [...document.querySelectorAll('#qc .qc-row.bad .qc-model')].map((e) => e.firstChild && e.firstChild.textContent.replace(/\s*\[[^\]]*\]\s*$/, '')).filter(Boolean);
     qcRows.forEach((m) => badKeys.add(nsp(m)));
-    ce = { file: pick, kind: data.kind, wb: data.wb, ws: data.ws, head, rows, orig: rows.map((r) => r.slice()), badKeys };
+    ce = { file: pick, kind: data.kind, wb: data.wb, ws: data.ws, head, rows, orig: rows.map((r) => r.slice()), badKeys, focusModel: focusModel || '', focusSizes };
     $('#ceFile').textContent = pick.path + ` · ${rows.length}개 상품`;
     $('#ceFind').value = focusModel || ''; $('#ceAll').checked = false; $('#ceBad').checked = false;
     drawCsvEditor();
@@ -1166,8 +1172,10 @@
     let cols = ce.head.map((h, i) => i).filter((i) => all || CE_KEY.test(ce.head[i]));
     if (!cols.length) cols = ce.head.map((h, i) => i).slice(0, 8);
     const nameCol = ce.head.findIndex((h) => /상품명/.test(h));
-    const list = ce.rows.map((r, i) => [r, i]).filter(([r]) => (!q || r.some((c) => nsp(c).includes(q))) && (!onlyBad || ceRowHit(r)));
-    $('#ceCount').textContent = `${list.length} / ${ce.rows.length}개 상품 · 칸 ${cols.length}개`;
+    const bySize = ce.focusSizes.length && q === nsp(ce.focusModel);
+    const sizeOk = (r) => { const t = new Set(r.join(' ').toUpperCase().split(/[^0-9A-Z가-힣]+/)); return ce.focusSizes.every((z) => t.has(z)); };
+    const list = ce.rows.map((r, i) => [r, i]).filter(([r]) => (!q || r.some((c) => nsp(c).includes(q))) && (!onlyBad || ceRowHit(r)) && (!bySize || sizeOk(r)));
+    $('#ceCount').textContent = `${list.length} / ${ce.rows.length}개 상품 · 칸 ${cols.length}개` + (bySize ? ` · 사이즈 ${ce.focusSizes.join(',')} 줄만` : '');
     $('#ceTable').innerHTML = `<thead><tr><th>#</th>${cols.map((c) => `<th>${esc(ce.head[c])}</th>`).join('')}</tr></thead><tbody>${
       list.map(([r, i]) => `<tr class="${ceRowHit(r) ? 'hit' : ''}"><td class="no">${i + 2}</td>${cols.map((c) => `<td><input class="ce${c === nameCol ? ' wide' : ''}${r[c] !== ce.orig[i][c] ? ' changed' : ''}" data-r="${i}" data-c="${c}" value="${esc(r[c])}" title="${esc(r[c])}" aria-label="${esc(ce.head[c])} ${i + 2}행"></td>`).join('')}</tr>`).join('')}</tbody>`;
   }
@@ -1306,9 +1314,15 @@
       }
       if (k === 'dropRow') {
         // 사이트 CSV에서 이 모델이 들어 있는 줄을 지움. 모델번호는 영문·숫자라 원래 글자 인코딩(EUC-KR 등)을 바꾸지 않고 바이트 그대로 지움
-        const model = t.dataset.model, enc = new TextEncoder();
+        // 12-03(Codex 점검 ⑧): 품번이 「들어 있는」 줄이 아니라 품번이 낱말로 딱 맞는 줄만 (ABC123 이 ABC1234 줄을 지우지 않게).
+        //   같은 품번 여러 상품이면 「품번 [사이즈들]」의 사이즈가 모두 있는 줄만 (키즈 4A~10A 를 빼도 키즈여성 12A·14A 는 남게)
+        const full = t.dataset.model, model = full.replace(/\s*\[[^\]]*\]\s*$/, ''), enc = new TextEncoder();
+        const sizes = (/\[([^\]]*)\]\s*$/.exec(full) || [, ''])[1].split(',').map((x) => x.trim()).filter((x) => x && x !== '옵션 없음');
         const pats = [...new Set([model, model.replace(/\s+/g, '')])].map((p) => enc.encode(p));
-        const has = (line, pat) => { outer: for (let i = 0; i + pat.length <= line.length; i++) { for (let j = 0; j < pat.length; j++) if (line[i + j] !== pat[j]) continue outer; return true; } return false; };
+        const word = (c) => c === undefined || !((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)); // 앞뒤가 영문·숫자가 아님
+        const has = (line, pat) => { outer: for (let i = 0; i + pat.length <= line.length; i++) { for (let j = 0; j < pat.length; j++) if (line[i + j] !== pat[j]) continue outer; if (word(line[i - 1]) && word(line[i + pat.length])) return true; } return false; };
+        const sizeOk = (ln) => !sizes.length || sizes.every((s) => has(ln, enc.encode(s)));
+        const show = (ln) => { let s; try { s = new TextDecoder('utf-8', { fatal: true }).decode(ln); } catch { s = new TextDecoder('euc-kr').decode(ln); } return s.replace(/^﻿/, '').split(',')[0].replace(/"/g, '').slice(0, 70); };
         const csvs = current.files.filter((f) => f.area === 'src' && /\.csv$/i.test(f.path) && !f.path.includes('/'));
         let removed = 0; const plan = [];
         for (const f of csvs) {
@@ -1320,12 +1334,14 @@
             else if (buf[i] === 10 && !inq) { lines.push(buf.subarray(s, i + 1)); s = i + 1; }
           }
           if (s < buf.length) lines.push(buf.subarray(s));
-          const keep = lines.filter((ln, i) => i === 0 || !pats.some((p) => has(ln, p)));
-          if (keep.length < lines.length) plan.push({ f, keep, n: lines.length - keep.length });
+          const drop = (ln, i) => i > 0 && pats.some((p) => has(ln, p)) && sizeOk(ln);
+          const gone = lines.filter(drop), keep = lines.filter((ln, i) => !drop(ln, i));
+          if (gone.length) plan.push({ f, keep, n: gone.length, names: gone.map(show) });
         }
         const total = plan.reduce((x, p) => x + p.n, 0);
-        if (!total) return say(`사이트 CSV에서 「${model}」 줄을 찾지 못했습니다. CSV를 직접 고쳐 다시 올려 주세요.`);
-        if (!confirm(`사이트 CSV에서 「${model}」이 들어 있는 ${total}줄을 지웁니다.\n(${plan.map((p) => p.f.path).join(', ')})\n\n「고쳐서 업로드 완료」를 누르면 사방넷 양식이 다시 만들어집니다. 진행할까요?`)) return;
+        if (!total) return say(`사이트 CSV에서 「${full}」 줄을 찾지 못했습니다. CSV를 직접 고쳐 다시 올려 주세요.`);
+        const list = plan.flatMap((p) => p.names.map((n) => `· ${n}  (${p.f.path})`));
+        if (!confirm(`사이트 CSV에서 아래 ${total}줄을 지웁니다.\n${list.slice(0, 10).join('\n')}${list.length > 10 ? `\n… 외 ${list.length - 10}줄` : ''}\n\n「고쳐서 업로드 완료」를 누르면 사방넷 양식이 다시 만들어집니다. 진행할까요?`)) return;
         for (const p of plan) {
           const size = p.keep.reduce((x, l) => x + l.length, 0), outb = new Uint8Array(size); let o = 0;
           for (const l of p.keep) { outb.set(l, o); o += l.length; }
@@ -1431,9 +1447,14 @@
         else if (r) results.push({ ...r, from: f.path });
       }
     }
+    const oldConv = src.filter((x) => x.path.startsWith(CONV_DIR));
     if (!results.length) {
       if (already) return true;
-      return confirm('자사몰 등록 파일(상품명·브랜드명·판매가 열)이나 변환된 사방넷 양식이 없습니다.\n이대로 보내면 미니PC가 판매가를 정할 수 없어 「확인 필요」가 됩니다.\n그래도 업로드 완료할까요?');
+      // 12-03(Codex 점검 ⑥): 사이트 파일을 지웠는데 예전 변환본이 남아 있으면, 예전 가격·상품명으로 진행될 수 있음 → 같이 지움
+      if (!confirm('자사몰 등록 파일(상품명·브랜드명·판매가 열)이나 변환된 사방넷 양식이 없습니다.\n이대로 보내면 미니PC가 판매가를 정할 수 없어 「확인 필요」가 됩니다.'
+        + (oldConv.length ? `\n(예전에 만든 변환본 ${oldConv.length}개는 지금 원본과 맞지 않아 지웁니다.)` : '') + '\n그래도 업로드 완료할까요?')) return false;
+      for (const f of oldConv) await api(base + encPath(f.path), { method: 'DELETE' });
+      return true;
     }
     const problems = results.flatMap((r) => r.problems);
     const lines = problems.slice(0, 8).map((p) => `${p.row}행 ${p.items.join(', ')} — ${p.name}`).join('\n') + (problems.length > 8 ? `\n… 외 ${problems.length - 8}건` : '');
@@ -1442,8 +1463,8 @@
       return false;
     }
     if (problems.length && !confirm(`변환은 됐지만 확인할 항목이 있습니다.\n\n${lines}\n\n「사방넷 기초등록」 메뉴에서 값을 저장한 뒤 다시 누르는 것을 권합니다.\n이대로 보낼까요?`)) return false;
-    // 예전 변환본은 지우고 새로 올림 (같은 모델이 두 번 들어가지 않게)
-    for (const f of src.filter((x) => x.path.startsWith(CONV_DIR))) await api(base + encPath(f.path), { method: 'DELETE' });
+    // 새 변환본을 먼저 다 올린 뒤, 이번에 만들지 않은 예전 변환본을 지움 (같은 모델이 두 번 들어가지 않게)
+    // 12-03(Codex 점검 ⑥): 중간에 실패하면 예외로 끝나 「업로드 완료」로 넘어가지 않음 → 미니PC가 섞인 변환본을 받지 않음. 다시 누르면 처음부터
     const used = new Set();
     for (const r of results) {
       let name = r.fileName;
@@ -1451,6 +1472,7 @@
       used.add(name);
       await api(base + encPath(CONV_DIR + name), { method: 'PUT', body: r.buffer, headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } });
     }
+    for (const f of oldConv) if (!used.has(f.path.slice(CONV_DIR.length))) await api(base + encPath(f.path), { method: 'DELETE' });
     const eco = results.reduce((s, r) => s + r.eco, 0);
     if (eco) alert(`⚠ 소재에 에코퍼/에코레더 문구가 있는 상품이 ${eco}건 있습니다. 소재를 확인해 주세요.`);
     return true;
