@@ -843,6 +843,10 @@ function fitFramed(c,px,py,raw,mode){
   /* 자동 '원본 크기'는 PSD 에서 온 크기(가로 720 이하)의 좌우가 꽉 찬 세로 컷만 — 큰 원본 파일은 전체 보기 */
   if(!mode) mode=(!raw && c.width<=W && c.height>SLOT_H && cw>=c.width*0.97 && ch>cw*1.15)?'orig':'fit';
   if(mode==='orig'){ b=[0,0,c.width,c.height]; cw=c.width; ch=c.height; }
+  /* 'wide' 가로 꽉 채우기: 신상 등록과 같게 가로 650에 맞추고 칸(액자) 세로가 사진 높이를 따라 늘어난다 */
+  if(mode==='wide'){ var sw=PHOTO_MAX_W/cw; if(sw>1.25){ sw=1.25; warn='해상도 낮음('+cw+'px)'; } px=px||100; py=py||px;
+    var ww=Math.max(1,Math.round(cw*sw*px/100)), wh=Math.max(1,Math.round(ch*sw*py/100));
+    return {c:resizeFrom(c,b[0],b[1],cw,ch,ww,wh), w:ww, h:wh, full:true, wide:true, mode:mode, up:ww>cw*1.02||wh>ch*1.02, warn:warn}; }
   var s=mode==='orig'?1:(mode==='fill'?Math.max(SLOT_W/cw, SLOT_H/ch):Math.min(PHOTO_MAX_W/cw, SLOT_H/ch));
   if(mode==='fit'&&s>1.25){ s=1.25; warn='해상도 낮음('+cw+'px)'; }
   px=px||100; py=py||px;
@@ -1060,7 +1064,7 @@ function render(f,chart,slots,ov){
     });
   }
 
-  var main=slots[0], top=1509, slotH=framed?SLOT_H:(main.full?main.h:SLOT_H);
+  var main=slots[0], top=1509, slotH=framed?(main.wide?main.h:SLOT_H):(main.full?main.h:SLOT_H);
   if(framed) frameDraw(main,top,slotH,'메인 사진');
   else img(main.c,SLOT_X+(SLOT_W-main.w)/2+mvX(main), top+(slotH-main.h)/2+mvY(main,slotH), main.w, main.h,'메인 사진',main,{x:SLOT_X,y:top,w:SLOT_W,h:slotH});
   y=top+slotH;
@@ -1115,7 +1119,7 @@ function render(f,chart,slots,ov){
   var slotTop=pdBase+(3229-3155.98), gap=photoGap();
   var drawn=0;
   slots.slice(1).forEach(function(s,si){
-    var sh=framed?((s.full&&!s.src&&!s.empty)?s.h:SLOT_H):(s.full?s.h:SLOT_H);
+    var sh=framed?((s.wide||(s.full&&!s.src&&!s.empty))?s.h:SLOT_H):(s.full?s.h:SLOT_H);
     if(framed){
       /* 사진이 다른 칸으로 가고 옮겨 온 사진도 없으면 그 칸은 없앤다 */
       if(s.host&&!slots.some(function(o){ return o!==s&&o.host===s.key; })) return;
@@ -1379,7 +1383,7 @@ function placeSel(){
       if(slotAction(a,cur)) return;
       if(a==='rs'&&s.fixed){ var vf=(state.sv[s.key]=state.sv[s.key]||{}); vf.dx=0; vf.dy=0; refreshCanvas(); return; }
       if(a==='rs'||a==='wide'){ s.dx=0; s.dy=0; var v0=(state.sv[s.key]=state.sv[s.key]||{}); v0.dx=0; v0.dy=0;
-        if(isFramed()) setSlotPct(s,100,100,undefined,a==='rs'?null:(s.mode==='fill'?'fit':'fill'));
+        if(isFramed()) setSlotPct(s,100,100,undefined,a==='rs'?null:(s.mode==='wide'?'fit':'wide'));
         else setSlotPct(s,100,100,a==='rs'?null:!s.wide); }
       else { var st=a==='up'?5:-5; setSlotPct(s,clampPct((s.px||100)+st),clampPct((s.py||100)+st)); }
       refreshCanvas();
@@ -1390,7 +1394,7 @@ function placeSel(){
   el.classList.toggle('fx',!!o.sl.fixed); el.classList.toggle('em',!!o.sl.empty); el.classList.toggle('main',state.slots&&state.slots.indexOf(o.sl)===0);
   var rb=el.querySelector('[data-a=rep]'); if(rb) rb.textContent=o.sl.empty?'사진 올리기':'사진 교체';
   var framed=isFramed(), guest=framed&&!!o.sl.host; el.classList.toggle('guest',guest);
-  var wb=el.querySelector('[data-a=wide]'); if(wb){ wb.textContent=framed?(o.sl.mode==='fill'?'전체 보기':'칸 꽉 채우기'):(o.sl.wide?'칸에 맞추기':'가로 꽉 채우기'); wb.style.display=o.sl.src&&!o.sl.fixed&&!o.sl.empty?'':'none'; }
+  var wb=el.querySelector('[data-a=wide]'); if(wb){ wb.textContent=framed?(o.sl.mode==='wide'?'칸에 맞추기':'가로 꽉 채우기'):(o.sl.wide?'칸에 맞추기':'가로 꽉 채우기'); wb.style.display=o.sl.src&&!o.sl.fixed&&!o.sl.empty?'':'none'; }
   var ob=el.querySelector('[data-a=out]'); if(ob) ob.style.display=guest?'':'none';
   if(o.sl.empty){ el.querySelector('.pinfo').textContent='빈 칸 — 위의 "사진 올리기"로 이 칸에만 사진을 넣을 수 있어요'; return; }
   if(o.sl.fixed){ el.querySelector('.pinfo').textContent='고정 이미지 · 끌어서 이동 (가로 '+Math.round(o.sl.dx||0)+' · 세로 '+Math.round(o.sl.dy||0)+')'; return; }
