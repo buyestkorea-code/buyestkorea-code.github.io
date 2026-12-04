@@ -333,6 +333,17 @@
   .ann-note{margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#f4f4f5;color:#3f3f46;line-height:1.65;font-size:13.5px;} .ann-note b{color:var(--ink);}
   .ann-pick select{height:34px;border:1px solid #cfcec8;border-radius:6px;background:#fff;font-size:13px;max-width:230px;}
   @media (max-width:1100px){.ann-steps{grid-template-columns:1fr;}}
+  /* 12-04 ② 선택 입찰 보내기 · ④ 해외 사이즈 */
+  .kb.danger{border-color:#e7b4ae;color:#a11d12;} .kb.danger:hover{background:#fdf0ee;}
+  .kb:disabled{opacity:.45;cursor:default;}
+  .bid-lock{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fdf3e7;color:#8a4b08;line-height:1.55;font-weight:600;} .bid-lock.open{background:#ecf7ef;color:#16632e;}
+  .bid-sum{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 12px;padding:12px 14px;border-radius:10px;background:#f4f4f5;line-height:1.5;} .bid-sum b{font-variant-numeric:tabular-nums;}
+  .bid-t{width:100%;border-collapse:collapse;font-size:13.5px;} .bid-t th,.bid-t td{padding:8px 6px;border-bottom:1px solid #eeede8;text-align:left;vertical-align:top;} .bid-t td.r,.bid-t th.r{text-align:right;font-variant-numeric:tabular-nums;}
+  .bid-t .ex{color:#8a4b08;} .bid-t .sub{display:block;color:var(--sub);font-size:12.5px;}
+  .bv{font-weight:700;} .bv.done{color:var(--green);} .bv.failed,.bv.no_announce{color:var(--red);} .bv.recheck,.bv.unknown,.bv.waiting{color:#8a4b08;}
+  #bidDlg{width:min(860px,calc(100vw - 32px));} #bidDlg .db{max-height:min(62vh,640px);overflow:auto;}
+  .sx-sug{display:block;margin-top:3px;color:#1d4ed8;font-weight:600;font-size:12.5px;}
+  .sx-fail{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;} .sx-fail th,.sx-fail td{padding:6px;border-bottom:1px solid #eeede8;text-align:left;}
 </style>
 </head>
 <body class="alt cxmode">
@@ -442,11 +453,11 @@
     <li>크림 <em>입찰가 자동 조정</em>이 켜진 사이즈는 입찰 하나를 취소하면 남은 입찰 가격이 바뀔 수 있어요.</li>
     <li>상품이나 재고가 이상하면 취소하지 말고 ③의 <em>연결 보기</em>에서 품번을 확인하세요. 틀린 연결은 <em>연결 해제</em>를 눌러요.</li>
     <li><em>아직 비교 못 함</em>은 지금 뺄 입찰 숫자에 없어요. 재고가 없다는 뜻이 아니에요. <em>④ 연결할 상품</em>에서 사진과 색상을 보고 연결하면 비교돼요.</li>
-    <li>크림 사이즈와 우리 사이즈 표기가 달라 <em>사이즈 못 맞춤</em>이면 <em>④ 연결할 상품 → 사이즈 맞추기 필요</em>에서 <em>사이즈 직접 맞추기</em>를 눌러 우리 사이즈를 골라요. <em>틀리게 맞추면 재고가 있는 입찰을 취소하게 될 수 있어요.</em></li>
+    <li>크림 사이즈와 우리 사이즈 표기가 달라 <em>사이즈 못 맞춤</em>이면 <em>④ 연결할 상품 → 사이즈 맞추기 필요</em>에서 <em>사이즈 직접 맞추기</em>를 눌러 우리 사이즈를 골라요. 여러 개면 ④의 <em>해외 사이즈로 한 번에 맞추기</em>로 크림 변환 결과를 <em>추천</em>으로 받을 수 있어요(추천도 직원이 확인하고 저장해야 반영돼요). <em>틀리게 맞추면 재고가 있는 입찰을 취소하게 될 수 있어요.</em></li>
     <li>페라가모 신발처럼 크림이 <em>발볼(C·D·EE…)마다 다른 상품</em>이면, ④에서 크림 상품마다 <em>[C 발볼로 연결]</em> 같은 발볼 버튼을 눌러요. 그 크림 상품은 우리 재고 중 <em>그 발볼 사이즈만</em>(예: 우리 6.5 C ↔ 크림 6.5W) 비교해요.</li>
     <li><em>[하자상품]·[미세하자]·[스크래치]·[B급]·[불량]</em> 표시가 붙은 이카운트 품목은 크림 재고 비교에 넣지 않고, 하자 품목만 있는 품번은 연결할 수 없어요.</li>
     <li>버튼이 <em>취소 잠김</em>이면 이카운트 재고를 새로 받지 못한 상태예요. 재고가 갱신되면 풀려요.</li>
-    <li>크림으로 보내는 것은 <em>직원이 누른 입찰 취소뿐</em>이에요. 자동으로 취소하지 않고, 입찰 등록·가격 수정은 아직 보내지 않아요.</li>
+    <li>크림으로 보내는 것은 <em>직원이 누른 것뿐</em>이에요(입찰 취소, ② 송신 대기함의 <em>선택 입찰 보내기</em>). 자동으로 보내지 않아요. 입찰 등록·가격 수정은 <em>사장님 승인 전까지 잠겨 있어요.</em></li>
   </ul>
 </details>
 <!-- 크림 업무 설명 끝 -->
@@ -457,7 +468,7 @@
     <ul class="cx-steps">
       <li><b>무엇이 나오나요</b><span>품번을 연결한 상품만 나와요. 연결은 <em>④ 연결할 상품</em>이나 <em>① 연결 정리</em>에서 해요. ④에서 한 <em>발볼 연결</em>과 <em>사이즈 직접 맞추기</em>는 ②에 아직 반영되지 않아요.</span></li>
       <li><b>재고는 언제 기준인가요</b><span>이카운트 재고예요. 10~19시에는 매시, 밤에는 새벽 3시에 새로 받아요.</span></li>
-      <li><b>크림에 반영되나요</b><span>아니요. 가격은 계산해서 송신 대기함에 담기만 하고 <b>크림으로 보내지 않아요</b>(송신 잠김). 걸린 입찰 칸은 마지막으로 읽은 때 기준이라 지금과 다를 수 있어요. 지금 걸린 입찰은 <em>③ 지금 뺄 입찰</em>에서 보세요.</span></li>
+      <li><b>크림에 반영되나요</b><span>담기만 해서는 보내지 않아요. 송신 대기함에서 줄을 골라 <b>선택 입찰 보내기</b>를 누르고 확인창에서 한 번 더 눌러야 보내요(사장님 승인 전까지 잠김). 걸린 입찰 칸은 마지막으로 읽은 때 기준이라 지금과 다를 수 있어요. 지금 걸린 입찰은 <em>③ 지금 뺄 입찰</em>에서 보세요.</span></li>
     </ul>
   </div>
   <div class="note lock" id="stkNote"></div>
@@ -503,11 +514,13 @@
   <div id="stkOutView" hidden>
     <div class="kcard">
       <div class="hd"><h2>송신 대기함 <b class="g num" id="obTotal"></b></h2>
-        <span class="obtools"><button class="kb sm" type="button" id="obCsv" title="엑셀에서 열 수 있는 CSV 파일로 저장해요">엑셀(CSV)로 내보내기</button><button class="kb sm" type="button" id="obPrep" title="담아 둔 줄을 하나의 입찰 작업으로 묶어 준비 상태로 만들어요. 크림으로는 아무것도 보내지 않아요">작업으로 준비</button><button class="kb sm" type="button" id="obClear">전체 비우기</button><button class="kb sm" type="button" id="oxSend" disabled title="송신은 잠겨 있어요. 사장님이 열겠다고 하실 때까지 크림으로 아무것도 보내지 않아요.">크림으로 송신 (잠김)</button></span></div>
-      <p class="finfo">여기에 담긴 가격은 <b>아직 크림에 올라가지 않았어요.</b> 송신은 잠겨 있고, 담은 목록만 보관돼요. 송신이 열려도 <b>상품정보(고시)가 등록되지 않은 상품</b>은 크림 규칙상 입찰할 수 없어요.</p>
+        <span class="obtools"><button class="kb sm" type="button" id="obCsv" title="엑셀에서 열 수 있는 CSV 파일로 저장해요">엑셀(CSV)로 내보내기</button><button class="kb sm" type="button" id="obPrep" title="담아 둔 줄을 하나의 입찰 작업으로 묶어 준비 상태로 만들어요. 크림으로는 아무것도 보내지 않아요">작업으로 준비</button><button class="kb sm" type="button" id="obClear">전체 비우기</button><button class="kb sm danger" type="button" id="bidStop" title="보내는 중인 입찰을 바로 멈춰요. 다시 여는 것은 서버에서만 할 수 있어요">긴급 정지</button><button class="kb pri sm" type="button" id="bidSend" disabled>선택 입찰 보내기</button></span></div>
+      <p class="finfo">여기에 담긴 가격은 <b>아직 크림에 올라가지 않았어요.</b> 줄을 골라 <b>선택 입찰 보내기</b>를 누르면, 서버가 지금 재고·연결·사이즈·가격으로 <b>다시 계산</b>해서 보낼 건수와 금액을 먼저 보여 줘요. <b>상품정보(고시)가 등록되지 않은 상품</b>은 크림 규칙상 입찰할 수 없어요.</p>
+      <p class="bid-lock" id="bidLock" role="status" hidden></p>
+      <div class="selbar" id="obSelBar" hidden><span id="obSelTxt"></span></div>
       <table class="mpt stkt">
-        <colgroup><col><col style="width:150px"><col style="width:140px"><col style="width:140px"><col style="width:140px"><col style="width:110px"></colgroup>
-        <thead><tr><th>상품</th><th>옵션</th><th class="r">지금 입찰가</th><th class="r">새 입찰가</th><th>종류</th><th></th></tr></thead>
+        <colgroup><col style="width:40px"><col><col style="width:150px"><col style="width:140px"><col style="width:140px"><col style="width:140px"><col style="width:110px"></colgroup>
+        <thead><tr><th><input type="checkbox" id="obAll" aria-label="이 페이지의 줄 모두 선택"></th><th>상품</th><th>옵션</th><th class="r">지금 입찰가</th><th class="r">새 입찰가</th><th>종류</th><th></th></tr></thead>
         <tbody id="oxBody"></tbody>
       </table>
       <button class="btn more" type="button" id="obMore" hidden>더 보기</button>
@@ -647,6 +660,26 @@
         <thead><tr><th>크림 상품</th><th>상품 · 근거</th><th>우리 품번</th><th class="r">재고</th><th>고시 카테고리</th></tr></thead><tbody id="annPickBody"></tbody></table>
     </div>
   </details>
+  <details class="kcard ann" id="sxCard">
+    <summary><b>해외 사이즈로 한 번에 맞추기</b><span>'사이즈 맞추기 필요' 상품의 우리 사이즈를 크림 상품목록관리 시스템 <b>해외 사이즈</b>로 크림 사이즈로 바꿔, 결과를 <b>추천</b>으로 보여 줘요. 저장은 직원이 확인하고 직접 해요.</span></summary>
+    <p class="ann-note">크림 <b>상품목록관리 시스템(kream-matching.codegurus.co.kr) → 해외 사이즈</b>에 1단계 양식을 올리고, 받은 <b>변환 결과 파일</b>을 2단계에 올려 주세요. 올렸는데 안 되면 <b>크림 시스템에서 양식을 받아 두 열(크림 상품 ID·사이즈 옵션)만 붙여넣기</b> 해 주세요.<br>
+      추천은 <b>자동으로 저장되지 않아요.</b> 아래 사이즈 맞추기 표에서 <b>추천</b>이 붙은 옵션을 열어, 크림 사이즈표와 우리 택 사이즈가 같은지 확인한 뒤 확인 칸을 누르고 <b>저장</b>해야 반영돼요.</p>
+    <ol class="ann-steps">
+      <li id="sxS1" data-st="now"><b><i>1</i>해외 사이즈 양식 받기</b>
+        <span class="s">연결된 크림 상품 ID × 아직 못 맞춘 우리 사이즈를 한 줄씩 넣어요. 브랜드로 US/UK 를 알 수 있을 때만 앞에 붙이고, 모르면 원래 표기 그대로 두고 비고에 적어요.</span>
+        <button class="kb pri sm" type="button" id="sxTpl">양식 받기</button>
+        <span class="r" id="sxR1" role="status" aria-live="polite"></span></li>
+      <li id="sxS2" data-st="off"><b><i>2</i>변환 결과 올리기</b>
+        <span class="s">크림에서 받은 결과 파일(엑셀 또는 CSV)을 고르세요. 파일은 이 컴퓨터에서 읽고, 서버는 우리 DB 로 맞는지만 확인해요.</span>
+        <input class="ann-file" type="file" id="sxFile" accept=".xlsx,.xls,.csv" aria-label="크림 해외 사이즈 변환 결과 파일 고르기">
+        <span class="r" id="sxR2" role="status" aria-live="polite"></span></li>
+      <li id="sxS3" data-st="off"><b><i>3</i>추천 확인하고 저장</b>
+        <span class="s">아래 <b>사이즈 맞추기 필요</b> 목록에서 <b>추천</b>이 붙은 옵션을 열면 우리 사이즈가 미리 골라져 있어요. 확인 칸을 누르고 저장하세요.</span>
+        <span class="r" id="sxR3"></span>
+        <button class="kb sm" type="button" id="sxShow" hidden>사이즈 맞추기 필요 보기</button></li>
+    </ol>
+    <div id="sxFail" hidden></div>
+  </details>
   <div class="kcard">
     <div id="mtRecent"></div>
     <div class="mt-only" id="mtOnly" hidden></div>
@@ -743,6 +776,12 @@
   <div class="dh"><h2 id="mtDlgT">이 품번으로 연결할까요?</h2><button class="x" data-close aria-label="닫기">×</button></div>
   <div class="db"><div id="mtDlgBody"></div><p class="cxd-msg err" id="mtDlgErr" role="alert"></p></div>
   <div class="df"><span class="sp"></span><button class="btn" data-close>닫기</button><button class="btn pri" type="button" id="mtDlgOk" disabled>연결하기</button></div>
+</dialog>
+
+<dialog class="modal" id="bidDlg" aria-labelledby="bidDlgT">
+  <div class="dh"><h2 id="bidDlgT">선택 입찰 보내기</h2><button class="x" data-close aria-label="닫기">×</button></div>
+  <div class="db"><div id="bidBody">다시 계산하는 중이에요…</div></div>
+  <div class="df"><span class="sp" id="bidFoot"></span><button class="btn" data-close>닫기</button><button class="btn pri" type="button" id="bidOk" disabled>보내기</button></div>
 </dialog>
 
 <div id="toast" aria-live="polite"></div>
@@ -1323,7 +1362,7 @@
     var c=(SK.counts&&SK.counts.counts)||{}, h='';
     if(!SK.builtAt){ h='지금은 비어 있어요. <b>④ 연결할 상품</b>이나 <b>① 연결 정리</b>에서 품번을 연결하면 그 상품의 사이즈별 재고가 여기에 나타나요.'; }
     else {
-      h='<b>② 재고·가격 관리는 크림으로 아무것도 보내지 않아요.</b> 가격은 계산해서 송신 대기함에 담기만 하고, 송신은 잠겨 있어요. 크림에 걸린 입찰은 <b>'+when(SK.asksAt)+'</b> 기준으로 읽어 온 값이에요.';
+      h='<b>담기만으로는 크림에 보내지 않아요.</b> 가격은 계산해서 송신 대기함에 담기만 하고, 크림에는 송신 대기함에서 고른 줄을 <b>[선택 입찰 보내기]</b>로 확인한 것만 보내요'+(BID.state?(BID.state.locked?'(지금은 잠겨 있어요)':'(지금은 열려 있어요)'):'')+'. 크림에 걸린 입찰은 <b>'+when(SK.asksAt)+'</b> 기준으로 읽어 온 값이에요.';
       if(c.adj||c.rv||c.drop||c.dup||c.check) h+=' 가격 조정 <b class="num">'+(c.adj||0).toLocaleString('ko-KR')+'</b>줄, 확인 필요 <b class="num">'+(c.rv||0).toLocaleString('ko-KR')+'</b>줄, 정리 후보 <b class="num">'+(c.drop||0).toLocaleString('ko-KR')+'</b>줄, 사이즈 확인 <b class="num">'+(c.check||0).toLocaleString('ko-KR')+'</b>줄, 중복 입찰 <b class="num">'+(c.dup||0).toLocaleString('ko-KR')+'</b>줄을 먼저 살펴보세요.';
     }
     $('stkNote').innerHTML='<span>'+h+'</span>';
@@ -1405,10 +1444,10 @@
   /* 송신 대기함(담아 두기만, 송신 잠김) */
   function obRows(){
     var T={match:'최저가에 맞춤',base:'상한가',floor:'하한가',manual:'직접 입력',keep:'유지'};
-    if(!SK.ob.rows.length){ $('oxBody').innerHTML='<tr><td colspan="6"><div class="empty">송신 대기함이 비어 있어요.<br>재고 목록에서 줄을 선택해 담아 보세요.</div></td></tr>'; }
+    if(!SK.ob.rows.length){ $('oxBody').innerHTML='<tr><td colspan="7"><div class="empty">송신 대기함이 비어 있어요.<br>재고 목록에서 줄을 선택해 담아 보세요.</div></td></tr>'; }
     else $('oxBody').innerHTML=SK.ob.rows.map(function(r){
-      var o=r.old_price==null?null:+r.old_price, nw=+r.new_price, g=o?Math.round((nw/o-1)*1000)/10:null;
-      return '<tr><td class="pc"><div class="brand">'+esc(r.brand||'')+'</div><span class="big" style="font-size:14.5px">'+esc(r.style_raw||r.style_norm)+'</span>'+(r.name?'<div class="nm">'+esc(r.name)+'</div>':'')+'</td>'
+      var o=r.old_price==null?null:+r.old_price, nw=+r.new_price, g=o?Math.round((nw/o-1)*1000)/10:null, k=r.style_norm+'|'+r.option_key;
+      return '<tr><td><input type="checkbox" class="obchk" data-k="'+esc(k)+'"'+(BID.sel[k]?' checked':'')+' aria-label="'+esc((r.style_raw||r.style_norm)+' '+r.option_name)+' 선택"></td><td class="pc"><div class="brand">'+esc(r.brand||'')+'</div><span class="big" style="font-size:14.5px">'+esc(r.style_raw||r.style_norm)+'</span>'+(r.name?'<div class="nm">'+esc(r.name)+'</div>':'')+'</td>'
         +'<td><div class="opt">'+esc(r.option_name)+'</div></td><td class="r">'+(o==null?'<span class="zero">-</span>':'<span class="pr">'+won(o)+'</span>')+'</td>'
         +'<td class="r"><div class="pr">'+won(nw)+'</div>'+(g==null?'':'<div class="pr2">지금보다 '+(g>0?'+':'−')+Math.abs(g).toFixed(1)+'%</div>')+(r.range==='below'?'<div class="pr2 oor">하한가 아래</div>':(r.range==='above'?'<div class="pr2 oor">상한가 위</div>':''))+'</td>'
         +'<td>'+(r.action==='create'?'신규 입찰':'가격 수정')+' · '+esc(T[r.kind]||r.kind)+'</td><td class="r"><button class="mini obrm" type="button" data-k="'+esc(r.style_norm+'|'+r.option_key)+'">빼기</button></td></tr>';
@@ -1416,16 +1455,118 @@
     $('obTotal').textContent=SK.ob.total.toLocaleString('ko-KR')+'줄';
     $('obCnt').textContent=SK.ob.total.toLocaleString('ko-KR');
     $('obMore').hidden=SK.ob.rows.length>=SK.ob.total;
+    var have={}; SK.ob.rows.forEach(function(r){ have[r.style_norm+'|'+r.option_key]=true; }); Object.keys(BID.sel).forEach(function(k){ if(!have[k]) delete BID.sel[k]; });   // 대기함에서 빠진 줄은 선택에서도 뺀다
+    bidSelBar();
   }
   function obLoad(append){
     return api({action:'outbox_list',page:SK.ob.page,per_page:PER}).then(function(j){ SK.ob.rows=append?SK.ob.rows.concat(j.rows):j.rows; SK.ob.total=j.total; obRows(); });
   }
+
+  /* ---------- 12-04 선택 입찰 보내기(POST /asks·PATCH /asks/{id}) ----------
+     화면은 접수만 한다. 서버가 지금 값으로 다시 계산한 건수·금액을 확인창에 보여 주고, 같은 숫자로만 접수된다.
+     실제 송신은 서버의 입찰 워커가 하고(웹은 크림 키를 읽지 않음), 잠겨 있으면 접수 자체를 하지 않는다. */
+  var BID={sel:{},state:null,pv:null,op:0,timer:0,polls:0};
+  var BIDLOCK='입찰 보내기는 아직 잠겨 있어요(3건 시험 승인 전)';
+  var BIDV={done:'성공',failed:'실패',no_announce:'상품정보 없음',recheck:'다시 확인',unknown:'확인 중',manual:'직접 확인 필요',waiting:'보내기 전'};
+  var BIDNOPERM='이 계정은 입찰을 보낼 권한이 없어요(사장님이 정한 계정만 보낼 수 있어요)';
+  function bidCan(s){ return !(s&&s.can_send===false); }
+  function bidKeys(){ return Object.keys(BID.sel).filter(function(k){ return BID.sel[k]; }); }
+  function bidSelBar(){
+    var n=bidKeys().length; $('obSelBar').hidden=!n; $('obSelTxt').textContent=n?nf(n)+'줄 골랐어요':'';
+    $('bidSend').disabled=!n||!bidCan(BID.state);
+    var all=$('obAll'); if(all){ var bs=document.querySelectorAll('#oxBody .obchk'); all.checked=bs.length>0&&[].every.call(bs,function(b){ return b.checked; }); }
+  }
+  function bidLockText(s){
+    if(!s) return '';
+    var pre=bidCan(s)?'':(s.perm_message||BIDNOPERM)+' ';               // 권한 없음 안내를 맨 앞에(긴급 정지는 잠금 문구가 맨 앞)
+    var x=(s.manual?' 자동으로 판단하지 못한 '+nf(s.manual)+'건은 판매자센터에서 직접 확인해 주세요(확인 결과는 서버에서 적어요).':'')
+      +(s.paused?' 작업 #'+(+s.paused.id)+': '+s.paused.text+'.':'');
+    if(s.locked) return pre+(s.reason==='switch'?BIDLOCK:(s.message||BIDLOCK))+(s.unknown?' · 응답을 모르는 입찰 '+nf(s.unknown)+'건 확인 중.':'')+x;
+    if(!bidCan(s)) return pre+'(입찰 보내기는 허용된 계정만 쓸 수 있어요.)'+(s.unknown?' 응답을 모르는 입찰 '+nf(s.unknown)+'건 확인 중.':'')+x;
+    return '입찰 보내기가 열려 있어요. 한 번에 '+nf(s.max_per_run)+'건까지 보내요.'+(s.unknown?' 응답을 모르는 입찰 '+nf(s.unknown)+'건을 확인하는 중이라 끝날 때까지 새로 보낼 수 없어요.':'')+x;
+  }
+  function bidState(){
+    return api({action:'bid_state'}).then(function(s){
+      BID.state=s; var el=$('bidLock'); el.hidden=false; el.className='bid-lock'+(s.locked||!bidCan(s)?'':' open'); el.textContent=bidLockText(s); if(SK.builtAt) skNote();
+      $('bidStop').disabled=!!(s.estop||s.reason==='table'||s.reason==='dev'); bidSelBar(); return s;
+    }).catch(function(e){ var el=$('bidLock'); el.hidden=false; el.className='bid-lock'; el.textContent=e.message; });
+  }
+  function bidItems(){ return bidKeys().map(function(k){ var p=k.split('|'); return {style_norm:p[0],option_key:p.slice(1).join('|')}; }); }
+  function bidCallTxt(c){ return c.method==='POST'?'신규 입찰 '+won(c.price):'가격 수정 '+won(c.old_price)+' → '+won(c.price); }
+  function bidPreviewHtml(pv){
+    var s=pv.state||{}, lock=s.locked;
+    var adj=0; pv.rows.forEach(function(r){ Object.keys(r.auto_adj||{}).forEach(function(k){ if(r.auto_adj[k]) adj++; }); });
+    var h='<div class="bid-sum"><span>보낼 입찰 <b>'+nf(pv.calls)+'</b>건 (신규 '+nf(pv.creates)+' · 가격 수정 '+nf(pv.patches)+')</span><span>금액 합계 <b>'+won(pv.amount)+'</b></span><span>잠금 상태 <b>'+(lock?'잠김':'열림')+'</b></span></div>';
+    if(lock) h+='<p class="bid-lock" role="alert">'+esc(s.reason==='switch'?BIDLOCK:(s.message||BIDLOCK))+'</p>';
+    else if(pv.over) h+='<p class="bid-lock" role="alert">한 번에 '+nf(s.max_per_run)+'건까지 보낼 수 있어요(지금 '+nf(pv.calls)+'건). 줄을 줄여 주세요.</p>';
+    if(adj) h+='<p class="cx-warn" style="margin:0 0 12px">크림 <b>입찰가 자동 조정</b>이 켜진 입찰이 '+nf(adj)+'건 있어요. 가격을 바꿔도 크림이 다시 바꿀 수 있어요(기록만 해요).</p>';
+    h+='<table class="bid-t"><thead><tr><th>상품 · 옵션</th><th>보낼 것</th><th class="r">우리 재고 / 걸린 입찰</th></tr></thead><tbody>';
+    h+=pv.rows.map(function(r){
+      var what=r.excluded?'<span class="ex">빠짐 — '+esc(r.why)+'</span>':r.calls.map(function(c){ return '<span class="sub" style="color:inherit">'+esc(bidCallTxt(c))+'</span>'; }).join('');
+      return '<tr><td><b>'+esc(r.style_raw||r.style_norm)+'</b><span class="sub">'+esc(r.brand||'')+' · 크림 '+(+r.kream_product_id||'-')+' · '+esc(r.option_name||'-')+'</span></td><td>'+what+'</td><td class="r">'+(r.our_qty==null?'-':nf(r.our_qty))+' / '+nf(r.live)+(r.staged?' (거래 중 '+nf(r.staged)+')':'')+'</td></tr>';
+    }).join('');
+    return h+'</tbody></table>';
+  }
+  function bidOpen(){
+    var items=bidItems(); if(!items.length) return;
+    BID.pv=null; BID.op=0; clearTimeout(BID.timer);
+    $('bidDlgT').textContent='선택 입찰 보내기 — 확인'; $('bidBody').innerHTML='지금 재고·연결·사이즈·가격으로 다시 계산하는 중이에요…'; $('bidFoot').textContent=''; $('bidOk').disabled=true; $('bidOk').hidden=false;
+    $('bidDlg').showModal();
+    api({action:'bid_preview',items:items}).then(function(pv){
+      BID.pv=pv; BID.state=pv.state||BID.state; $('bidBody').innerHTML=bidPreviewHtml(pv);
+      var s=pv.state||{}, can=!s.locked&&bidCan(s)&&!pv.over&&pv.calls>0;
+      $('bidOk').disabled=!can; $('bidOk').textContent=pv.calls?nf(pv.calls)+'건 보내기 ('+won(pv.amount)+')':'보낼 것이 없어요';
+      $('bidFoot').textContent=s.locked?(s.reason==='switch'?BIDLOCK:(s.message||BIDLOCK)):!bidCan(s)?(s.perm_message||BIDNOPERM):(pv.calls?'보내면 되돌릴 수 없어요. 서버가 보내기 직전에 한 번 더 확인해요.':'');
+    }).catch(function(e){ $('bidBody').innerHTML='<p class="bid-lock" role="alert">'+esc(e.message)+'</p>'; });
+  }
+  function bidResultHtml(j){
+    var c=j.counts||{}, h='<div class="bid-sum"><span>작업 #'+(+j.op.id)+'</span><span class="bv done">성공 '+nf(c.done)+'</span><span class="bv failed">실패 '+nf(c.failed)+'</span><span class="bv no_announce">상품정보 없음 '+nf(c.no_announce)+'</span><span class="bv recheck">다시 확인 '+nf(c.recheck)+'</span>'+(c.unknown?'<span class="bv unknown">확인 중 '+nf(c.unknown)+'</span>':'')+(c.manual?'<span class="bv unknown">직접 확인 필요 '+nf(c.manual)+'</span>':'')+(c.waiting?'<span class="bv waiting">보내기 전 '+nf(c.waiting)+'</span>':'')+'</div>';
+    if(!j.finished) h+='<p class="finfo">서버의 입찰 워커가 1분마다 보내요. 이 창을 닫아도 계속 진행되고, 결과는 다시 열면 보여요.</p>';
+    if(c.manual) h+='<p class="cx-warn" style="margin:0 0 12px">크림 응답을 받지 못한 입찰 중 <b>'+nf(c.manual)+'건</b>은 크림 목록만으로 올라갔는지 확신할 수 없어요. <b>판매자센터에서 직접 확인해 주세요.</b> 확인할 때까지 새 입찰은 보내지 않아요.</p>';
+    if(c.no_announce) h+='<p class="cx-warn" style="margin:0 0 12px">상품정보(고시)가 없는 상품이 있어요. <b>④ 연결할 상품 → 상품정보(고시) 엑셀 만들기</b>로 판매자센터에 먼저 등록해 주세요.</p>';
+    if(c.auto_adj) h+='<p class="cx-warn" style="margin:0 0 12px">크림 <b>입찰가 자동 조정</b>이 켜진 입찰 '+nf(c.auto_adj)+'건에 가격 수정을 보냈어요. 크림이 가격을 다시 바꿀 수 있어요(기록만 해요).</p>';
+    h+='<table class="bid-t"><thead><tr><th>상품 · 옵션</th><th>보낸 것</th><th>결과</th></tr></thead><tbody>'+j.calls.map(function(r){
+      return '<tr><td><b>'+esc(r.style_raw||r.style_norm)+'</b><span class="sub">크림 '+(+r.kream_product_id)+' · '+esc(r.option_name)+'</span></td><td>'+esc(bidCallTxt(r))+(r.ask_id?'<span class="sub">입찰번호 '+esc(r.ask_id)+'</span>':'')+'</td><td><span class="bv '+esc(r.view)+'">'+esc(BIDV[r.view]||r.view)+'</span>'+(r.msg?'<span class="sub">'+esc(r.msg)+'</span>':'')+'</td></tr>';
+    }).join('')+'</tbody></table>';
+    return h;
+  }
+  function bidPoll(){
+    clearTimeout(BID.timer); if(!BID.op) return;
+    api({action:'bid_status',op_id:BID.op}).then(function(j){
+      if(!j.op) return; $('bidBody').innerHTML=bidResultHtml(j);
+      if(j.finished){ $('bidFoot').textContent='끝났어요.'; SK.ob.page=1; obLoad(false).catch(function(){}); skSummary().catch(function(){}); bidState(); return; }
+      if(++BID.polls<180) BID.timer=setTimeout(bidPoll,4000);
+    }).catch(function(){ if(++BID.polls<180) BID.timer=setTimeout(bidPoll,8000); });
+  }
+  $('bidSend').addEventListener('click',function(){ bidOpen(); });
+  $('bidOk').addEventListener('click',function(){
+    var pv=BID.pv, s=pv&&pv.state; if(!pv) return;
+    if(!s||s.locked){ toast(BIDLOCK); return; }                         // 잠겨 있으면 서버에 접수하지 않는다
+    if(!bidCan(s)){ toast(s.perm_message||BIDNOPERM); return; }          // 보낼 권한이 없는 계정(서버도 거절한다)
+    if(pv.over||pv.calls<1) return;
+    if(!confirm('크림에 입찰 '+nf(pv.calls)+'건(신규 '+nf(pv.creates)+' · 가격 수정 '+nf(pv.patches)+'), 금액 합계 '+won(pv.amount)+'을 보낼까요?\n보낸 입찰은 되돌릴 수 없어요.')) return;
+    $('bidOk').disabled=true;
+    api({action:'bid_send',items:bidItems(),expect:{calls:pv.calls,amount:pv.amount}}).then(function(j){
+      BID.op=j.op_id; BID.polls=0; BID.sel={}; $('bidOk').hidden=true; $('bidDlgT').textContent='선택 입찰 보내기 — 결과';
+      $('bidBody').innerHTML='<p class="finfo">작업 #'+j.op_id+'로 접수했어요('+nf(j.calls)+'건, '+won(j.amount)+'). 1분 안에 보내기 시작해요.</p>'; $('bidFoot').textContent='';
+      bidPoll(); obRows();
+    }).catch(function(e){
+      if(e.data&&e.data.recheck){ toast(e.message); bidOpen(); return; }
+      $('bidFoot').textContent=e.message; $('bidOk').disabled=false;
+    });
+  });
+  $('bidDlg').addEventListener('close',function(){ clearTimeout(BID.timer); });
+  $('bidStop').addEventListener('click',function(){
+    if(!confirm('긴급 정지할까요?\n보내는 중인 입찰을 바로 멈춰요. 이미 보낸 것은 그대로예요. 다시 여는 것은 서버에서만 할 수 있어요.')) return;
+    $('bidStop').disabled=true;
+    api({action:'bid_estop'}).then(function(){ toast('긴급 정지했어요. 남은 입찰은 보내지 않아요.'); }).catch(function(e){ toast(e.message); }).then(bidState);
+  });
   function skTab(tab){
     SK.tab=tab;
     document.querySelectorAll('#stkTabs button').forEach(function(b){ b.setAttribute('aria-selected',String(b.dataset.tab===tab)); });
     $('stkListView').hidden=tab!=='list'; $('stkOutView').hidden=tab!=='out'; $('stkOpsView').hidden=tab!=='ops';
     if(tab==='ops'){ opsLoad(); logLoad(); }
-    if(tab==='out'){ SK.ob.page=1; obLoad(false).catch(function(e){ toast(e.message); }); }
+    if(tab==='out'){ SK.ob.page=1; obLoad(false).catch(function(e){ toast(e.message); }); bidState(); }
   }
 
   /* ---------- 입찰 작업(준비·확정까지, 실행은 잠김) + 크림 호출 기록 ---------- */
@@ -1523,6 +1664,8 @@
   });
   document.addEventListener('change',function(e){
     var k=e.target.closest&&e.target.closest('.skchk'); if(k){ SK.sel[k.dataset.k]=k.checked; $('stkAddMsg').textContent=''; skSelBar(); return; }
+    var ok=e.target.closest&&e.target.closest('.obchk'); if(ok){ BID.sel[ok.dataset.k]=ok.checked; bidSelBar(); return; }
+    if(e.target.id==='obAll'){ document.querySelectorAll('#oxBody .obchk').forEach(function(b){ b.checked=e.target.checked; BID.sel[b.dataset.k]=e.target.checked; }); bidSelBar(); return; }
     if(e.target.id==='stkAll'){
       document.querySelectorAll('#stkBody .skchk').forEach(function(b){ b.checked=e.target.checked; SK.sel[b.dataset.k]=e.target.checked; });
       $('stkAddMsg').textContent=''; skSelBar();
@@ -2143,12 +2286,16 @@
           +(o.pair.ok?'':'<span class="sub" style="color:#a11d12;font-weight:600">지금 연결한 품번에 이 사이즈가 없어요. 다시 맞추거나 해제하세요.</span>')
         :(o.our_size?'자동: 우리 '+esc(o.our_size):'<span class="sub">-</span>');
       var state='<span class="'+st[1]+'">'+esc(st[0])+'</span>'+(o.our_qty!==null&&o.our_qty!==undefined?' · 재고 '+nf(o.our_qty):'')+(o.state==='review'?'<span class="sub">'+esc((CXR[o.reason]||['',o.reason])[1])+'</span>':'');
+      var sg=need&&!o.pair?sxSug(pid,o.option_name):null;          // 크림 해외 사이즈 변환 결과로 만든 추천(저장 안 됨)
+      if(sg) ours+='<span class="sx-sug">추천: 우리 '+esc(sg.our_size)+' (크림 변환 '+esc(sg.input)+' → '+kOptH(sg.kream_option)+')</span>';
       var act=o.pair?'<button type="button" class="mini" data-szclr="'+pid+'" data-i="'+i+'">해제</button>'+(o.pair.ok?'':' <button type="button" class="mini pri" data-szopen="'+pid+'" data-i="'+i+'">다시 맞추기</button>')
-        :(need&&!open?'<button type="button" class="mini pri" data-szopen="'+pid+'" data-i="'+i+'">사이즈 직접 맞추기</button>':'');
+        :(need&&!open?'<button type="button" class="mini pri" data-szopen="'+pid+'" data-i="'+i+'">'+(sg?'추천 확인하고 맞추기':'사이즈 직접 맞추기')+'</button>':'');
       var tr='<tr class="'+(need?'need':'')+'"><td class="opt">'+kOptH(o.option_name)+'</td><td class="n">'+nf(o.asks)+'건</td><td>'+ours+'</td><td>'+state+'</td><td class="a">'+act+'</td></tr>';
       if(open){
-        var opts=s.sizes.map(function(z){ var u=mtSzUsers(z,o.option_name); return '<option value="'+esc(z.size)+'" data-used="'+esc(u.join(', '))+'">'+esc(z.size)+' · 재고 '+nf(z.qty)+'개'+(u.length?' · 이미 크림 '+esc(u.join(', '))+' 옵션이 이 사이즈를 써요(재고를 함께 나눠요)':'')+'</option>'; }).join('');
+        var sgHit=sg&&s.sizes.some(function(z){ return z.size===sg.our_size; });
+        var opts=s.sizes.map(function(z){ var u=mtSzUsers(z,o.option_name); return '<option value="'+esc(z.size)+'" data-used="'+esc(u.join(', '))+'"'+(sgHit&&z.size===sg.our_size?' selected':'')+'>'+esc(z.size)+' · 재고 '+nf(z.qty)+'개'+(sgHit&&z.size===sg.our_size?' · 추천':'')+(u.length?' · 이미 크림 '+esc(u.join(', '))+' 옵션이 이 사이즈를 써요(재고를 함께 나눠요)':'')+'</option>'; }).join('');
         tr+='<tr class="mt-szedit"><td colspan="5"><div class="mt-szform">'
+          +(sg?'<p class="mt-warn" style="margin:0">'+(sgHit?'크림 해외 사이즈 변환 결과로 <b>우리 '+esc(sg.our_size)+'</b>를 미리 골라 뒀어요. <b>아직 저장되지 않았어요.</b> 크림 사이즈표와 우리 택 사이즈가 같은지 확인한 뒤 확인 칸을 누르고 저장하세요.':'추천한 우리 사이즈 <b>'+esc(sg.our_size)+'</b>가 지금 사이즈 목록에 없어요(재고·연결이 바뀌었을 수 있어요). 직접 골라 주세요.')+'</p>':'')
           +(s.sizes.length?'<label class="l" for="mtSzSel">크림 <b>'+kOptH(o.option_name)+'</b>에 맞는 우리 사이즈'+(s.links.some(function(l){ return /발볼\)$/.test(l.style_raw); })?' (발볼 연결이라 그 발볼 사이즈만 보여요)':'')+'</label><select class="kin" id="mtSzSel"><option value="">골라 주세요</option>'+opts+'</select>'
             +'<p class="mt-warn" id="mtSzUse" role="status" style="margin:0" hidden></p>'
             +'<p class="mt-bad">잘못 맞추면 재고가 있는데 <b>뺄 입찰</b>이 되거나, 재고가 없는데 <b>유지</b>로 남아요. 크림 사이즈표와 우리 택 사이즈를 꼭 확인하세요.</p>'
@@ -2162,6 +2309,76 @@
     return h+'<div class="mt-wrap" style="border:0"><table class="mt-sz"><thead><tr><th>크림 옵션</th><th style="text-align:right">걸린 입찰</th><th>우리 사이즈</th><th>지금 판정</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
   }
   function mtSzUsers(z,self){ return (z.used_by||[]).filter(function(x){ return x!==self; }); }     // 이 사이즈로 이미 비교 중인 다른 크림 옵션
+
+  /* ---------- 12-04 크림 '해외 사이즈'(상품목록관리 시스템) 양식·결과 ----------
+     그 시스템은 API 가 없어 직원이 브라우저로 올리고 받는다. 결과는 서버가 우리 DB 로 확인한 '추천'만 이 브라우저에 보관(하루)하고,
+     저장(kream_size_map)은 기존 사이즈 맞추기 화면에서 직원이 확인 칸 + [저장]을 눌러야만 된다. */
+  var SXKEY='buyest.kream.sizex', SXLIBS=['assets/libs/jszip-3.10.1.min.js','assets/libs/xlsx.full-0.20.2.min.js'];
+  MT.sug=(function(){ try{ var o=JSON.parse(localStorage.getItem(SXKEY)); return o&&o.sug&&Date.now()-o.at<86400000?o.sug:{}; }catch(e){ return {}; } })();
+  function sxSave(){ try{ localStorage.setItem(SXKEY,JSON.stringify({at:Date.now(),sug:MT.sug})); }catch(e){} }
+  function sxSug(pid,opt){ var m=MT.sug[pid]; return m&&m[opt]?m[opt]:null; }
+  function sxDrop(pid,opt){ if(MT.sug[pid]){ delete MT.sug[pid][opt]; if(!Object.keys(MT.sug[pid]).length) delete MT.sug[pid]; sxSave(); } }
+  function sxLibs(){
+    if(window.XLSX) return Promise.resolve();
+    return SXLIBS.reduce(function(p,src){ return p.then(function(){ return new Promise(function(ok,no){
+      if((src.indexOf('jszip')>=0&&window.JSZip)||(src.indexOf('xlsx')>=0&&window.XLSX)) return ok();
+      var s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=function(){ no(new Error('엑셀 도구를 불러오지 못했어요. 새로고침해 주세요.')); }; document.head.appendChild(s);
+    }); }); },Promise.resolve());
+  }
+  function sxStamp(){ var d=new Date(); return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'); }
+  function sxDown(data,name){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500); }
+  function sxStep(n,st){ var el=$('sxS'+n); if(el) el.dataset.st=st; }
+  $('sxTpl').addEventListener('click',function(){
+    var b=this; b.disabled=true; $('sxR1').className='r'; $('sxR1').textContent='만드는 중이에요…';
+    Promise.all([api({action:'sizex_list'}),sxLibs()]).then(function(r){
+      var j=r[0]; if(!j.rows.length){ $('sxR1').className='r ok'; $('sxR1').textContent='양식에 넣을 사이즈가 없어요(사이즈 맞추기 필요 상품이 없거나 모두 맞췄어요).'; return; }
+      var aoa=[j.head].concat(j.rows.map(function(x){ return [+x.kream_product_id,x.input,[x.note,'우리 '+x.our_size,x.style_raw,x.brand].filter(function(v){ return v; }).join(' · ')]; }));
+      var ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:14},{wch:14},{wch:60}];
+      var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Sheet1');
+      sxDown(XLSX.write(wb,{bookType:'xlsx',type:'array'}),'KREAM_해외사이즈_양식_'+sxStamp()+'.xlsx');
+      $('sxR1').className='r ok'; $('sxR1').innerHTML='상품 <b>'+nf(j.products)+'</b>개 · <b>'+nf(j.rows.length)+'</b>줄 양식을 받았어요. 비고 칸은 참고용이에요(크림 양식에 없으면 지워도 돼요).';
+      sxStep(1,'done'); sxStep(2,'now');
+    }).catch(function(e){ $('sxR1').className='r err'; $('sxR1').textContent=e.message; }).then(function(){ b.disabled=false; });
+  });
+  /* 결과 파일 읽기: 머리글에서 크림 상품 ID·입력 사이즈·크림 사이즈 열을 찾고, 못 찾으면 A·B·D 열(크림 결과 파일 순서)로 읽는다. */
+  function sxText(buf){ var u=new Uint8Array(buf); try{ return new TextDecoder('utf-8',{fatal:true}).decode(u); }catch(e){ return new TextDecoder('euc-kr').decode(u); } }
+  function sxCols(rows){
+    for(var i=0;i<Math.min(5,rows.length);i++){
+      var r=(rows[i]||[]).map(function(v){ return String(v==null?'':v).replace(/\s+/g,' ').trim(); }), id=-1, inp=-1, k=-1;
+      r.forEach(function(c,n){ if(id<0&&(/^(kream|크림)?\s*(상품)?\s*id$/i.test(c)||/상품\s*(id|번호)/i.test(c))) id=n; else if(inp<0&&/입력/.test(c)) inp=n; else if(k<0&&/크림\s*사이즈/.test(c)&&!/전체|목록/.test(c)) k=n; });
+      if(id>=0&&(inp>=0||k>=0)) return {start:i+1,id:id,inp:inp>=0?inp:1,k:k>=0?k:3,found:true};
+    }
+    return {start:/^\d+$/.test(String((rows[0]||[])[0]||'').trim())?0:1,id:0,inp:1,k:3,found:false};
+  }
+  function sxRead(f){
+    if(f.size>10*1024*1024) return Promise.reject(new Error('결과 파일이 너무 커요(10MB까지). 크림에서 받은 변환 결과 파일이 맞는지 확인해 주세요.'));
+    return sxLibs().then(function(){ return f.arrayBuffer(); }).then(function(buf){
+      var wb=/\.csv$/i.test(f.name)?XLSX.read(sxText(buf),{type:'string'}):XLSX.read(buf,{type:'array'});
+      var rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}), c=sxCols(rows), out=[];
+      for(var i=c.start;i<rows.length;i++){ var r=rows[i]||[], id=String(r[c.id]||'').trim(); if(!id&&!String(r[c.inp]||'').trim()) continue; out.push([id,String(r[c.inp]||'').trim(),String(r[c.k]||'').trim()]); }
+      if(!out.length) throw new Error('결과 파일에서 읽은 줄이 없어요. 크림 해외 사이즈 변환 결과 파일이 맞는지 확인해 주세요.');
+      if(out.length>5000) throw new Error('한 번에 5,000줄까지 올릴 수 있어요(지금 '+nf(out.length)+'줄).');
+      return {rows:out,found:c.found};
+    });
+  }
+  $('sxFile').addEventListener('change',function(){
+    var f=this.files&&this.files[0]; if(!f) return; var inp=this;
+    $('sxR2').className='r'; $('sxR2').textContent='읽는 중이에요…'; $('sxFail').hidden=true;
+    sxRead(f).then(function(x){ return api({action:'sizex_check',rows:x.rows}).then(function(j){ j.found=x.found; return j; }); }).then(function(j){
+      var n=0; j.suggest.forEach(function(s){ var p=+s.kream_product_id; (MT.sug[p]=MT.sug[p]||{})[s.option_name]={our_size:s.our_size,input:s.input,kream_option:s.kream_option}; n++; }); sxSave();
+      var why={}; j.fail.forEach(function(x){ why[x.why]=(why[x.why]||0)+1; });
+      $('sxR2').className='r '+(n?'ok':'err'); $('sxR2').innerHTML='<b>'+nf(j.counts.rows)+'</b>줄 중 추천 <b>'+nf(n)+'</b>개 · 못 맞춤 <b>'+nf(j.counts.fail)+'</b>개'+(j.found?'':' (머리글을 못 찾아 A·B·D 열로 읽었어요)');
+      $('sxR3').innerHTML=n?'추천 <b>'+nf(n)+'</b>개가 사이즈 맞추기 표에 <b>추천</b>으로 표시돼요. <b>아직 저장되지 않았어요.</b>':'추천할 것이 없어요.';
+      sxStep(2,'done'); sxStep(3,n?'now':'off'); $('sxShow').hidden=!n;
+      if(j.fail.length){
+        $('sxFail').hidden=false;
+        $('sxFail').innerHTML='<p class="finfo" style="margin:10px 0 0"><b>못 맞춘 줄</b> — '+Object.keys(why).map(function(k){ return esc(k)+' '+nf(why[k]); }).join(' · ')+'</p><table class="sx-fail"><thead><tr><th>파일 줄</th><th>크림 상품</th><th>입력 사이즈</th><th>크림 사이즈</th><th>이유</th></tr></thead><tbody>'
+          +j.fail.slice(0,200).map(function(x){ return '<tr><td>'+nf(x.row)+'</td><td>'+(+x.kream_product_id||'-')+'</td><td>'+esc(x.input)+'</td><td>'+esc(x.kream_option)+'</td><td>'+esc(x.why)+'</td></tr>'; }).join('')+'</tbody></table>'+(j.fail.length>200?'<p class="finfo">앞의 200줄만 보여요.</p>':'');
+      }
+      if(document.body.classList.contains('mtmode')&&MT.rows.length) mtRender();
+    }).catch(function(e){ $('sxR2').className='r err'; $('sxR2').textContent=e.message; }).then(function(){ inp.value=''; });
+  });
+  $('sxShow').addEventListener('click',function(){ MT.pid=0; MT.tab='size'; MT.q=''; $('mtQ').value=''; MT.page=1; $('mtBody').innerHTML='<div class="empty">불러오는 중이에요…</div>'; mtReload(); });
   function mtSetSize(pid,view){ var r=mtRow(pid), d=MT.done[pid]; if(r&&r.size!==undefined) r.size=view; if(d&&d.more) d.more.size=view; if(r&&!r.size&&view) r.size=view; }
   function mtSzDone(pid,j,text){
     var v=j.verdicts;
@@ -2185,7 +2402,7 @@
     if(b.dataset.szopen){ var old=MT.sz&&MT.sz.pid; MT.sz={pid:pid,opt:o.option_name}; delete MT.szMsg[pid]; if(old&&old!==pid) mtSwap(old); mtSwap(pid); var sel=$('mtSzSel'); if(sel) sel.focus(); return; }
     if(b.dataset.szsave){
       var size=$('mtSzSel').value; if(!size||!$('mtSzCk').checked) return; b.disabled=true;
-      api({action:'size_save',kream_product_id:pid,option_name:o.option_name,our_size:size,confirm:1,expect_our_size:was}).then(function(j){ mtSzDone(pid,j,'저장했어요: 크림 '+o.option_name+' → 우리 '+j.our_size+'.'); })
+      api({action:'size_save',kream_product_id:pid,option_name:o.option_name,our_size:size,confirm:1,expect_our_size:was}).then(function(j){ sxDrop(pid,o.option_name); mtSzDone(pid,j,'저장했어요: 크림 '+o.option_name+' → 우리 '+j.our_size+'.'); })
         .catch(function(er){ if(er.data&&er.data.changed){ toast(er.message); MT.sz=null; mtReload(); return; } b.disabled=false; var m=$('mtSzErr'); if(m) m.textContent=er.message; else toast(er.message); });
       return;
     }
@@ -2344,13 +2561,13 @@
     return n;
   }
   function readFiles(files){
-    var reg={}, per=[], when='';
+    var reg={}, per=[], when='', whenTs=0;
     return loadLibs().then(function(){
       var list=[].slice.call(files), big=list.filter(function(f){ return f.size>MAXFILE; });
       if(big.length) throw new Error(big[0].name+' 은 너무 커요(50MB 넘음). 판매자센터 일괄 다운로드 ZIP 을 골라 주세요.');
       if(list.length>MAXENT) throw new Error('파일은 한 번에 '+MAXENT+'개까지 고를 수 있어요.');
       var jobs=list.map(function(f){
-        var m=f.name.match(/(\d{8})_(\d{2})(\d{2})/); if(m) when=m[1].slice(4,6)+'-'+m[1].slice(6)+' '+m[2]+':'+m[3];
+        var m=f.name.match(/(\d{8})_(\d{2})(\d{2})/); if(m){ when=m[1].slice(4,6)+'-'+m[1].slice(6)+' '+m[2]+':'+m[3]; whenTs=Math.floor(new Date(+m[1].slice(0,4),+m[1].slice(4,6)-1,+m[1].slice(6),+m[2],+m[3]).getTime()/1000)||0; }
         return f.arrayBuffer().then(function(buf){
           if(/\.xlsx$/i.test(f.name)) return readBook(buf,f.name,reg,per);
           return JSZip.loadAsync(buf).then(function(z){
@@ -2366,7 +2583,7 @@
       return Promise.all(jobs);
     }).then(function(){
       var n=Object.keys(reg).length; if(!n) throw new Error('등록된 상품번호를 하나도 못 읽었어요. 판매자센터 일괄 다운로드 ZIP 이 맞는지 확인해 주세요.');
-      return {reg:reg,info:'등록된 상품 '+nf(n)+'개를 읽었어요'+(when?' (받은 시각 '+when+')':'')+' — '+per.join(' · ')};
+      return {reg:reg,fileAt:whenTs,info:'등록된 상품 '+nf(n)+'개를 읽었어요'+(when?' (받은 시각 '+when+')':'')+' — '+per.join(' · ')};
     });
   }
 
@@ -2434,7 +2651,13 @@
   $('annFile').addEventListener('change',function(){
     var fs=this.files; if(!fs||!fs.length) return;
     $('annR1').className='r'; $('annR1').textContent='읽는 중이에요…';
-    readFiles(fs).then(function(o){ A.reg=o.reg; $('annR1').className='r ok'; $('annR1').textContent=o.info; render(); if(!A.list) load(); })
+    readFiles(fs).then(function(o){
+      A.reg=o.reg; $('annR1').className='r ok'; $('annR1').textContent=o.info; render(); if(!A.list) load();
+      // 12-04 ② 입찰 보내기에서 '상품정보 없음'을 미리 거르도록 상품번호만 서버에 저장(ZIP 은 보내지 않음)
+      var pids=Object.keys(o.reg).map(Number);
+      api({action:'ann_reg_save',pids:pids,file_at:o.fileAt||0}).then(function(j){ $('annR1').textContent=o.info+' · 입찰 보내기 확인용으로 상품번호 '+nf(j.saved)+'개를 저장했어요.'; })
+        .catch(function(e){ $('annR1').textContent=o.info+' · (입찰 보내기 확인용 저장 안 됨: '+e.message+')'; });
+    })
       .catch(function(e){ A.reg=null; $('annR1').className='r err'; $('annR1').textContent=e.message; render(); });
   });
   $('annFill').addEventListener('click',function(){
