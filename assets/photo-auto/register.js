@@ -51,7 +51,7 @@ function buildInfoWorkbook(XLSX,v){
 }
 function cellStr(ws,a){ var c=ws&&ws[a]; return c&&c.v!=null?String(c.v).trim():''; }
 function csv(s){ return String(s||'').split(',').map(function(x){return x.trim();}).filter(Boolean); }
-function sortCsv(a){ return root.PhotoSizeSort?root.PhotoSizeSort(a):a; }
+function sortCsv(a){ return a; }   /* 12-04 사장님: 옵션 값은 자동 정렬하지 않고 입력한 순서 그대로 쓴다(예: 12,13,1,2,3) */
 function parseInfoWorkbook(XLSX,wb){
   var ws=wb.Sheets[wb.SheetNames[0]], out={tiers:[],cats:[]};
   out.brand=cellStr(ws,'D6'); out.material=cellStr(ws,'D7'); out.origin=cellStr(ws,'D8');
