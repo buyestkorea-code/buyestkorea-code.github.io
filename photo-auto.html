@@ -1995,6 +1995,8 @@ function deleteMySet(k){
   });
 }
 renderSetChips(); syncSets();
+var COL_SAME={'총길이':'총장','기장':'총장','총기장':'총장','어깨':'어깨너비','어깨단면':'어깨너비','가슴':'가슴단면','소매':'소매길이','소매기장':'소매길이','허리':'허리단면','허벅지':'허벅지단면','밑단단면':'밑단'};
+function colKey(h){ var s=String(h||'').replace(/\s+/g,''); return COL_SAME[s]||s; }
 function gridHasValues(){ for(var r=1;r<grid.length;r++) for(var c=1;c<grid[r].length;c++) if(grid[r][c]) return true; return false; }
 function applyItemSet(k,fresh){
   var it=findItem(k); if(!it) return;
@@ -2004,10 +2006,15 @@ function applyItemSet(k,fresh){
   else if(fresh){}
   else if(rows.length===1&&rows[0]==='단품') rows=it.rows;
   else if(needNum && !rows.every(function(x){ return /^[\d.]+$/.test(x); })) rows=it.rows;
-  var g=[[it.corner].concat(it.cols)];
+  /* 같은 뜻의 열 이름(총장=총길이, 어깨=어깨너비 …)은 같은 열로 보고 값을 옮긴다. 세트에 없는 예전 열에 값이 있으면 뒤에 붙여 값이 사라지지 않게 한다(12-07) */
+  var cols=it.cols.slice(), used={};
+  var oiOf=function(c){ var k=colKey(c); for(var i=1;i<oh.length;i++) if(colKey(oh[i])===k) return i; return -1; };
+  cols.forEach(function(c){ var i=oiOf(c); if(i>0) used[i]=1; });
+  for(var oc=1;oc<oh.length;oc++) if(!used[oc] && String(oh[oc]||'').trim() && old.slice(1).some(function(x){ return String(x[oc]||'').trim(); })) cols.push(oh[oc]);
+  var g=[[it.corner].concat(cols)];
   rows.forEach(function(lb,ri){
     var orow=old.filter(function(x){return x[0]===lb;})[0], r=[lb];
-    it.cols.forEach(function(c){ var oi=oh.indexOf(c), v=orow&&oi>0?(orow[oi]||''):''; if(!v&&fresh&&it.mm&&c==='MM'&&rows===it.rows) v=it.mm[ri]||''; r.push(v); });
+    cols.forEach(function(c){ var oi=oiOf(c), v=orow&&oi>0?(orow[oi]||''):''; if(!v&&fresh&&it.mm&&c==='MM'&&rows===it.rows) v=it.mm[ri]||''; r.push(v); });
     g.push(r);
   });
   gridSet(g); if(window.PhotoRegister) PhotoRegister.invalidate();
