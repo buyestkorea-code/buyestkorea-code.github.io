@@ -1388,7 +1388,7 @@
     var c=(SK.counts&&SK.counts.counts)||{}, h='';
     if(!SK.builtAt){ h='지금은 비어 있어요. <b>1. 입찰할 상품 찾기</b>이나 <b>2. 연결 관리</b>에서 품번을 연결하면 그 상품의 사이즈별 재고가 여기에 나타나요.'; }
     else {
-      h='<b>담기만으로는 크림에 보내지 않아요.</b> 가격은 계산해서 송신 대기함에 담기만 하고, 크림에는 송신 대기함에서 고른 줄을 <b>[선택 입찰 보내기]</b>로 확인한 것만 보내요'+(BID.state?(BID.state.locked?'(지금은 잠겨 있어요)':(BID.state.annreg&&+BID.state.annreg.n===0?'(상품정보고시 목록을 아직 올리지 않아 지금은 보낼 수 없어요)':'(지금은 열려 있어요)')):'')+'. 크림에 걸린 입찰은 <b>'+when(SK.asksAt)+'</b> 기준으로 읽어 온 값이에요.';
+      h='<b>담기만으로는 크림에 보내지 않아요.</b> 가격은 계산해서 송신 대기함에 담기만 하고, 크림에는 송신 대기함에서 고른 줄을 <b>[선택 입찰 보내기]</b>로 확인한 것만 보내요'+(BID.state?(BID.state.locked?'(지금은 잠겨 있어요)':(BID.state.annreg&&+BID.state.annreg.n===0?'(상품정보고시 목록을 아직 올리지 않아 지금은 보낼 수 없어요)':'(지금은 열려 있어요)')):'')+(SK.asksAt?'. 크림에 걸린 입찰은 <b>'+when(SK.asksAt)+'</b> 기준으로 5. 품절 관리 목록에서 읽어 온 값이에요.':'. <span class="err">크림에 걸린 입찰을 아직 못 읽어서 &lsquo;걸린 입찰&rsquo; 칸이 비어 있을 수 있어요.</span>');
       if(c.adj||c.rv||c.drop||c.dup||c.check) h+=' 가격 조정 <b class="num">'+(c.adj||0).toLocaleString('ko-KR')+'</b>줄, 확인 필요 <b class="num">'+(c.rv||0).toLocaleString('ko-KR')+'</b>줄, 정리 후보 <b class="num">'+(c.drop||0).toLocaleString('ko-KR')+'</b>줄, 사이즈 확인 <b class="num">'+(c.check||0).toLocaleString('ko-KR')+'</b>줄, 중복 입찰 <b class="num">'+(c.dup||0).toLocaleString('ko-KR')+'</b>줄을 먼저 살펴보세요.';
     }
     $('stkNote').innerHTML='<span>'+h+'</span>';
@@ -1433,7 +1433,7 @@
     else { var prev=''; $('stkBody').innerHTML=SK.rows.map(function(r){
       var first=r.style_norm!==prev; prev=r.style_norm;
       var prod=first?'<div class="brand">'+esc(r.brand||'')+'</div><span class="big" style="font-size:14.5px">'+esc(r.style_raw)+'</span>'+(r.name?'<div class="nm">'+esc(r.name)+'</div>':'')+(+r.kream_product_id?'<div style="margin-top:3px"><a class="kid" href="https://kream.co.kr/products/'+(+r.kream_product_id)+'" target="_blank" rel="noopener">크림 '+(+r.kream_product_id)+'</a> <button class="lnk sel-style" type="button" data-s="'+esc(r.style_norm)+'">이 상품 전체 선택</button></div>':''):'';
-      var opt=r.option_name===''?'<div class="opt">'+esc(r.our_size)+'</div><div class="opt2">'+(r.state==='check'?'우리 사이즈 · 크림 표기와 달라요':'크림 입찰 없음')+'</div>':'<div class="opt">'+esc(r.option_name)+'</div><div class="opt2">'+(r.state==='keep'?'우리 사이즈 '+esc(r.our_size):(r.state==='new'?'우리 사이즈 '+esc(r.our_size)+' · 크림 입찰 없음':(r.state==='check'?'크림 표기 · 우리 사이즈와 달라요':'우리 재고 없음')))+'</div>';
+      var opt=r.option_name===''?'<div class="opt">'+esc(r.our_size)+'</div><div class="opt2">'+(r.state==='check'?'우리 사이즈 · 크림 표기와 달라요':'크림 옵션 못 찾음 · 시세 읽기나 사이즈 맞추기 필요')+'</div>':'<div class="opt">'+esc(r.option_name)+'</div><div class="opt2">'+(r.state==='keep'?'우리 사이즈 '+esc(r.our_size):(r.state==='new'?'우리 사이즈 '+esc(r.our_size)+(SK.asksAt?' · 크림 입찰 없음':' · 걸린 입찰 모름'):(r.state==='check'?'크림 표기 · 우리 사이즈와 달라요':'우리 재고 없음')))+'</div>';
       var n=+r.ask_count, pr=n>0?'<div class="pr">'+won(r.min_price)+(+r.max_price>+r.min_price?' ~ '+won(r.max_price):'')+(n>1?'<span class="dupt">중복</span>':'')+'</div><div class="pr2">입찰 '+n+'건</div>':'<span class="zero">-</span>';
       var q=+r.our_qty, qty=q>0?'<span class="num" style="font-weight:700">'+q.toLocaleString('ko-KR')+'</span>':'<span class="zero">0</span>';
       var k=skKey(r), chk=(r.state==='keep'||(r.state==='new'&&r.option_name!==''))?'<input type="checkbox" class="skchk" data-k="'+esc(k)+'" aria-label="이 줄 선택"'+(SK.sel[k]?' checked':'')+'>':'';
@@ -1520,6 +1520,7 @@
     else $('bgS1s').innerHTML=(n1===0?'<span class="err">아직 올린 목록이 없어서 지금은 한 건도 보낼 수 없어요.</span> ':'')+'판매자센터 → <b>상품 정보 관리</b> → <b>[일괄 다운로드]</b>로 받은 ZIP 파일을 여기 올려 주세요.';
     s2.dataset.st=n1>0?(nOb?'done':'now'):'off';
     $('bgS2s').innerHTML=nOb?'<span class="ok">송신 대기함에 <b>'+nf(nOb)+'</b>줄 담겨 있어요.</span> 더 담으려면 재고 목록에서 고르세요.':'재고 목록에서 줄을 골라 <b>송신 대기함에 담기</b>를 눌러요. 담기만 해서는 크림에 보내지 않아요.';
+    $('bgS2s').innerHTML+=' <span class="why2">체크 칸이 없는 줄은 크림 옵션을 못 찾았거나 사이즈 확인이 필요한 줄이에요 — 옵션을 못 찾았으면 <b>1. 입찰할 상품 찾기</b>에서 <b>시세 읽기</b>(시세를 읽었는데도 없으면 <b>사이즈 맞추기</b>)를 해요. 한 줄은 <b>우리 재고 수만큼</b> 입찰이 되니, 처음 시험은 재고 1~3개인 줄로 하세요.</span>';
     s3.dataset.st=(n1>0&&nOb)?'now':'off';
     var t;
     if(!s) t='보낼 수 있는지 확인하는 중이에요…';
@@ -1543,7 +1544,7 @@
     var adj=0; pv.rows.forEach(function(r){ Object.keys(r.auto_adj||{}).forEach(function(k){ if(r.auto_adj[k]) adj++; }); });
     var h='<div class="bid-sum"><span>보낼 입찰 <b>'+nf(pv.calls)+'</b>건 (신규 '+nf(pv.creates)+' · 가격 수정 '+nf(pv.patches)+')</span><span>금액 합계 <b>'+won(pv.amount)+'</b></span><span>잠금 상태 <b>'+(lock?'잠김':'열림')+'</b></span></div>';
     if(lock) h+='<p class="bid-lock" role="alert">'+esc(s.reason==='switch'?BIDLOCK:(s.message||BIDLOCK))+'</p>';
-    else if(pv.over) h+='<p class="bid-lock" role="alert">한 번에 '+nf(s.max_per_run)+'건까지 보낼 수 있어요(지금 '+nf(pv.calls)+'건). 줄을 줄여 주세요.</p>';
+    else if(pv.over) h+='<p class="bid-lock" role="alert">한 번에 '+nf(s.max_per_run)+'건까지 보낼 수 있어요(지금 '+nf(pv.calls)+'건). 한 줄은 <b>우리 재고 수만큼</b> 입찰이 돼요(재고에서 이미 걸린 입찰 수를 뺀 만큼 신규). 재고가 적은 줄을 고르거나 줄을 줄여 주세요.</p>';
     if(adj) h+='<p class="cx-warn" style="margin:0 0 12px">크림 <b>입찰가 자동 조정</b>이 켜진 입찰이 '+nf(adj)+'건 있어요. 가격을 바꿔도 크림이 다시 바꿀 수 있어요(기록만 해요).</p>';
     h+='<table class="bid-t"><thead><tr><th>상품 · 옵션</th><th>보낼 것</th><th class="r">우리 재고 / 걸린 입찰</th></tr></thead><tbody>';
     h+=pv.rows.map(function(r){
@@ -1568,7 +1569,7 @@
     var c=j.counts||{}, h='<div class="bid-sum"><span>작업 #'+(+j.op.id)+'</span><span class="bv done">성공 '+nf(c.done)+'</span><span class="bv failed">실패 '+nf(c.failed)+'</span><span class="bv no_announce">상품정보 없음 '+nf(c.no_announce)+'</span><span class="bv recheck">다시 확인 '+nf(c.recheck)+'</span>'+(c.unknown?'<span class="bv unknown">확인 중 '+nf(c.unknown)+'</span>':'')+(c.manual?'<span class="bv unknown">직접 확인 필요 '+nf(c.manual)+'</span>':'')+(c.waiting?'<span class="bv waiting">보내기 전 '+nf(c.waiting)+'</span>':'')+'</div>';
     if(!j.finished) h+='<p class="finfo">서버의 입찰 워커가 1분마다 보내요. 이 창을 닫아도 계속 진행되고, 결과는 다시 열면 보여요.</p>';
     if(c.manual) h+='<p class="cx-warn" style="margin:0 0 12px">크림 응답을 받지 못한 입찰 중 <b>'+nf(c.manual)+'건</b>은 크림 목록만으로 올라갔는지 확신할 수 없어요. <b>판매자센터에서 직접 확인해 주세요.</b> 확인할 때까지 새 입찰은 보내지 않아요.</p>';
-    if(c.no_announce) h+='<p class="cx-warn" style="margin:0 0 12px">상품정보(고시)가 없는 상품이 있어요. <b>1. 입찰할 상품 찾기 → 상품정보(고시) 엑셀 만들기</b>로 판매자센터에 먼저 등록해 주세요.</p>';
+    if(c.no_announce) h+='<p class="cx-warn" style="margin:0 0 12px">상품정보(고시)가 없는 상품이 있어요. <b>3. 상품정보고시</b>에서 엑셀을 만들어 판매자센터에 먼저 등록해 주세요.</p>';
     if(c.auto_adj) h+='<p class="cx-warn" style="margin:0 0 12px">크림 <b>입찰가 자동 조정</b>이 켜진 입찰 '+nf(c.auto_adj)+'건에 가격 수정을 보냈어요. 크림이 가격을 다시 바꿀 수 있어요(기록만 해요).</p>';
     h+='<table class="bid-t"><thead><tr><th>상품 · 옵션</th><th>보낸 것</th><th>결과</th></tr></thead><tbody>'+j.calls.map(function(r){
       return '<tr><td><b>'+esc(r.style_raw||r.style_norm)+'</b><span class="sub">크림 '+(+r.kream_product_id)+' · '+esc(r.option_name)+'</span></td><td>'+esc(bidCallTxt(r))+(r.ask_id?'<span class="sub">입찰번호 '+esc(r.ask_id)+'</span>':'')+'</td><td><span class="bv '+esc(r.view)+'">'+esc(BIDV[r.view]||r.view)+'</span>'+(r.msg?'<span class="sub">'+esc(r.msg)+'</span>':'')+'</td></tr>';
@@ -2695,7 +2696,19 @@
       return z.generateAsync({type:'blob'}).then(function(b){ save(b,'KREAM_상품정보등록_'+stamp()+'.zip'); });
     });
   }
-  $('annCard').addEventListener('toggle',function(){ if($('annCard').open&&!A.loaded){ A.loaded=true; load(); } });
+  // 12-08 서버에 저장해 둔 고시 등록 목록이 있으면 ZIP 을 다시 올리지 않고 그것을 쓴다(새로 등록한 게 있으면 ZIP 을 다시 올리면 바뀜)
+  function regFromServer(){
+    if(A.reg||A.regTried) return Promise.resolve(); A.regTried=true;
+    return api({action:'ann_reg_get'}).then(function(j){
+      if(A.reg||!j||!(+j.n>0)||!j.pids) return;
+      var reg={}; j.pids.forEach(function(p){ reg[p]=1; }); A.reg=reg;
+      var at=+j.file_at||+j.saved_at||0, d=new Date(at*1000), z=function(n){ return (n<10?'0':'')+n; };
+      var info=[]; if(at) info.push(z(d.getMonth()+1)+'/'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())+' 기준'); if(j.saved_by) info.push(j.saved_by+' 올림');
+      var el=$('annR1'), prev=/err/.test(el.className)?el.textContent+' — ':''; el.className=prev?'r err':'r ok'; el.textContent=prev+'서버에 저장된 목록을 써요: 상품 '+nf(j.n)+'개'+(info.length?' ('+info.join(', ')+')':'')+'. 판매자센터에서 새로 등록한 게 있으면 오늘 받은 ZIP을 다시 올려 주세요.';
+      render();
+    }).catch(function(){});
+  }
+  $('annCard').addEventListener('toggle',function(){ if($('annCard').open){ regFromServer(); if(!A.loaded){ A.loaded=true; load(); } } });
   // 12-07 ④ 1단계와 4. 입찰하기 1단계가 같은 처리를 쓴다(둘 다 결과를 함께 보여 줌)
   function annUpload(fs){
     if(!fs||!fs.length) return;
@@ -2709,7 +2722,7 @@
       api({action:'ann_reg_save',pids:pids,file_at:o.fileAt||0}).then(function(j){ show('r ok',o.info+' · 입찰 보내기 확인용으로 상품번호 '+nf(j.saved)+'개를 저장했어요.'); document.dispatchEvent(new CustomEvent('kr:annreg')); })
         .catch(function(e){ show('r err',o.info+' · (입찰 보내기 확인용 저장 안 됨: '+e.message+')'); });
     })
-      .catch(function(e){ A.reg=null; show('r err',e.message); render(); });
+      .catch(function(e){ A.reg=null; A.regTried=false; show('r err',e.message); render(); regFromServer(); });
   }
   // 고른 파일 목록을 먼저 복사한 뒤 칸을 비운다(같은 파일을 다시 골라도 다시 읽히게)
   $('annFile').addEventListener('change',function(){ var fs=[].slice.call(this.files||[]); this.value=''; annUpload(fs); });
