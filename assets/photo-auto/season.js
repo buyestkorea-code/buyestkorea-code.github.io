@@ -37,10 +37,11 @@ function loadLib(){
     document.head.appendChild(s);
   });
 }
-function leaves(list,out){
+function leaves(list,out,path){
   (list||[]).forEach(function(l){
     if(l.hidden) return;
-    if(l.children && l.children.length) leaves(l.children,out); else out.push(l);
+    var p=(path?path+'/':'')+(l.name||'');   /* 그룹 이름까지 붙인 경로 — 안내 이미지('상품소개안내' 그룹 등) 구분에 쓴다 */
+    if(l.children && l.children.length) leaves(l.children,out,p); else { l._path=p; out.push(l); }
   });
   return out;
 }
@@ -150,10 +151,10 @@ function hashCanvas(c){
   for(var i=0;i<d.length;i+=16) h=((h<<5)+h+(d[i]>>2))>>>0;
   return h.toString(36)+'_'+c.width+'x'+c.height;
 }
-function isFixed(w,h){
+function isFixed(w,h,notice){
   /* 가로가 넓고 '아주 긴' 안내(반품·구매전 주의사항 등)만 고정. 상품 사진은 720×1000·720×1017까지 있으므로 세로 1200 미만은 사진으로 가져온다 — 사진 누락 방지.
      그보다 짧은 안내 이미지는 FIXED_SIZES 에 크기를 등록한다 */
-  if(w>=650 && h>=1200) return true;
+  if(w>=650 && h>=1200 && notice) return true;
   return FIXED_SIZES.some(function(s){ return Math.abs(s[0]-w)<=3 && Math.abs(s[1]-h)<=3; });
 }
 
@@ -167,11 +168,15 @@ function parsePsd(buf){
     var table=readSizeTable(texts,skip);
     var pix=all.filter(function(l){ return !l.text && l.canvas && l.name!=='Background' && (l.right-l.left)>=300 && (l.bottom-l.top)>=100; })
                .sort(function(a,b){ return a.top-b.top || a.left-b.left; });
+    /* 세로로 긴(가로650↑·세로1200↑) 이미지는 '안내'라는 이름이 붙었거나 페이지 맨 아래 것만 안내 이미지로 본다 — 세로로 긴 상품 사진 누락 방지(12-07) */
+    var lastTop=pix.length?pix[pix.length-1].top:0;
     var seen={}, photos=pix.map(function(l,i){
       var w=l.right-l.left, h=l.bottom-l.top, hs=hashCanvas(l.canvas), dup=!!seen[hs]; seen[hs]=1;
-      /* 글자 레이어를 2개 이상 품고 있으면 상세정보 표의 줄무늬 같은 장식 이미지 — 사진이 아니다 */
+      /* 글자 레이어를 2개 이상 품은 낮은 이미지는 상세정보 표의 줄무늬 같은 장식 이미지 — 사진이 아니다
+         (세로로 긴 사진은 레이어 범위가 표 글자와 겹쳐도 사진이다) */
       var inside=texts.filter(function(t){ return t.left>=l.left-4 && t.right<=l.right+4 && t.top>=l.top-4 && t.bottom<=l.bottom+4; }).length;
-      var fx=isFixed(w,h) || inside>=2;
+      var notice=/안내|주의|교환|반품|배송/.test(l._path||'') || l.top===lastTop;
+      var fx=isFixed(w,h,notice) || (inside>=2 && h<600) || (h>=3000 && h>=psd.height*0.5);   /* 페이지 절반 넘게 긴 이미지 = 툴킷이 저장한 전체 바탕 — 사진 아님 */
       return {canvas:l.canvas,w:w,h:h,top:l.top,name:l.name,dup:dup,fixed:fx,use:!fx,hash:hs};
     });
     return {width:psd.width,height:psd.height,fields:rf.fields,table:table,photos:photos};
