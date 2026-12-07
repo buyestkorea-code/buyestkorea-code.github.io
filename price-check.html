@@ -453,9 +453,10 @@ function counts(){
   }
   return c;
 }
-const FILTERS = [['all','전체'], ['hit','정확 일치'], ['partOnly','색상 다른 것만'], ['none','같은 상품 없음'], ['pending','대기·조회 중'], ['error','실패']];
+const FILTERS = [['all','전체'], ['hit','정확 일치'], ['partOnly','색상 다른 것만'], ['none','같은 상품 없음'], ['pending','대기·조회 중'], ['error','실패'], ['naver','네이버 있음']];
 function passes(t, f){
   if (f === 'all') return true;
+  if (f === 'naver') return !!nvFor(t);
   if (f === 'pending') return t.status === 'wait' || t.status === 'run';
   if (f === 'error') return t.status === 'error';
   if (t.status !== 'done') return false;
@@ -491,21 +492,109 @@ function render(){
       </div>
       <div id="pv"></div>
     </div>
+    <div class="box">
+      <div class="row" style="margin-top:0;"><b>네이버 카탈로그 최저가</b>
+        <label class="btn btn-out btn-sm filebtn">네이버 CSV 올리기<input type="file" id="nvIn" accept=".csv" aria-label="네이버 카탈로그 가격관리 CSV 올리기"></label>
+        <span class="hint grow">스마트스토어에 올린 상품 중 네이버 카탈로그에 묶인 것만 나와요. 위 「엑셀·CSV 파일 올리기」로 올려도 자동으로 알아봐요.</span></div>
+      <div id="nvbox" style="margin-top:8px;"></div>
+    </div>
     <div class="qbox" id="qbox"></div>
     <div id="listbox"></div>`;
   $('fileIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) onFile(f); };
+  $('nvIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) onFile(f); };
+  renderNaver();
   updateAll();
+}
+
+/* ---------- 네이버 카탈로그 최저가 (2026-12-07) ----------
+   스마트스토어센터 > 상품관리 > 카탈로그 가격관리 > 「엑셀다운」 CSV(BestPriceProduct_….csv)를 올리면
+   상품명 끝 품번으로 묶어 네이버 카탈로그 최저가를 목록에 붙인다. 서버 호출 없음, 이 브라우저(localStorage)에만 보관.
+   '최저가와 차이' = 우리 할인가 − 카탈로그 최저가. 우리가 50% 넘게 비싸면 다른 상품이 카탈로그에 묶인 것으로 의심한다. */
+const NV_KEY = 'pc_naver_v1';
+const NV_ODD = 50;   // 우리 할인가가 카탈로그 최저가보다 이 % 넘게 비싸면 '오매칭 의심'
+const NV = { at: 0, file: '', rows: 0, map: new Map() };
+function nvLoad(){ try { const j = JSON.parse(localStorage.getItem(NV_KEY) || 'null'); if (j && j.items) { NV.at = j.at; NV.file = j.file; NV.rows = j.rows; NV.map = new Map(j.items); } } catch (e) {} }
+function nvSave(){ try { localStorage.setItem(NV_KEY, JSON.stringify({ at: NV.at, file: NV.file, rows: NV.rows, items: Array.from(NV.map.entries()) })); return true; } catch (e) { return false; } }
+const isNaverCsv = head => head.includes('카탈로그 최저가') && head.includes('상품명') && head.includes('최저가와 차이');
+const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[,%원\s]/g, '')); return isFinite(n) ? n : null; };
+/** 네이버 한 줄 판정: ok(최저가와 같거나 우리가 최저) / near(0~10%) / high(10~50%) / odd(50% 초과, 오매칭 의심) / check(우리가 더 싼데 순위가 1위 아님) */
+function nvJudge(x){
+  if (x.pct == null) return 'check';
+  if (x.pct < 0) return x.rank === 1 ? 'ok' : 'check';
+  if (x.pct === 0 || x.rank === 1) return 'ok';
+  return x.pct <= 10 ? 'near' : x.pct <= NV_ODD ? 'high' : 'odd';
+}
+const NV_TXT = { ok: ['ok', '네이버 최저'], near: ['blue', '최저가와 10% 이내'], high: ['warn', '최저가보다 비쌈'], odd: ['bad', '오매칭 의심'], check: ['gray', '확인 필요'] };
+function nvImport(aoa, fileName){
+  const h = aoa[0].map(c => String(c).trim()), ix = n => h.indexOf(n);
+  const c = { no: ix('상품번호'), ch: ix('채널'), name: ix('상품명'), diff: ix('최저가와 차이'), pct: ix('가격경쟁력'), rank: ix('카탈로그 순위'), low: ix('카탈로그 최저가'), lship: ix('최저가의 배송비'), sale: ix('판매가'), disc: ix('할인가'), type: ix('카탈로그 유형'), at: ix('가격비교업데이트일시') };
+  const map = new Map(); let rows = 0;
+  for (let i = 1; i < aoa.length; i++) {
+    const r = aoa[i] || [], name = String(r[c.name] || '').trim(); if (!name) continue;
+    rows++;
+    const code = extractCode(name), key = code.fullN; if (!key) continue;
+    const rk = String(r[c.rank] || '').match(/(\d+)\D+\/\s*(\d+)/);
+    const x = { no: String(r[c.no] || ''), ch: String(r[c.ch] || ''), name, label: code.tokens.join(' '), low: num(r[c.low]), lship: num(r[c.lship]) || 0,
+      sale: num(r[c.sale]), disc: num(r[c.disc]), diff: num(r[c.diff]), pct: num(r[c.pct]), rank: rk ? +rk[1] : null, sellers: rk ? +rk[2] : null,
+      type: String(r[c.type] || ''), at: String(r[c.at] || '') };
+    if (x.low == null) continue;
+    x.j = nvJudge(x);
+    const prev = map.get(key);
+    // 같은 품번이 여러 줄(스마트스토어·쇼핑윈도, 색상 옵션 상품 등)이면: 오매칭 의심이 아닌 줄을 우선, 그다음 카탈로그 최저가가 낮은 줄
+    if (!prev || (prev.j === 'odd' && x.j !== 'odd') || ((prev.j === 'odd') === (x.j === 'odd') && x.low < prev.low)) { x.n = (prev ? prev.n : 0) + 1; map.set(key, x); }
+    else prev.n = (prev.n || 1) + 1;
+  }
+  if (!map.size) return toast('네이버 CSV에서 품번을 찾지 못했어요.', 'err');
+  NV.map = map; NV.rows = rows; NV.file = fileName; NV.at = Date.now();
+  const saved = nvSave();
+  S.detail.clear(); updateAll(); renderNaver();
+  toast(`네이버 카탈로그 ${rows.toLocaleString()}줄 → 품번 ${map.size.toLocaleString()}개를 불러왔어요.${saved ? '' : ' (이 브라우저에 저장하지 못해 새로고침하면 사라져요)'}`);
+}
+const nvFor = t => NV.map.get(t.key) || null;
+function nvChip(x){ const [k, txt] = NV_TXT[x.j]; return `<span class="chip ${k}">${txt}</span>`; }
+const nvSearchUrl = q => 'https://search.shopping.naver.com/ns/search?query=' + encodeURIComponent(q);
+function nvCounts(){ const c = { ok: 0, near: 0, high: 0, odd: 0, check: 0 }; for (const x of NV.map.values()) c[x.j]++; return c; }
+function renderNaver(){
+  const el = $('nvbox'); if (!el) return;
+  if (!NV.map.size) { el.innerHTML = `<div class="hint">아직 올린 네이버 자료가 없어요. 스마트스토어센터 → 상품관리 → <b>카탈로그 가격관리</b> → 위쪽 「전체 ○○건 중 카탈로그 상품 수」 숫자를 누르고 → 「엑셀다운」으로 받은 CSV를 올려주세요.</div>`; return; }
+  const c = nvCounts(), d = new Date(NV.at);
+  el.innerHTML = `<div class="hint"><b>${esc(NV.file)}</b> · ${NV.rows.toLocaleString()}줄 → 품번 ${NV.map.size.toLocaleString()}개 · 올린 시각 ${p2(d.getMonth()+1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}</div>
+    <div class="row" style="margin-top:6px;">${['ok','near','high','odd','check'].map(k => `<span class="chip ${NV_TXT[k][0]}">${NV_TXT[k][1]} ${c[k].toLocaleString()}</span>`).join(' ')}</div>
+    <div class="row"><button class="btn btn-out btn-sm" data-act="nvXls">네이버 자료만 엑셀로 받기</button><button class="btn btn-out btn-sm" data-act="nvAdd">이 품번들을 아래 목록에 넣기 (에누리 조회 안 함)</button><button class="btn btn-out btn-sm" data-act="nvClear">네이버 자료 지우기</button></div>`;
+}
+function nvExport(){
+  if (!NV.map.size) return toast('네이버 자료가 없어요.', 'err');
+  const aoa = [['품번','판정','네이버 카탈로그 최저가','최저가의 배송비','우리 할인가','우리 판매가','최저가와 차이','차이(%)','순위','판매처 수','카탈로그 유형','같은 품번 줄 수','상품번호','채널','상품명','가격비교 업데이트']];
+  for (const x of NV.map.values()) aoa.push([x.label, NV_TXT[x.j][1], x.low, x.lship, x.disc, x.sale, x.diff, x.pct, x.rank, x.sellers, x.type, x.n || 1, x.no, x.ch, x.name, x.at]);
+  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [24,16,14,10,12,12,12,9,6,8,13,8,14,11,56,20].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws, '네이버 카탈로그');
+  const d = new Date();
+  XLSX.writeFile(wb, `네이버카탈로그최저가_${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}.xlsx`);
+}
+function nvCardHtml(t){
+  const x = nvFor(t); if (!x) return '';
+  const note = x.j === 'odd' ? `<div class="note bad">우리 할인가가 카탈로그 최저가보다 ${x.pct}% 비싸요. <b>다른 상품이 같은 카탈로그에 묶였을 가능성</b>이 커서 이 최저가는 믿기 어려워요.</div>`
+    : x.j === 'check' ? `<div class="note warn">우리 할인가가 더 싼데 순위가 ${x.rank}위예요. 네이버 화면에서 직접 확인이 필요해요.</div>` : '';
+  return `<div class="res-b" style="border-bottom:1px solid var(--line);background:#fbfcf7;">
+    <div class="figs"><div class="fig"><div class="lab">네이버 카탈로그 최저가</div><div class="num">${x.low.toLocaleString('ko-KR')}<small>원</small></div><div class="sub">배송비 ${x.lship ? won(x.lship) : '무료'} · ${x.rank != null ? x.rank + '위 / 판매처 ' + x.sellers + '곳' : ''}</div></div>
+      <div class="fig sm"><div class="lab">우리 할인가</div><div class="num">${won(x.disc)}</div></div>
+      <div class="fig sm"><div class="lab">최저가와 차이</div><div class="num">${x.diff != null ? (x.diff > 0 ? '+' : '') + won(x.diff) : '-'} <span class="hint">(${x.pct}%)</span></div></div>
+      <div>${nvChip(x)}</div></div>${note}
+    <div class="hint" style="margin-top:6px;">${esc(x.name)} · ${esc(x.type)} · 네이버 갱신 ${esc(x.at)} <a href="${esc(nvSearchUrl(x.label))}" target="_blank" rel="noopener">네이버쇼핑에서 보기</a></div></div>`;
 }
 
 /* ---------- 엑셀 올리기 ---------- */
 async function onFile(f){
   try {
     const buf = await f.arrayBuffer();
-    const wb = XLSX.read(buf, { type: 'array' });
+    // CSV는 UTF-8로 직접 읽는다(네이버 CSV는 BOM 붙은 UTF-8)
+    const wb = /\.csv$/i.test(f.name) ? XLSX.read(new TextDecoder('utf-8').decode(buf).replace(/^﻿/, ''), { type: 'string', raw: true }) : XLSX.read(buf, { type: 'array' });
     const ws = wb.Sheets[wb.SheetNames[0]];
     const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
     if (!aoa.length) return toast('파일에 내용이 없어요.', 'err');
     const first = (aoa[0] || []).map(c => String(c).trim());
+    if (isNaverCsv(first)) return nvImport(aoa, f.name);
     const NAME = /품번|상품명|품목명|제품명|상품코드|스타일|style|code|name/i;
     let col = first.findIndex(h => NAME.test(h)), hasHeader = col >= 0;
     if (col < 0) { col = 0; hasHeader = !first.some(c => /\d/.test(c)); }
@@ -565,8 +654,8 @@ function updateQueueUI(){
     <div class="row">
       ${live ? '<button class="btn btn-out" data-act="pause">일시정지</button>' : (remain ? '<button class="btn btn-pri" data-act="resume">이어서 조회</button>' : '')}
       ${c.err ? '<button class="btn btn-out" data-act="retryErr">실패 다시 시도</button>' : ''}
-      <button class="btn btn-out" data-act="xlsAll" ${c.done ? '' : 'disabled'}>엑셀로 받기 (전체)</button>
-      <button class="btn btn-out" data-act="xlsFlt" ${c.done ? '' : 'disabled'} title="아래 목록에서 지금 선택한 필터·검색 결과만">엑셀로 받기 (지금 목록)</button>
+      <button class="btn btn-out" data-act="xlsAll" ${c.done || NV.map.size ? '' : 'disabled'}>엑셀로 받기 (전체)</button>
+      <button class="btn btn-out" data-act="xlsFlt" ${c.done || NV.map.size ? '' : 'disabled'} title="아래 목록에서 지금 선택한 필터·검색 결과만">엑셀로 받기 (지금 목록)</button>
       <span class="grow"></span>
       <button class="btn btn-out btn-sm" data-act="clear">모두 지우기</button>
     </div>` : `<div class="hint" style="text-align:center;padding:10px;">아직 올린 품번이 없어요. 위에 붙여 넣거나 엑셀 파일을 올려주세요.</div>`;
@@ -579,13 +668,14 @@ function updateAll(){ updateQueueUI(); scheduleList(); }
 
 function chipFor(t){
   if (t.status === 'wait') return '<span class="chip gray">대기</span>';
+  if (t.status === 'skip') return '<span class="chip gray">에누리 조회 안 함</span>';
   if (t.status === 'run') return '<span class="chip blue"><span class="spin"></span>조회 중</span>';
   if (t.status === 'error') return `<span class="chip bad" title="${esc(t.error)}">실패</span>`;
   const s = t.sum;
   return s.nf ? `<span class="chip ok">정확 ${s.nf}건</span>` : s.np ? `<span class="chip warn">색상 다른 ${s.np}건</span>` : '<span class="chip bad">없음</span>';
 }
 function listRow(t){
-  const s = t.sum, open = S.open.has(t.key), done = t.status === 'done';
+  const s = t.sum, open = S.open.has(t.key), done = t.status === 'done', nv = nvFor(t);
   const dim = done && s.basis === 'part' ? ' dim' : '';
   const same = t.input.replace(/\s+/g, ' ') === t.label;
   const og = same ? '' : `<div class="og">${esc(t.input.length > 70 ? t.input.slice(0, 70) + '…' : t.input)}</div>`;
@@ -596,14 +686,15 @@ function listRow(t){
     <td class="r c${dim}">${done && s.min != null ? won(s.min) : '-'}</td>
     <td class="r hm${done && s.dom != null ? '' : ' dim'}">${done && s.dom != null ? won(s.dom) : '-'}</td>
     <td class="r hm${done && s.par != null ? '' : ' dim'}">${done && s.par != null ? won(s.par) : '-'}</td>
+    <td class="r${nv ? '' : ' dim'}">${nv ? `${won(nv.low)}<div class="og">${nvChip(nv)}</div>` : '-'}</td>
     <td>${chipFor(t)}</td></tr>
-    ${open ? `<tr class="exp"><td colspan="6"><div id="exp_${esc(t.key)}">${S.detail.get(t.key) || '<div class="hint" style="padding:14px">불러오는 중…</div>'}</div></td></tr>` : ''}`;
+    ${open ? `<tr class="exp"><td colspan="7"><div id="exp_${esc(t.key)}">${S.detail.get(t.key) || '<div class="hint" style="padding:14px">불러오는 중…</div>'}</div></td></tr>` : ''}`;
 }
 function renderList(){
   const box = $('listbox'); if (!box) return;
   const c = counts();
   if (!c.all) { box.innerHTML = ''; return; }
-  const cnt = { all: c.all, hit: c.hit, partOnly: c.partOnly, none: c.none, pending: c.wait + c.run, error: c.err };
+  const cnt = { all: c.all, hit: c.hit, partOnly: c.partOnly, none: c.none, pending: c.wait + c.run, error: c.err, naver: S.order.reduce((n, k) => n + (NV.map.has(k) ? 1 : 0), 0) };
   const list = filtered(), pages = Math.max(1, Math.ceil(list.length / PAGE));
   if (S.page >= pages) S.page = pages - 1;
   const slice = list.slice(S.page * PAGE, (S.page + 1) * PAGE);
@@ -615,8 +706,8 @@ function renderList(){
       <span class="hint">행을 누르면 상세가 펼쳐져요.</span>
     </div>
     <div class="lst">
-      <table class="l"><thead><tr><th class="hm">줄</th><th>품번</th><th class="r">최저가(합계)</th><th class="r hm">국내 표기 최저</th><th class="r hm">해외·병행 최저</th><th>상태</th></tr></thead>
-      <tbody>${slice.length ? slice.map(listRow).join('') : '<tr><td colspan="6"><div class="empty">조건에 맞는 품번이 없어요.</div></td></tr>'}</tbody></table>
+      <table class="l"><thead><tr><th class="hm">줄</th><th>품번</th><th class="r">최저가(합계)</th><th class="r hm">국내 표기 최저</th><th class="r hm">해외·병행 최저</th><th class="r">네이버 카탈로그</th><th>상태</th></tr></thead>
+      <tbody>${slice.length ? slice.map(listRow).join('') : '<tr><td colspan="7"><div class="empty">조건에 맞는 품번이 없어요.</div></td></tr>'}</tbody></table>
       ${pages > 1 ? `<div class="pager"><button class="btn btn-out btn-sm" data-pg="-1" ${S.page <= 0 ? 'disabled' : ''}>이전</button>${S.page + 1} / ${pages}쪽 (${list.length.toLocaleString()}개)<button class="btn btn-out btn-sm" data-pg="1" ${S.page >= pages - 1 ? 'disabled' : ''}>다음</button></div>` : ''}
     </div>`;
   if (focusSearch) { const e = $('srch'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
@@ -628,7 +719,9 @@ async function loadDetail(t){
     const r = await getResult(t.key);
     html = r ? cardHtml(Object.assign({ id: t.key, status: 'done' }, r)) : '<div class="note bad" style="margin:14px">저장된 결과를 찾지 못했어요. 「이 검색어로 다시 조회」를 눌러주세요.</div>' + footHtml({ id: t.key, q: t.sum && t.sum.q, input: t.input });
   } else if (t.status === 'error') html = `<div class="res-b"><div class="note bad">${esc(t.error)}</div></div>` + footHtml({ id: t.key, input: t.input, code: { queries: extractCode(t.input).queries } });
+  else if (t.status === 'skip') html = '<div class="hint" style="padding:14px">에누리는 조회하지 않았어요. 에누리 가격도 보려면 아래 「이 검색어로 다시 조회」를 누르세요.</div>' + footHtml({ id: t.key, input: t.input, code: { queries: extractCode(t.input).queries } });
   else html = '<div class="hint" style="padding:14px">아직 조회 전이에요. 차례가 되면 자동으로 조회해요.</div>' + footHtml({ id: t.key, input: t.input, code: { queries: extractCode(t.input).queries } });
+  html = nvCardHtml(t) + html;
   S.detail.set(t.key, html);
   const el = document.getElementById('exp_' + t.key); if (el) el.innerHTML = html;
 }
@@ -696,20 +789,21 @@ function footHtml(r){
 /* ---------- 엑셀 받기 ---------- */
 async function exportXlsx(scope){
   const tasks = (scope === 'filtered' ? filtered() : S.order.map(getTask)).filter(Boolean);
-  if (!tasks.some(t => t.status === 'done')) return toast('받을 결과가 아직 없어요.', 'err');
+  if (!tasks.some(t => t.status === 'done' || nvFor(t))) return toast('받을 결과가 아직 없어요.', 'err');
   setMsg('엑셀 파일을 만드는 중…');
   const resMap = new Map();
   if (DB.ok) (await idbAll('results')).forEach(r => resMap.set(r.key, r)); else S.memRes.forEach((r, k) => resMap.set(k, r));
-  const stText = { wait: '대기', run: '조회 중', error: '실패', done: '' };
-  const sum = [['원본 행','입력','품번','상태','정확 일치 건수','색상 다른 건수','제외 건수','최저가(합계)','최저가 기준','국내 표기 최저','해외·병행 표기 최저','중앙값','최저가 판매처','검색어','조회 시각','출처 파일']];
+  const stText = { wait: '대기', run: '조회 중', error: '실패', done: '', skip: '에누리 조회 안 함' };
+  const sum = [['원본 행','입력','품번','상태','정확 일치 건수','색상 다른 건수','제외 건수','최저가(합계)','최저가 기준','국내 표기 최저','해외·병행 표기 최저','중앙값','최저가 판매처','검색어','조회 시각','출처 파일','네이버 카탈로그 최저가','네이버 판정','우리 할인가','네이버 차이(%)','네이버 순위','네이버 판매처 수']];
   const det = [['품번','구분','판매처','상품명','판매가','배송비','합계','해외·병행 표기','광고','링크']];
   const exc = [['품번','판매처','상품명','판매가','제외 사유','링크']];
   for (const t of tasks) {
-    const s = t.sum, done = t.status === 'done';
+    const s = t.sum, done = t.status === 'done', nv = nvFor(t);
     const state = done ? (s.nf ? '정확 일치' : s.np ? '색상 다른 것만' : '같은 상품 없음') : (stText[t.status] + (t.status === 'error' ? ': ' + (t.error || '') : ''));
     for (const row of t.rows) {
       sum.push([row.no, row.input, t.label, state, done ? s.nf : '', done ? s.np : '', done ? s.nex : '', done && s.min != null ? s.min : '', done ? (s.basis === 'full' ? '정확 일치' : s.basis === 'part' ? '색상 불명' : '') : '',
-        done && s.dom != null ? s.dom : '', done && s.par != null ? s.par : '', done && s.med != null ? s.med : '', done ? s.mall : '', done ? s.q : '', done ? new Date(s.at * 1000).toLocaleString('ko-KR') : '', row.src]);
+        done && s.dom != null ? s.dom : '', done && s.par != null ? s.par : '', done && s.med != null ? s.med : '', done ? s.mall : '', done ? s.q : '', done ? new Date(s.at * 1000).toLocaleString('ko-KR') : '', row.src,
+        nv ? nv.low : '', nv ? NV_TXT[nv.j][1] : '', nv ? nv.disc : '', nv ? nv.pct : '', nv ? nv.rank : '', nv ? nv.sellers : '']);
     }
     const r = resMap.get(t.key); if (!r) continue;
     const push = (x, tag) => det.push([t.label, tag, (x.malls || [x.mall]).join('·'), x.title, x.price, x.ship == null ? '' : x.ship, x.eff, x.parallel ? 'Y' : '', x.ad ? 'Y' : '', x.href]);
@@ -718,7 +812,7 @@ async function exportXlsx(scope){
   }
   const wb = XLSX.utils.book_new();
   const add = (aoa, name, wch) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = wch.map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, name); };
-  add(sum, '요약', [8,44,24,14,10,10,8,13,11,13,15,13,18,22,18,20]);
+  add(sum, '요약', [8,44,24,14,10,10,8,13,11,13,15,13,18,22,18,20,14,14,12,10,8,10]);
   add(det, '상세', [24,16,14,56,11,9,11,12,6,40]);
   add(exc, '제외', [24,14,56,11,26,40]);
   const d = new Date();
@@ -740,6 +834,14 @@ document.addEventListener('click', async ev => {
   if (act === 'pause') return pause();
   if (act === 'resume') { S.paused = false; setMsg(''); return pump(); }
   if (act === 'retryErr') return retryErrors();
+  if (act === 'nvXls') return nvExport();
+  if (act === 'nvAdd') {
+    let n = 0; const touched = [];
+    for (const [key, x] of NV.map) { if (S.tasks.has(key)) continue; const t = { key, seq: ++S.seq, input: x.name, label: x.label, rows: [{ no: '', input: x.name, src: '네이버 카탈로그' }], status: 'skip', sum: null }; S.tasks.set(key, t); S.order.push(key); touched.push(t); n++; }
+    idbPutMany('tasks', touched); S.filter = 'naver'; S.page = 0; updateAll();
+    return toast(n ? `네이버 품번 ${n.toLocaleString()}개를 목록에 넣었어요. (에누리 조회는 하지 않아요)` : '이미 모두 목록에 있어요.');
+  }
+  if (act === 'nvClear') { if (!confirm('올려 둔 네이버 자료를 지울까요?')) return; NV.map = new Map(); NV.rows = 0; NV.file = ''; NV.at = 0; localStorage.removeItem(NV_KEY); S.detail.clear(); renderNaver(); return updateAll(); }
   if (act === 'xlsAll') return exportXlsx('all');
   if (act === 'xlsFlt') return exportXlsx('filtered');
   if (act === 'clear') {
@@ -764,6 +866,7 @@ window.addEventListener('beforeunload', ev => { if (S.running && !S.paused && S.
 
 /* ---------- 시작: 지난번 대기열 불러오기 ---------- */
 (async function start(){
+  nvLoad();
   render();
   if (!AUTH) return;
   await idbOpen();
@@ -778,7 +881,7 @@ window.addEventListener('beforeunload', ev => { if (S.running && !S.paused && S.
   updateAll();
   if (S.queue.length) { setMsg(`지난번에 남은 ${S.queue.length.toLocaleString()}건을 이어서 조회합니다.`); pump(); }
 })();
-window.__pc = { extractCode, parseItems, fromCompact, classify, normCode, S, addLines };   // 점검용 훅
+window.__pc = { extractCode, parseItems, fromCompact, classify, normCode, S, addLines, NV, nvImport };   // 점검용 훅
 </script>
 <script src="paste-upload.js"></script>
 </body>
