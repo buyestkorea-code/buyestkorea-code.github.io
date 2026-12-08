@@ -340,6 +340,13 @@
   @media (max-width:1100px){.ann-steps{grid-template-columns:1fr;}}
   /* 12-04 ② 선택 입찰 보내기 · ④ 해외 사이즈 */
   .kb.danger{border-color:#e7b4ae;color:#a11d12;} .kb.danger:hover{background:#fdf0ee;}
+  /* 12-09 자동 입찰 */
+  .au-card{border:2px solid #e4e4e7;} .au-card.on{border-color:#17803f;}
+  .au-state{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px;} .au-state i{width:10px;height:10px;border-radius:50%;background:#a1a1aa;display:inline-block;} .au-card.on .au-state i{background:#17803f;}
+  .au-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0;} .au-grid div{background:#fafafa;border-radius:10px;padding:12px 14px;} .au-grid b{display:block;font-size:20px;font-variant-numeric:tabular-nums;} .au-grid span{font-size:12.5px;color:#52525b;}
+  .au-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;} .au-msg{color:#52525b;font-size:13.5px;margin:6px 0;} .au-msg.err{color:var(--red);font-weight:600;}
+  .au-brands{max-height:260px;overflow:auto;border:1px solid #e4e4e7;border-radius:10px;padding:8px 12px;margin:8px 0;columns:3 180px;font-size:13.5px;} .au-brands label{display:block;padding:3px 0;break-inside:avoid;}
+  .au-why li,.au-hold li{margin:4px 0;font-size:13.5px;}
   .kb:disabled{opacity:.45;cursor:default;}
   .bid-lock{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fdf3e7;color:#8a4b08;line-height:1.55;font-weight:600;} .bid-lock.open{background:#ecf7ef;color:#16632e;}
   .bid-sum{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 12px;padding:12px 14px;border-radius:10px;background:#f4f4f5;line-height:1.5;} .bid-sum b{font-variant-numeric:tabular-nums;}
@@ -448,13 +455,13 @@
     <li><div class="kh"><b>1. 입찰할 상품 찾기</b><i class="hand">직원</i></div><p>크림 상품과 우리 품번을 <em>사진·색상</em>으로 보고 같으면 연결해요.</p></li>
     <li><div class="kh"><b>2. 연결 관리</b><i class="ok">자동</i><i class="hand">직원</i></div><p>모델번호가 같으면 <em>자동 찾기</em>로 연결돼요. 틀린 연결은 <em>연결 해제</em>.</p></li>
     <li><div class="kh"><b>3. 상품정보고시</b><i class="hand">직원</i></div><p>서버에 저장된 고시 목록으로 <em>고시가 없는 상품</em>만 엑셀로 만들어 줘요. ZIP은 판매자센터에서 새로 등록했을 때만 다시 올려요. 고시가 있어야 입찰돼요.</p></li>
-    <li><div class="kh"><b>4. 입찰하기</b><i class="hand">직원</i></div><p>재고 목록에서 <em>송신 대기함에 담고</em>, 골라서 <em>선택 입찰 보내기</em>(한 번에 3건). 한 줄은 <em>우리 재고 수만큼</em> 입찰돼요. 자동으로 보내지 않아요.</p></li>
-    <li><div class="kh"><b>5. 품절 관리</b><i class="ok">자동</i><i class="hand">직원</i></div><p>재고가 없는 입찰을 서버가 찾아요. 직원이 확인하고 <em>선택한 입찰 취소</em>. <em>팔린 상품은 이카운트에 판매 입력</em>.</p></li>
+    <li><div class="kh"><b>4. 입찰하기</b><i class="hand">직원</i></div><p>재고 목록에서 <em>송신 대기함에 담고</em>, 골라서 <em>선택 입찰 보내기</em>. 또는 맨 위 <em>자동 입찰</em>을 켜 두면 서버가 알아서 걸고·채우고·취소해요. 한 줄은 재고 1~5개면 1건, 6개 이상이면 3건이에요.</p></li>
+    <li><div class="kh"><b>5. 품절 관리</b><i class="ok">자동</i><i class="hand">직원</i></div><p>재고가 없거나 목표 수보다 많이 걸린 입찰을 서버가 찾아요. 자동 입찰이 켜져 있으면 서버가 취소하고, 아니면 직원이 <em>선택한 입찰 취소</em>. <em>팔린 상품은 이카운트에 판매 입력</em>.</p></li>
   </ol>
   <h3>꼭 지켜 주세요</h3>
   <ul>
     <li><em>취소한 입찰은 되살릴 수 없어요.</em> 다시 팔려면 크림에서 새로 입찰해야 해요.</li>
-    <li><em>취소 필요</em>는 재고가 0이거나, 재고보다 입찰이 많은 경우예요. 많은 경우에는 재고 수만큼 싼 입찰을 남기고 나머지가 대상이에요.</li>
+    <li><em>취소 필요</em>는 재고가 0이거나, 목표 입찰 수(재고 1~5개 → 1건, 6개 이상 → 3건)보다 입찰이 많은 경우예요. 많은 경우에는 목표 수만큼 싼 입찰을 남기고 나머지가 대상이에요. <em>자동 입찰</em>이 켜져 있으면 서버가 이 입찰을 알아서 취소해요(1분 30건, 하루 1,500건까지).</li>
     <li>크림 <em>입찰가 자동 조정</em>이 켜진 사이즈는 입찰 하나를 취소하면 남은 입찰 가격이 바뀔 수 있어요.</li>
     <li>상품이나 재고가 이상하면 취소하지 말고 5. 품절 관리의 <em>연결 보기</em>에서 품번을 확인하세요. 틀린 연결은 <em>연결 해제</em>를 눌러요.</li>
     <li><em>아직 비교 못 함</em>은 지금 뺄 입찰 숫자에 없어요. 재고가 없다는 뜻이 아니에요. <em>1. 입찰할 상품 찾기</em>에서 사진과 색상을 보고 연결하면 비교돼요.</li>
@@ -462,7 +469,7 @@
     <li>페라가모 신발처럼 크림이 <em>발볼(C·D·EE…)마다 다른 상품</em>이면, 1. 입찰할 상품 찾기에서 크림 상품마다 <em>[C 발볼로 연결]</em> 같은 발볼 버튼을 눌러요. 그 크림 상품은 우리 재고 중 <em>그 발볼 사이즈만</em>(예: 우리 6.5 C ↔ 크림 6.5W) 비교해요.</li>
     <li><em>[하자상품]·[미세하자]·[스크래치]·[B급]·[불량]</em> 표시가 붙은 이카운트 품목은 크림 재고 비교에 넣지 않고, 하자 품목만 있는 품번은 연결할 수 없어요.</li>
     <li>버튼이 <em>취소 잠김</em>이면 이카운트 재고를 새로 받지 못한 상태예요. 재고가 갱신되면 풀려요.</li>
-    <li>크림으로 보내는 것은 <em>직원이 누른 것뿐</em>이에요(입찰 취소, 4. 입찰하기의 송신 대기함의 <em>선택 입찰 보내기</em>). 자동으로 보내지 않아요. 지금 보낼 수 있는지는 4. 입찰하기 맨 위 <em>입찰 보내기 3단계</em> 안내에 나와요.</li>
+    <li>크림으로 보내는 것은 직원이 누른 것(입찰 취소, <em>선택 입찰 보내기</em>)과, 4. 입찰하기의 <em>자동 입찰</em>을 켰을 때 서버가 하는 입찰 등록·가격 수정·취소예요. 지금 보낼 수 있는지는 4. 입찰하기 맨 위 <em>입찰 보내기 3단계</em> 안내에 나와요.</li>
   </ul>
 </details>
 <!-- 크림 업무 설명 끝 -->
@@ -489,6 +496,21 @@
       <span class="s" id="bgS3s">송신 대기함에서 줄을 골라 <b>선택 입찰 보내기</b> → 확인창에서 한 번 더 눌러요.</span>
       <button class="kb sm" type="button" id="bgGoOut">송신 대기함 열기</button></li>
   </ol>
+  <div class="kcard au-card" id="auCard">
+    <div class="hd"><h2><span class="au-state"><i></i><span id="auState">자동 입찰 — 확인 중…</span></span></h2><button class="kb sm pri" type="button" id="auToggle" disabled>켜기</button></div>
+    <p class="au-msg">켜 두면 서버가 매분 알아서 해요: <b>재고 1~5개 → 입찰 1건, 6개 이상 → 3건</b>을 걸고, 팔리면 다시 채우고, <b>이 목표 수보다 많이 걸렸거나 재고가 0이면 취소</b>해요(1분에 30건, 하루 1,500건까지 나눠서). 가격은 <b>가격 기준</b>의 하한~상한 안에서 최저가보다 낮게 맞춰요. 사람은 <b>연결</b>과 <b>상품정보고시 등록</b>만 하면 돼요.</p>
+    <p class="au-msg">판매자센터에서 미리 올려 둔 입찰은 <b>수량만</b> 맞추고 가격은 건드리지 않아요(크림 입찰가 자동 조정과 겹치지 않게). 크림에서 팔린 상품은 <b>이카운트에 판매를 입력해 재고가 줄어야</b> 다시 걸어요.</p>
+    <div class="au-row"><span>적용 브랜드: <b id="auBrandTxt">-</b></span><button class="kb sm" type="button" id="auBrandEdit">브랜드 고르기</button></div>
+    <div id="auBrandBox" hidden>
+      <div class="au-row"><button class="kb sm" type="button" id="auBrandAll">선택 모두 해제(= 전체 브랜드)</button><span class="au-msg">아무것도 고르지 않고 저장하면 전체 브랜드예요.</span></div>
+      <div class="au-brands" id="auBrands"></div>
+      <div class="au-row"><button class="kb sm pri" type="button" id="auBrandSave">브랜드 저장</button><button class="kb sm" type="button" id="auBrandCancel">닫기</button></div>
+    </div>
+    <div class="au-grid" id="auGrid"></div>
+    <p class="au-msg" id="auRun" role="status" aria-live="polite"></p>
+    <details><summary>자동으로 못 거는 줄(확인 필요) — 이유별</summary><ul class="au-why" id="auWhy"></ul></details>
+    <details id="auHoldBox"><summary>판매 후 보류 — 이카운트 판매 입력을 기다리는 줄 <b id="auHoldN">0</b></summary><ul class="au-hold" id="auHold"></ul></details>
+  </div>
   <div class="note lock" id="stkNote"></div>
   <div class="kcard" id="prCard">
     <div class="hd"><h2>가격 기준</h2><button class="kb sm" type="button" id="polEdit">정책 수정</button></div>
@@ -600,7 +622,7 @@
     <h2><span>품절 관리 · 지금 뺄 입찰 <b id="cxBig" class="num">…</b></span></h2>
     <p class="cx-warn" id="cxLock" hidden>이카운트 재고가 갱신되지 않아 <b>취소 필요 입찰의 취소를 잠갔어요.</b> 재고가 갱신되면 풀려요.</p>
     <p class="cx-warn" id="cxUncmp" hidden></p>
-    <p class="finfo">재고가 없거나 재고보다 많이 걸린 크림 입찰이에요. <b>이카운트 재고가 새로 들어올 때마다 서버가 자동으로 확인</b>해요(10~19시 매시, 새벽 3시). 열어 둔 화면도 새 결과가 나오면 바뀌어요.<br><b>취소한 입찰은 되살릴 수 없어요.</b> 크림에서 팔린 상품은 <b>이카운트에 판매를 입력해야</b> 재고에서 빠져요.</p>
+    <p class="finfo">재고가 없거나 목표 입찰 수(재고 1~5개 → 1건, 6개 이상 → 3건)보다 많이 걸린 크림 입찰이에요. <b>자동 입찰이 켜져 있으면 서버가 알아서 취소</b>하고, 꺼져 있으면 직원이 골라 취소해요. <b>이카운트 재고가 새로 들어올 때마다 서버가 자동으로 확인</b>해요(10~19시 매시, 새벽 3시). 열어 둔 화면도 새 결과가 나오면 바뀌어요.<br><b>취소한 입찰은 되살릴 수 없어요.</b> 크림에서 팔린 상품은 <b>이카운트에 판매를 입력해야</b> 재고에서 빠져요.</p>
   </div>
   <div class="kcard">
     <div class="hd"><h2>확인 상태</h2></div>
@@ -625,7 +647,7 @@
     <button class="btn more" type="button" id="cxMore" hidden></button>
     <details class="cx-help"><summary>판정이 무슨 뜻인가요?</summary>
     <dl class="cx-legend">
-      <dt><span class="st bad">취소 필요</span></dt><dd>재고가 0이거나, 재고 1개에 입찰 3건처럼 재고보다 많이 걸린 것</dd>
+      <dt><span class="st bad">취소 필요</span></dt><dd>재고가 0이거나, 재고 3개에 입찰 3건처럼 목표 입찰 수(재고 1~5개 → 1건, 6개 이상 → 3건)보다 많이 걸린 것</dd>
       <dt><span class="st ok">유지</span></dt><dd>재고가 있어서 그대로 두면 되는 것</dd>
       <dt><span class="st warn">아직 비교 못 함</span></dt><dd>품번 연결 전, 후보로만 연결됨, 사이즈 못 맞춤(발볼 표시 없는 재고 포함), 다른 품번에 재고, 거래 진행 중 같은 이유로 재고와 비교하지 못한 것. <b>재고가 없다는 뜻이 아니에요.</b> 이유별로 보려면 <b>아직 비교 못 함</b> 칩을 누른 뒤 <b>비교 못 한 이유</b>에서 골라요.</dd>
       <dt><span class="st gray">보관판매</span></dt><dd>물건이 크림 창고에 있어 취소 대상에서 빠지는 것</dd>
@@ -1206,7 +1228,7 @@
     try{ localStorage.setItem('buyest.kream.mode',m); }catch(e){}
     document.querySelectorAll('.modes button').forEach(function(b){ b.setAttribute('aria-selected',String(b.dataset.mode===m)); });
     if(m==='map'){ if(!M.loaded) boot(); }
-    if(m==='stock'){ if(!SK.loaded) skBoot(); else skReload(); }   // ①에서 연결을 바꾸고 돌아오면 바로 보이게 다시 읽는다
+    if(m==='stock'){ if(!SK.loaded) skBoot(); else skReload(); auLoad(); }   // ①에서 연결을 바꾸고 돌아오면 바로 보이게 다시 읽는다
     if(m==='cancel') cxOpen();
     if(m==='match') mtReload();
     if(m==='ann'&&$('annCard')) $('annCard').open=true;   // 고시 화면은 늘 펼친 상태(여는 순간 목록을 읽음)
@@ -1492,7 +1514,7 @@
      화면은 접수만 한다. 서버가 지금 값으로 다시 계산한 건수·금액을 확인창에 보여 주고, 같은 숫자로만 접수된다.
      실제 송신은 서버의 입찰 워커가 하고(웹은 크림 키를 읽지 않음), 잠겨 있으면 접수 자체를 하지 않는다. */
   var BID={sel:{},state:null,pv:null,op:0,timer:0,polls:0};
-  var BIDLOCK='입찰 보내기는 아직 잠겨 있어요(3건 시험 승인 전)';
+  var BIDLOCK='입찰 보내기가 잠겨 있어요(서버 스위치가 꺼져 있어요)';
   var BIDV={done:'성공',failed:'실패',no_announce:'상품정보 없음',recheck:'다시 확인',unknown:'확인 중',manual:'직접 확인 필요',waiting:'보내기 전'};
   var BIDNOPERM='이 계정은 입찰을 보낼 권한이 없어요(사장님이 정한 계정만 보낼 수 있어요)';
   function bidCan(s){ return !(s&&s.can_send===false); }
@@ -1520,7 +1542,7 @@
     else $('bgS1s').innerHTML=(n1===0?'<span class="err">아직 올린 목록이 없어서 지금은 한 건도 보낼 수 없어요.</span> ':'')+'판매자센터 → <b>상품 정보 관리</b> → <b>[일괄 다운로드]</b>로 받은 ZIP 파일을 여기 올려 주세요.';
     s2.dataset.st=n1>0?(nOb?'done':'now'):'off';
     $('bgS2s').innerHTML=nOb?'<span class="ok">송신 대기함에 <b>'+nf(nOb)+'</b>줄 담겨 있어요.</span> 더 담으려면 재고 목록에서 고르세요.':'재고 목록에서 줄을 골라 <b>송신 대기함에 담기</b>를 눌러요. 담기만 해서는 크림에 보내지 않아요.';
-    $('bgS2s').innerHTML+=' <span class="why2">체크 칸이 없는 줄은 크림 옵션을 못 찾았거나 사이즈 확인이 필요한 줄이에요 — 옵션을 못 찾았으면 이 화면 <b>크림 시세</b>에서 <b>시세 읽기</b>를 해요(읽은 뒤에도 없으면 크림에 그 사이즈가 없거나 표기가 달라 지금은 입찰할 수 없어요). 한 줄은 <b>우리 재고 수만큼</b> 입찰이 되니, 처음 시험은 재고 1~3개인 줄로 하세요.</span>';
+    $('bgS2s').innerHTML+=' <span class="why2">체크 칸이 없는 줄은 크림 옵션을 못 찾았거나 사이즈 확인이 필요한 줄이에요 — 옵션을 못 찾았으면 이 화면 <b>크림 시세</b>에서 <b>시세 읽기</b>를 해요(읽은 뒤에도 없으면 크림에 그 사이즈가 없거나 표기가 달라 지금은 입찰할 수 없어요). 한 줄에 거는 입찰은 <b>재고 1~5개면 1건, 6개 이상이면 3건</b>이에요.</span>';
     s3.dataset.st=(n1>0&&nOb)?'now':'off';
     var t;
     if(!s) t='보낼 수 있는지 확인하는 중이에요…';
@@ -1531,6 +1553,74 @@
     else t='<span class="ok">보낼 수 있어요.</span> 송신 대기함에서 줄을 골라 <b>선택 입찰 보내기</b> → 확인창에서 한 번 더 눌러요. 한 번에 <b>'+nf(s.max_per_run)+'</b>건까지.';
     $('bgS3s').innerHTML=t;
   }
+  /* 12-09 자동 입찰: 켜기/끄기·적용 브랜드·현황. 실제 계산과 송신은 서버(자동 입찰 워커 → 입찰·취소 워커)가 한다 */
+  var AU={s:null,brands:null,timer:0};
+  var AUSKIP={off:'꺼져 있어요',no_perm:'켠 계정이 입찰 권한 목록에 없어 멈췄어요(권한 계정이 다시 켜 주세요)',brands_broken:'적용 브랜드 설정이 깨져 멈췄어요(브랜드를 다시 저장해 주세요)',stock_old:'이카운트 재고가 2시간 넘게 갱신되지 않아 쉬는 중',stock_stale:'이카운트 재고가 오래돼 쉬는 중',list_stale:'크림 입찰 목록이 오래돼 쉬는 중(목록을 다시 읽으면 이어서 해요)',not_ready:'서버 준비 전'};
+  function auLoad(){
+    clearTimeout(AU.timer);
+    return api({action:'auto_get'}).then(function(s){ AU.s=s; auRender(); AU.timer=setTimeout(function(){ if(document.body.classList.contains('stkmode')) auLoad(); },60000); })
+      .catch(function(e){ $('auState').textContent='자동 입찰 — '+e.message; });
+  }
+  function auRender(){
+    var s=AU.s, c=s.ctl||{}, on=!!c.enabled, card=$('auCard');
+    card.classList.toggle('on',on);
+    $('auState').textContent=!c.ready?'자동 입찰 — 서버 반영 전':(on?'자동 입찰 켜짐':'자동 입찰 꺼짐');
+    var tg=$('auToggle'); tg.textContent=on?'끄기':'켜기'; tg.className='kb sm '+(on?'danger':'pri'); tg.disabled=!c.ready||!s.can_set;
+    $('auBrandEdit').disabled=!c.ready||!s.can_set;
+    $('auBrandTxt').textContent=c.brands&&c.brands.length?c.brands.join(', '):'전체 브랜드';
+    var t=s.today||{}, q=s.queue||{};
+    $('auGrid').innerHTML='<div><b>'+nf(t.creates)+'</b><span>오늘 새로 건 입찰</span></div><div><b>'+nf(t.patches)+'</b><span>오늘 가격 수정</span></div><div><b>'+nf(t.cancels)+'</b><span>오늘 자동 취소</span></div><div><b>'+nf(q.cancel)+'</b><span>취소 대기</span></div><div><b>'+nf(s.hold)+'</b><span>판매 후 보류</span></div>'+(t.failed?'<div><b>'+nf(t.failed)+'</b><span>오늘 실패</span></div>':'');
+    var r=c.run, m='';
+    if(!s.can_set) m='<span class="err">이 계정은 자동 입찰을 켜고 끌 수 없어요(입찰 권한 계정만).</span> ';
+    if(r){
+      if(r.skip) m+='마지막 확인 '+esc(ago(r.at))+' — '+esc(AUSKIP[r.skip]||r.skip)+'.';
+      else{
+        var b=r.bid||{}, cx=r.cancel||{};
+        m+='마지막 확인 '+esc(ago(r.at))+' — 취소 요청 '+nf(cx.queued)+'건'+(cx.guard==='zero_spike'?' <span class="err">(재고 0인 입찰이 갑자기 '+nf(cx.zero)+'건이라 이카운트 이상으로 보고 취소를 멈췄어요)</span>':(cx.guard==='day_cap'?' (오늘 자동 취소 1,500건을 채워 내일 이어서 해요)':(cx.guard==='rejudge_busy'?' (입찰 목록을 새로 만드는 중이라 다음 1분에)':(cx.guard?' ('+esc(cx.guard)+')':''))))+', 입찰 '+(b.op_id?('작업 #'+b.op_id+' 신규 '+nf(b.creates)+' · 가격 수정 '+nf(b.patches)):'없음'+(b.skip==='busy'?'(앞 작업 송신 중)':(b.skip==='day_cap'?'(오늘 자동 송신 1,500건을 채움)':(b.skip==='policy_cool'?'(가격 기준을 방금 바꿔 15분 쉬는 중)':''))))+'.';
+      }
+    } else if(c.ready) m+='아직 한 번도 돌지 않았어요.';
+    $('auRun').innerHTML=m;
+    var why=s.why||{}, sk=s.skip||{}, keys=Object.keys(sk).sort(function(a,b){ return sk[b]-sk[a]; });
+    $('auWhy').innerHTML=keys.length?keys.map(function(k){ return '<li><b>'+nf(sk[k])+'</b>줄 — '+esc(why[k]||k)+'</li>'; }).join(''):'<li>지금은 없어요.</li>';
+    $('auHoldN').textContent=nf(s.hold);
+  }
+  function auHoldLoad(){
+    return api({action:'auto_hold_list'}).then(function(j){
+      var can=AU.s&&AU.s.can_set;
+      $('auHold').innerHTML=j.rows.length?j.rows.map(function(r){
+        return '<li><b>'+esc(r.styles||('크림 '+r.kream_product_id))+'</b> '+esc(r.brand||'')+' · '+esc(r.option_name)+' — 크림 판매 '+nf(r.n)+'건, 이카운트 재고 '+nf(r.cur)+'개(판매 때 '+nf(r.qty_at)+'개) → <b>'+nf(r.need)+'개 더 빼야</b> 다시 걸어요 · '+esc(ago(r.since))+(r.old?' <b class="err">30일 넘게 안 풀렸어요 — 이카운트 입력을 확인해 주세요</b>':'')
+          +(can?' <button class="kb sm" type="button" data-auhold="'+r.kream_product_id+'" data-auopt="'+esc(r.option_name)+'">보류 풀기</button>':'')+'</li>';
+      }).join(''):'<li>보류 중인 줄이 없어요.</li>';
+    }).catch(function(e){ $('auHold').innerHTML='<li class="au-msg err">'+esc(e.message)+'</li>'; });
+  }
+  function auSet(enabled,brands){
+    return api({action:'auto_set',enabled:enabled,brands:brands}).then(function(j){ AU.s.ctl=j.ctl; auRender(); auLoad(); return j; });
+  }
+  $('auToggle').addEventListener('click',function(){
+    var c=AU.s&&AU.s.ctl; if(!c) return; var on=!c.enabled;
+    var msg=on?'자동 입찰을 켤까요?\n\n적용 브랜드: '+(c.brands.length?c.brands.join(', '):'전체 브랜드')+'\n\n켜면 서버가 매분 크림에 입찰 등록·가격 수정·취소를 보내요.\n(재고 1~5개 → 1건, 6개 이상 → 3건. 이 수보다 많이 걸렸거나 재고가 0이면 취소 — 처음 켜면 판매자센터에서 재고 수만큼 걸어 둔 입찰도 이 기준으로 줄어요. 하루 1,500건까지)':'자동 입찰을 끌까요?\n이미 보내기 시작한 작업은 끝까지 보내고, 새 작업은 만들지 않아요.';
+    if(!confirm(msg)) return;
+    this.disabled=true; auSet(on,c.brands).then(function(){ toast(on?'자동 입찰을 켰어요':'자동 입찰을 껐어요'); }).catch(function(e){ toast(e.message); auRender(); });
+  });
+  $('auBrandEdit').addEventListener('click',function(){
+    $('auBrandBox').hidden=false; $('auBrands').textContent='브랜드 목록을 읽는 중…';
+    api({action:'stock_brands'}).then(function(j){
+      var cur={}; (AU.s.ctl.brands||[]).forEach(function(b){ cur[b]=1; });
+      $('auBrands').innerHTML=j.brands.filter(function(x){ return x.brand!==''; }).map(function(x){ return '<label><input type="checkbox" value="'+esc(x.brand)+'"'+(cur[x.brand]?' checked':'')+'> '+esc(x.brand)+' <span class="au-msg">'+nf(x.n)+'줄</span></label>'; }).join('');
+    }).catch(function(e){ $('auBrands').textContent=e.message; });
+  });
+  $('auBrandAll').addEventListener('click',function(){ $('auBrands').querySelectorAll('input').forEach(function(i){ i.checked=false; }); });
+  $('auBrandCancel').addEventListener('click',function(){ $('auBrandBox').hidden=true; });
+  $('auBrandSave').addEventListener('click',function(){
+    var picked=[].map.call($('auBrands').querySelectorAll('input:checked'),function(i){ return i.value; });
+    auSet(!!AU.s.ctl.enabled,picked).then(function(){ $('auBrandBox').hidden=true; toast(picked.length?'브랜드 '+picked.length+'개만 자동 입찰해요':'전체 브랜드를 자동 입찰해요'); }).catch(function(e){ toast(e.message); });
+  });
+  $('auHoldBox').addEventListener('toggle',function(){ if(this.open) auHoldLoad(); });
+  $('auHold').addEventListener('click',function(e){
+    var b=e.target.closest('[data-auhold]'); if(!b) return;
+    if(!confirm('이 줄의 보류를 풀까요?\n이카운트에 크림 판매를 이미 입력했는데 풀리지 않을 때만 눌러 주세요. 입력 전에 풀면 없는 재고로 다시 입찰될 수 있어요.')) return;
+    b.disabled=true; api({action:'auto_hold_release',kream_product_id:+b.dataset.auhold,option_name:b.dataset.auopt}).then(function(){ toast('보류를 풀었어요'); auHoldLoad(); auLoad(); }).catch(function(e){ toast(e.message); b.disabled=false; });
+  });
   function bidState(){
     return api({action:'bid_state'}).then(function(s){
       BID.state=s; bidGuide(); var el=$('bidLock'); el.hidden=false; el.className='bid-lock'+(s.locked||!bidCan(s)?'':' open'); el.textContent=bidLockText(s); if(SK.builtAt) skNote();
@@ -1544,7 +1634,7 @@
     var adj=0; pv.rows.forEach(function(r){ Object.keys(r.auto_adj||{}).forEach(function(k){ if(r.auto_adj[k]) adj++; }); });
     var h='<div class="bid-sum"><span>보낼 입찰 <b>'+nf(pv.calls)+'</b>건 (신규 '+nf(pv.creates)+' · 가격 수정 '+nf(pv.patches)+')</span><span>금액 합계 <b>'+won(pv.amount)+'</b></span><span>잠금 상태 <b>'+(lock?'잠김':'열림')+'</b></span></div>';
     if(lock) h+='<p class="bid-lock" role="alert">'+esc(s.reason==='switch'?BIDLOCK:(s.message||BIDLOCK))+'</p>';
-    else if(pv.over) h+='<p class="bid-lock" role="alert">한 번에 '+nf(s.max_per_run)+'건까지 보낼 수 있어요(지금 '+nf(pv.calls)+'건). 한 줄은 <b>우리 재고 수만큼</b> 입찰이 돼요(재고에서 이미 걸린 입찰 수를 뺀 만큼 신규). 재고가 적은 줄을 고르거나 줄을 줄여 주세요.</p>';
+    else if(pv.over) h+='<p class="bid-lock" role="alert">한 번에 '+nf(s.max_per_run)+'건까지 보낼 수 있어요(지금 '+nf(pv.calls)+'건). 한 줄에 거는 입찰은 <b>재고 1~5개면 1건, 6개 이상이면 3건</b>이에요(이미 걸린 입찰 수를 뺀 만큼 신규). 줄을 줄여 주세요.</p>';
     if(adj) h+='<p class="cx-warn" style="margin:0 0 12px">크림 <b>입찰가 자동 조정</b>이 켜진 입찰이 '+nf(adj)+'건 있어요. 가격을 바꿔도 크림이 다시 바꿀 수 있어요(기록만 해요).</p>';
     h+='<table class="bid-t"><thead><tr><th>상품 · 옵션</th><th>보낼 것</th><th class="r">우리 재고 / 걸린 입찰</th></tr></thead><tbody>';
     h+=pv.rows.map(function(r){
@@ -1661,12 +1751,17 @@
 
   /* ---------- 화면 안 사용 설명서 ---------- */
   var HELP=[
-    ['이 화면은 크림으로 무언가를 보내나요?','<b>직원이 누른 두 가지만</b> 보내요. ① 5. 품절 관리의 <b>선택한 입찰 취소</b> ② 4. 입찰하기 송신 대기함의 <b>선택 입찰 보내기</b>(입찰 등록·가격 수정, 한 번에 3건까지). 나머지는 모두 <b>읽기만</b> 해요. 자동으로 취소하거나 입찰하지 않아요. 지금 보낼 수 있는지는 4. 입찰하기 맨 위 <b>3단계 안내</b>에 나와요.'],
-    ['메뉴는 무엇이 있나요?','위 메뉴 <b>1 → 5</b>가 일 순서예요. <b>1. 입찰할 상품 찾기</b>(크림 상품과 우리 품번 짝짓기) → <b>2. 연결 관리</b>(짝 확인·해제) → <b>3. 상품정보고시</b>(고시 없는 상품 엑셀) → <b>4. 입찰하기</b>(사이즈별 재고·걸린 입찰·새 입찰가, 송신) → <b>5. 품절 관리</b>(재고 없는 입찰 취소). 다섯 개 모두 늘 보여요.'],
-    ['5. 품절 관리는 무엇인가요?','크림에 걸린 입찰을 <b>이카운트 재고</b>와 비교해 판정해요.<br><b>취소 필요</b> 재고가 0이거나 재고보다 입찰이 많음(재고 수만큼 싼 입찰을 남기고 나머지) · <b>유지</b> 재고 있음 · <b>아직 비교 못 함</b> 재고와 비교 못 함 · <b>보관판매</b> 크림 창고에 있어 대상 아님.<br><b>입찰 취소</b>를 누르면 크림의 실제 입찰이 취소되고 되살릴 수 없어요.'],
-    ['5. 품절 관리는 어떻게 쓰나요?','재고 갱신(10~19시 매시, 새벽 3시) 뒤 서버가 자동으로 다시 확인해요. 목록에서 상품·우리 품번·재고를 보고, 표 왼쪽 위 칸으로 <b>취소 필요</b>를 모두 고른 뒤 <b>선택한 입찰 취소</b>를 눌러요(한 번에 100건까지). <b>지금 다시 확인</b>은 크림 입찰만 새로 읽어요(약 4~5분). 이카운트 재고는 새로 가져오지 않아요. 재고가 오래되면 취소 버튼이 <b>취소 잠김</b>이 되고, 재고가 갱신되면 풀려요.'],
+    ['이 화면은 크림으로 무언가를 보내나요?','직원이 누른 <b>입찰 취소</b>와 <b>선택 입찰 보내기</b>, 그리고 4. 입찰하기의 <b>자동 입찰</b>이 켜져 있을 때 서버가 하는 입찰 등록·가격 수정·취소를 보내요. 자동 입찰이 꺼져 있으면 서버가 스스로 보내는 것은 없어요'],
+    ['자동 입찰은 무엇인가요?','4. 입찰하기 맨 위 <b>자동 입찰</b>을 켜면 서버가 1분마다 알아서 해요.<br>가. 연결된 상품·사이즈마다 <b>목표 입찰 수</b>를 맞춰요: 재고 0 → 0건, 1~5개 → 1건, 6개 이상 → 3건. 모자라면 새로 걸고, 많으면 비싼 것부터 취소해요.<br>나. 가격은 <b>가격 기준</b>의 하한~상한 안에서 크림 최저가보다 내림 금액만큼 낮게 걸고, 시세가 바뀌면 <b>우리가 건 입찰만</b> 가격을 고쳐요. 판매자센터에서 미리 올린 입찰은 수량만 맞추고 가격은 그대로 둬요.<br>다. 팔리면 이카운트 판매 입력을 확인한 뒤 다시 목표 수까지 채워요.<br>사람이 할 일은 <b>연결(1·2번)</b>과 <b>상품정보고시 등록(3번)</b>, 그리고 <b>켜기</b>뿐이에요. 켜고 끄기·브랜드 고르기·보류 풀기는 입찰 권한 계정만 할 수 있어요.'],
+    ['자동 입찰을 브랜드별로 넓히려면?','상품 찾기에서 브랜드별로 돌릴 필요는 없어요. 연결은 평소처럼(자동 찾기·직접 연결) 해 두고, 자동 입찰 카드의 <b>브랜드 고르기</b>에서 적용할 브랜드만 체크해 저장하세요. 처음에는 연결·고시가 잘 된 브랜드 2~3개로 시작하고, <b>확인 필요</b> 목록이 줄어든 브랜드부터 하나씩 더해요. 아무것도 고르지 않으면 전체 브랜드예요.'],
+    ['자동 입찰의 안전장치는?','가. 자동 취소는 1분 30건·하루 1,500건, 자동 등록·가격 수정은 하루 1,500건까지예요. 처음 켜면 판매자센터에서 재고 수만큼 걸어 둔 입찰이 목표 수로 줄어서, 며칠에 나눠 취소돼요.<br>나. 취소하기 직전에 <b>지금 재고로 다시 판정</b>하고, 이카운트 재고가 2시간 넘게 갱신되지 않았으면 쉬어요(밤에는 쉬고 다음 날 재고가 갱신되면 이어서 해요).<br>다. <b>재고 0</b>인 입찰이 갑자기 크게 늘면 이카운트 이상으로 보고 6시간 취소를 멈추고 화면에 알려요.<br>라. 가격 기준을 바꾸면 15분, 연결을 바꾼 품번은 15분 동안 자동으로 보내지 않아요(잘못 바꿨으면 그 사이에 되돌리세요).<br>마. 급하면 송신 대기함의 <b>긴급 정지</b>나 자동 입찰 <b>끄기</b>를 눌러요.'],
+    ['판매 후 보류는 무엇인가요?','크림에서 팔리면(거래 중) 그 사이즈는 <b>이카운트에 판매를 입력해 재고가 줄 때까지</b> 다시 입찰하지 않아요. 입력이 늦으면 다시 거는 것만 늦어지고, 없는 물건을 파는 일은 없어요. 자동 입찰 카드의 <b>판매 후 보류</b>에서 몇 개를 더 빼야 하는지 보여요. 이카운트 입력을 이미 했는데 안 풀리면 권한 계정이 <b>보류 풀기</b>를 눌러요. 30일 넘게 안 풀리면 빨간 글씨로 알려요(자동으로 풀지 않아요).'],
+    ['자동으로 못 거는 줄(확인 필요)은?','자동 입찰 카드의 <b>자동으로 못 거는 줄</b>에 이유별 개수가 나와요: 연결 미확정, 상품정보고시 미등록, 사이즈 확인 필요, 크림 시세 없음 등. 연결·고시·사이즈 문제는 고치면 6시간 안에 다시 봐요. 크림 시세는 서버가 매시간 1,500개씩 새로 읽어요.'],
+    ['메뉴는 무엇이 있나요?','위 메뉴 <b>1 → 5</b>가 일 순서예요. <b>1. 입찰할 상품 찾기</b>(크림 상품과 우리 품번 짝짓기) → <b>2. 연결 관리</b>(짝 확인·해제) → <b>3. 상품정보고시</b>(고시 없는 상품 엑셀) → <b>4. 입찰하기</b>(사이즈별 재고·걸린 입찰·새 입찰가, 송신, <b>자동 입찰</b>) → <b>5. 품절 관리</b>(재고 없는 입찰 취소). 다섯 개 모두 늘 보여요.'],
+    ['5. 품절 관리는 무엇인가요?','크림에 걸린 입찰을 <b>이카운트 재고</b>와 비교해 판정해요.<br><b>취소 필요</b> 재고가 0이거나 목표 입찰 수(재고 1~5개 → 1건, 6개 이상 → 3건)보다 입찰이 많음(목표 수만큼 싼 입찰을 남기고 나머지) · <b>유지</b> 재고 있음 · <b>아직 비교 못 함</b> 재고와 비교 못 함 · <b>보관판매</b> 크림 창고에 있어 대상 아님.<br><b>입찰 취소</b>를 누르면 크림의 실제 입찰이 취소되고 되살릴 수 없어요.'],
+    ['5. 품절 관리는 어떻게 쓰나요?','재고 갱신(10~19시 매시, 새벽 3시) 뒤 서버가 자동으로 다시 확인해요. 목록에서 상품·우리 품번·재고를 보고, 표 왼쪽 위 칸으로 <b>취소 필요</b>를 모두 고른 뒤 <b>선택한 입찰 취소</b>를 눌러요(한 번에 100건까지). <b>지금 다시 확인</b>은 크림 입찰만 새로 읽어요(약 4~5분). 이카운트 재고는 새로 가져오지 않아요. 재고가 오래되면 취소 버튼이 <b>취소 잠김</b>이 되고, 재고가 갱신되면 풀려요. <b>자동 입찰</b>이 켜져 있으면 고른 브랜드의 취소 필요 입찰은 서버가 알아서 취소해요.'],
     ['취소했는데 남은 입찰 가격이 바뀌었어요','크림 <b>입찰가 자동 조정</b>이 켜진 사이즈는 입찰 하나를 취소하면 남은 입찰 가격이 바뀔 수 있어요. 크림 판매자센터에서 확인하세요.'],
-    ['팔린 상품은 어떻게 빠지나요?','크림에서 팔리면 <b>이카운트에 판매를 입력해야</b> 재고에서 빠져요. 입력이 빠지면 팔린 상품이 <b>유지</b>로 남아요.'],
+    ['팔린 상품은 어떻게 빠지나요?','크림에서 팔리면 <b>이카운트에 판매를 입력해야</b> 재고에서 빠져요. 입력이 빠지면 팔린 상품이 <b>유지</b>로 남아요. 자동 입찰은 팔린 줄을 <b>판매 후 보류</b>로 두고, 이카운트 재고가 줄어든 것을 확인한 뒤에 다시 입찰해요.'],
     ['1. 입찰할 상품 찾기는 어떻게 쓰나요?','입찰이 많은 상품부터 우리 품번 <b>후보</b>를 보여 줘요(<b>후보 있음 · 후보 없음 · 전체 · 사이즈 맞추기 필요</b>). <b>크림에서 사진 보기</b>로 상품과 색상이 같은지 확인한 뒤 <b>이 품번이 맞아요</b>를 누르고, 확인창에 표시한 다음 <b>연결하기</b>를 눌러요. 재고 숫자가 아니라 사진과 색상으로 판단해요. 칸의 숫자는 그 사이즈의 우리 재고이고, 빨간 칸은 연결하면 <b>5. 품절 관리</b>에 올라와요. 후보가 없으면 <b>다른 품번 직접 찾기</b>를 쓰세요.'],
     ['같은 상품이 품번 여러 개면요?','시즌이나 재입고로 품번이 나뉜 같은 상품은 <b>모두 연결해야 재고가 합쳐져요.</b> 하나를 연결하면 바로 아래에서 <b>이 품번도 합치기</b>를 할 수 있어요. 하나만 연결하면 재고가 있는데도 뺄 입찰로 보일 수 있어요. 색상이 다르면 합치지 마세요. 합친 상품의 4. 입찰하기 기준가(사이트 판매가)는 <b>그중 높은 쪽</b>이고, 합치기 확인창에 품번별 판매가가 보여요. 그 화면을 벗어났으면 5. 품절 관리의 <b>연결 보기</b>에서 품번을 더 연결해요.'],
     ['크림 사이즈와 우리 사이즈 표기가 달라요(230 ↔ US 5)','<b>1. 입찰할 상품 찾기 → 사이즈 맞추기 필요</b>에서 상품을 찾고(5. 품절 관리의 <b>사이즈 맞추기</b> 버튼으로도 가요), 못 맞춘 크림 옵션 옆 <b>사이즈 직접 맞추기</b>를 눌러 우리 사이즈를 고른 뒤 확인 칸에 표시하고 저장해요. 저장하면 그 상품이 바로 다시 비교돼요. 다른 크림 옵션이 이미 쓰는 사이즈를 고르면 경고가 나오고, 저장하면 재고를 함께 나눠요. 틀리게 맞추면 재고가 있는데 뺄 입찰이 되거나 반대가 되니, 크림 사이즈표와 우리 택 사이즈를 꼭 확인하세요. 잘못 맞췄으면 <b>해제</b>를 눌러요.'],
@@ -1679,12 +1774,12 @@
     ['4. 입찰하기 새 입찰가는 어떻게 정해지나요?','기준가는 <b>사이트 판매가</b>(합친 품번은 가장 높은 판매가)예요. 하한가 = 기준가 −N%, 상한가 = 기준가 +M%. 새 입찰가는 크림 최저가에서 <b>가격 정책</b>의 내림 금액만큼 낮춘 값이고, 하한~상한 안에서만 따라가요.<br>가. 최저가가 <b>하한가 아래</b>면 가격 정책에서 고른 방식대로 해요(하한가로 입찰 · 상한가로 입찰 · 확인 필요로 보내기).<br>나. 최저가가 <b>상한가 이상</b>이면 상한가로 입찰해요.<br>다. 크림에 경쟁 입찰이 없으면 상한가(상한이 0%면 기준가)로 입찰해요.<br>라. 시세나 사이트 판매가를 아직 모르면 추천가가 비어 있어요.<br>마. 우리 입찰이 이미 최저가이고 하한가 이상이면 그대로 둬요.<br><b>확인 필요</b>는 가에서 "확인 필요로 보내기"를 골랐을 때만 나와요. 4. 입찰하기는 아직 1. 입찰할 상품 찾기의 발볼 연결·사이즈 직접 맞추기를 쓰지 않아요.'],
     ['4. 입찰하기 상태 칩(가격 조정·확인 필요·정리 후보·신규 후보·사이즈 확인·유지)','<b>가격 조정</b> 입찰이 있는데 새 입찰가가 지금과 다름 · <b>확인 필요</b> 최저가가 하한가 아래라 사람이 가격을 정해야 함 · <b>정리 후보</b> 입찰은 있는데 재고가 없음 · <b>신규 후보</b> 재고는 있는데 입찰이 없음 · <b>사이즈 확인</b> 크림은 mm, 우리는 US 표기라 자동으로 못 맞춤 · <b>유지</b> 재고와 입찰이 모두 있음.'],
     ['4. 입찰하기의 "지금 걸린 입찰"은 어디서 오나요?','<b>5. 품절 관리</b>가 크림에서 읽어 온 입찰 목록을 그대로 써요. 목록 위 안내에 <b>몇 시 기준</b>인지 나와요. 5. 품절 관리에서 <b>지금 다시 확인</b>이 끝나면 4. 입찰하기 목록도 다시 만들어져요. 보관판매 입찰은 빼고, 오늘 끝나는 입찰은 넣어요.'],
-    ['한 번에 몇 건 보낼 수 있나요?','<b>선택 입찰 보내기</b>는 한 번에 <b>3건</b>까지예요. 한 줄은 <b>우리 재고 수만큼</b> 입찰이 돼요(재고 5개인 줄은 5건). 그래서 재고가 많은 줄 하나만 골라도 3건을 넘어 막힐 수 있어요. 처음 시험은 재고 1~3개인 줄로 하세요.'],
+    ['한 번에 몇 건 보낼 수 있나요?','<b>선택 입찰 보내기</b>는 한 번에 <b>20건</b>까지예요(4. 입찰하기 맨 위 안내에 지금 상한이 나와요). 한 줄에 거는 입찰은 <b>재고 1~5개면 1건, 6개 이상이면 3건</b>이고, 이미 걸린 입찰 수를 뺀 만큼만 새로 걸어요. 자동 입찰도 같은 상한으로 1분에 한 번씩 보내고, 하루 1,500건까지예요.'],
     ['체크 칸이 없는 줄은요?','<b>크림 옵션 못 찾음</b>은 그 상품의 크림 시세를 아직 읽지 않아 크림 사이즈를 모르는 줄이에요. 이 화면 <b>크림 시세</b>에서 <b>시세 읽기</b>를 하면 채워져요. 읽은 뒤에도 없으면 크림에 그 사이즈가 없거나 표기가 달라 지금은 입찰할 수 없어요(1. 입찰할 상품 찾기의 사이즈 직접 맞추기는 4. 입찰하기에 아직 쓰이지 않아요). <b>우리 사이즈 · 크림 표기와 달라요</b>는 사이즈 확인 줄이에요.'],
     ['3. 상품정보고시에 ZIP을 매번 올려야 하나요?','<b>아니요.</b> 마지막으로 올린 목록이 서버에 저장돼서, 화면을 열면 그 목록을 바로 써요(몇 시 기준, 누가 올렸는지 보여요). 판매자센터에서 고시를 새로 등록했을 때만 그날 받은 ZIP을 다시 올려 주세요.'],
     ['점검 버튼(점검표 5항목)','연결, 이카운트 재고, 가격 범위(하한~상한), 중복·충돌, 요청 형식 5가지를 확인해요. 하나라도 실패하면 이유가 보여요. 크림으로는 아무것도 보내지 않아요.'],
-    ['시세는 얼마나 자주 새로 읽나요?','4. 입찰하기 <b>크림 시세</b>의 <b>시세 읽기</b>를 누르면 읽어요. 같은 상품은 <b>24시간 안에는 다시 읽지 않아요</b>(크림 호출 한도를 아끼기 위해). 오래된 상품부터 읽어요.'],
-    ['송신 대기함 → 작업으로 준비 → 확정','대기함의 줄을 <b>작업</b>으로 묶는 단계예요. 준비하면 그 순간 가격이 기록되고, 30분 안에 <b>확정</b>해야 해요. 확정할 때 가격이 바뀐 줄은 자동으로 빠져요. 같은 줄은 두 작업에 동시에 들어갈 수 없어요. 크림으로 보내는 것은 송신 대기함의 <b>선택 입찰 보내기</b>로만 해요(한 번에 3건까지). 송신이 열려도 <b>상품정보(고시)가 등록되지 않은 상품</b>은 크림 규칙상 입찰할 수 없어요.'],
+    ['시세는 얼마나 자주 새로 읽나요?','서버가 <b>매시간 1,500개씩</b> 오래된 상품부터 자동으로 읽어요. 급하면 4. 입찰하기 <b>크림 시세</b>의 <b>시세 읽기</b>를 눌러도 돼요. 같은 상품은 <b>24시간 안에는 다시 읽지 않아요</b>(크림 호출 한도를 아끼기 위해). 오래된 상품부터 읽어요.'],
+    ['송신 대기함 → 작업으로 준비 → 확정','대기함의 줄을 <b>작업</b>으로 묶는 단계예요. 준비하면 그 순간 가격이 기록되고, 30분 안에 <b>확정</b>해야 해요. 확정할 때 가격이 바뀐 줄은 자동으로 빠져요. 같은 줄은 두 작업에 동시에 들어갈 수 없어요. 직원이 보낼 때는 송신 대기함의 <b>선택 입찰 보내기</b>로 해요(한 번에 20건까지). 자동 입찰은 서버가 같은 순서(작업 준비 → 확정 → 송신)를 알아서 해요. 송신이 열려도 <b>상품정보(고시)가 등록되지 않은 상품</b>은 크림 규칙상 입찰할 수 없어요.'],
     ['한도(429)나 오류가 나면?','크림 호출 한도에 걸리면 서버가 알아서 쉬어요(2분 → 5분 → 15분 → 30분 → 1시간으로 점점 길게). 재시도를 퍼붓지 않아요. 정상으로 돌아오면 처음 간격으로 되돌아가요.'],
     ['작업 내역 탭의 호출 기록','서버가 크림을 부른 기록이에요(어느 작업이, 언제, 무엇을, 결과가 어땠는지). 입찰 취소도 여기에 남아요. <b>잠금으로 막힌 것</b>이 0이 아니면 잠긴 쓰기(입찰 등록·가격 수정)를 누군가 시도한 거예요. 키·비밀번호는 기록에 남지 않아요.']
   ];
@@ -1838,7 +1933,7 @@
     var b=document.querySelector('input[name=polBelow]:checked');
     $('polOk').disabled=true; $('polErr').hidden=true;
     api({action:'policy_set',max_pct:$('polMax').value,under_won:$('polUnder').value,upper_pct:$('polUpper').value,below:b?b.value:''})
-      .then(function(){ $('dlgPol').close(); toast('가격 정책을 저장했어요. 새 입찰가가 다시 계산됩니다.'); return skReload(); })
+      .then(function(){ $('dlgPol').close(); toast('가격 정책을 저장했어요. 새 입찰가가 다시 계산되고, 자동 입찰은 15분 뒤부터 새 기준으로 보내요.'); return skReload(); })
       .catch(function(e){ $('polErr').textContent=e.message; $('polErr').hidden=false; })
       .then(function(){ $('polOk').disabled=false; });
   });
@@ -1910,9 +2005,9 @@
       $('cxLogMore').hidden=rest<=0; if(rest>0) $('cxLogMore').textContent='더 보기 ('+nf(j.total-j.rows.length)+'건 남음)';
     }).catch(function(e){ if(seq!==CXL.seq) return; $('cxLogBody').innerHTML='<tr><td colspan="7"><div class="empty">기록을 불러오지 못했어요.<br>'+esc(e.message)+'</div></td></tr>'; $('cxLogMore').hidden=true; });
   }
-  var CXV={zero:['취소 필요 · 재고 0','bad'],excess:['취소 필요 · 재고보다 많음','bad'],keep:['유지 · 재고 있음','ok'],review:['아직 비교 못 함','warn'],inventory:['보관판매 · 취소 대상 아님','gray']};
+  var CXV={zero:['취소 필요 · 재고 0','bad'],excess:['취소 필요 · 목표 수보다 많음','bad'],keep:['유지 · 재고 있음','ok'],review:['아직 비교 못 함','warn'],inventory:['보관판매 · 취소 대상 아님','gray']};
   var CXR={unlinked:['품번 연결 전','우리 품번을 연결해 주세요'],unconfirmed:['후보 연결','후보로만 연결돼 있어요. 맞는지 확인해 주세요'],size_none:['사이즈 못 맞춤','우리 사이즈 중에 맞는 표기가 없어요'],size_many:['사이즈 여러 개','비슷한 사이즈 표기에 재고가 있어요. 어느 것인지 확인해 주세요'],no_stock_item:['이카운트 품목 없음','이 품번의 품목이 없거나 사용중단이에요'],blank_size:['사이즈 빈 재고','이카운트에 사이즈가 비어 있는 재고가 있어요'],other_style:['다른 품번에 재고','같은 크림 모델번호의 다른 품번에 재고가 있어요'],staged:['거래 진행 중','구매결정 대기 상태라 건드리지 않아요']};
-  var CXC=[['target','취소 필요'],['zero','└ 재고 0'],['excess','└ 재고보다 많음'],['review','아직 비교 못 함'],['keep','유지'],['inventory','보관판매'],['all','전체']];
+  var CXC=[['target','취소 필요'],['zero','└ 재고 0'],['excess','└ 목표 수보다 많음'],['review','아직 비교 못 함'],['keep','유지'],['inventory','보관판매'],['all','전체']];
   function cxActive(j){ return !!j&&(j.status==='queued'||j.status==='running'); }
   function cxSummary(){
     cxLogLoad();
