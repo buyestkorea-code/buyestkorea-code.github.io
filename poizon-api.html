@@ -36,39 +36,25 @@
   <div class="tb"><h1>POIZON 운영</h1><span class="lock" id="lockTag">읽기 전용</span><span class="sp"></span>
     <button class="btn" id="btnHelp" type="button">? 설명서</button></div>
   <div class="tabs" id="tabs" role="tablist" aria-label="화면 선택">
-    <button type="button" role="tab" data-tab="home" aria-selected="true">현황·정책</button><button type="button" role="tab" data-tab="auto" aria-selected="false">자동 입찰</button><button type="button" role="tab" data-tab="stock" aria-selected="false">재고·가격</button><button type="button" role="tab" data-tab="review" aria-selected="false">연결 확인</button><button type="button" role="tab" data-tab="out" aria-selected="false">송신 대기함<span id="obCn">0</span></button><button type="button" role="tab" data-tab="ops" aria-selected="false">작업 내역</button>
+    <button type="button" role="tab" data-tab="auto" aria-selected="true">자동 입찰</button><button type="button" role="tab" data-tab="review" aria-selected="false">연결 확인<span id="rvCn"></span></button><button type="button" role="tab" data-tab="set" aria-selected="false">설정·기록</button>
   </div>
 </header>
 <main class="wrap">
-  <section id="v-home">
-    <div class="card"><h2>실입찰 전 단계</h2><p class="info">이 화면의 버튼은 <b>POIZON으로 아무것도 보내지 않습니다.</b> 실제 등록·수정·취소는 서버의 <b>자동 입찰</b>이 하고, 자동 입찰 탭에서 상태를 보거나 긴급 정지할 수 있어요.</p><div id="steps"></div></div>
-    <div class="card"><h2>연결 현황</h2><div class="grid" id="stats"></div></div>
-    <div class="card"><h2>가격 정책 <span class="g" id="polState"></span></h2>
-      <p class="info">사이트 판매가를 <b>현재 환율로 달러로 바꾼 값이 기준가</b>입니다(정수 달러). 입찰가는 기준가에서 <b>하한(−%)~상한(+%)</b> 안에서만 정해집니다. POIZON은 기준가보다 너무 높으면 거부하므로(8월 시험에서 2배부터 거부) 상한은 +50%를 권해요.</p>
-      <div class="row"><div><label class="l" for="pRate">환율 (원/달러)</label><input class="in num" id="pRate" type="number" step="0.01"></div><div><label class="l" for="pLower">하한 (기준가보다 −%)</label><input class="in num" id="pLower" type="number" step="1" min="0" max="50"></div><div><label class="l" for="pUpper">상한 (기준가보다 +%)</label><input class="in num" id="pUpper" type="number" step="5" min="0" max="100"></div><button class="btn pri" id="pSave">정책 저장</button></div>
-      <p class="info" id="pMsg" role="status" style="margin-top:8px"></p></div>
-  </section>
-  <section id="v-auto" hidden>
+  <section id="v-auto">
     <div class="card"><h2>자동 입찰 <span class="sp"></span><button class="btn sm" id="aReload">새로고침</button></h2>
       <div class="sw"><div class="big" id="aState">-</div><span class="sp"></span><button class="btn stop" id="aStop" hidden>긴급 정지</button><button class="btn" id="aResume" hidden>긴급 정지 풀기</button></div>
       <p class="info" id="aNote" style="margin-top:8px"></p>
       <p class="info">연결이 확정된 상품은 서버가 이카운트 재고를 보고 <b>재고 0 → 입찰 0, 1~5개 → 1, 6개 이상 → 3</b>으로 맞추고, 가격은 POIZON 자동추종(하한 아래로는 안 내려감)에 맡겨요. 직원은 <b>연결 확인</b>만 하면 됩니다.</p></div>
-    <div class="card"><h2>지금 상태 <span class="g" id="aRunAt"></span></h2><div class="grid" id="aStats"></div></div>
-    <div class="card"><h2>SKU별 다음 할 일 <b class="g num" id="aTotal"></b></h2>
+    <div class="card"><h2>지금 상태 <span class="g" id="aRunAt"></span></h2><p class="info">칸을 누르면 아래 목록이 그 줄만 보여요. 한 번 더 누르면 전체로 돌아가요.</p><div class="grid" id="aStats"></div></div>
+    <div class="card"><h2>상품별 다음 할 일 <b class="g num" id="aTotal"></b></h2>
       <div class="row" style="margin-bottom:10px"><div><label class="l" for="aQ">검색</label><input class="in" style="width:260px" id="aQ" type="search" placeholder="품번 · 상품명 · SKU"></div><button class="btn" id="aGo">검색</button></div>
-      <div class="chips" id="aChips"></div>
       <table><thead><tr><th>상품 / 옵션</th><th>다음 할 일</th><th class="r">이카운트 재고</th><th class="r">걸린 입찰</th><th class="r">자동추종 하한</th><th>마지막 송신</th></tr></thead><tbody id="aBody"></tbody></table>
       <p style="text-align:center"><button class="btn" id="aMore" hidden>더 보기</button></p></div>
     <div class="card"><h2>최근 송신 <span class="g" id="aCallSum"></span></h2>
       <table><thead><tr><th>시각</th><th>상품 / SKU</th><th>종류</th><th class="r">수량</th><th class="r">가격</th><th>결과</th></tr></thead><tbody id="aCalls"></tbody></table></div>
   </section>
-  <section id="v-stock" hidden>
-    <div class="card"><div class="row"><div><label class="l" for="sQ">검색</label><input class="in" style="width:260px" id="sQ" type="search" placeholder="품번 · 상품명 · SKU"></div><button class="btn" id="sGo">검색</button><span class="sp"></span><button class="btn pri" id="sAdd" disabled>선택한 줄 송신 대기함에 담기</button></div></div>
-    <div class="card"><h2>재고·가격 <b class="g num" id="sTotal"></b></h2><div class="chips" id="sChips"></div><div class="chips" id="sWhy" hidden></div>
-      <table><thead><tr><th><input type="checkbox" id="sAll" aria-label="이 페이지 전체 선택"></th><th>상품 / 옵션</th><th>상태</th><th class="r">이카운트 재고</th><th class="r">지금 입찰</th><th class="r">기준가 (하한~상한)</th><th class="r">시장 최저</th><th class="r">새 입찰가</th><th></th></tr></thead><tbody id="sBody"></tbody></table>
-      <p style="text-align:center"><button class="btn" id="sMore" hidden>더 보기</button></p></div>
-  </section>
   <section id="v-review" hidden>
+    <div class="card"><p class="info" id="mapSum" style="margin:0"></p></div>
     <div class="card"><h2>연결 확인이 필요한 상품 <b class="g num" id="rvTotal"></b></h2>
       <p class="info">자동으로 확정하지 않고 사람이 봐야 하는 상품이에요. <b>브랜드가 다름</b>(사이트와 POIZON 브랜드 불일치), <b>색상이 다름</b>(상품명 색상과 POIZON 색상이 다른 계열), <b>상품 여럿</b>(같은 품번에 POIZON 상품이 여러 개이고 색상으로도 못 정함), <b>품번 일부 일치</b>(색상 코드를 뺀 품번으로만 맞음)입니다.<br>같은 상품이 맞으면 <b>맞음</b>을 누르세요. 바로 연결이 확정되고 <b>다음 자동 입찰부터 관리 대상</b>이 돼요. 다른 상품이면 <b>제외</b>를 누르세요. 결정은 밤마다 다시 판정해도 유지되고, 처리한 것 목록에서 되돌릴 수 있어요.</p>
       <div class="chips" id="rvChips"></div>
@@ -77,20 +63,15 @@
       <p class="info">POIZON에 이미 걸려 있는데 우리 연결과 맞지 않는 입찰이에요. <b>우리 판매 상품이 아님</b>은 지금 사이트에서 팔지 않는 상품(재고 근거가 없음)이고, <b>같은 상품의 다른 SKU</b>는 우리 옵션에 없는 사이즈·색상입니다. 둘 다 정리 후보로 보시면 됩니다(여기서 삭제하지 않아요).</p>
       <table><thead><tr><th>입찰</th><th class="r">입찰가</th><th class="r">수량</th><th>걸린 날짜</th><th>이유</th></tr></thead><tbody id="orBody"></tbody></table></div>
   </section>
-  <section id="v-out" hidden>
-    <div class="card"><h2>송신 대기함 <b class="g num" id="oTotal"></b><span class="sp"></span><button class="btn sm pri" id="oPrep">작업으로 준비</button><button class="btn sm" id="oClear">전체 비우기</button></h2>
-      <p class="info">여기 담긴 가격은 <b>아직 POIZON에 올라가지 않았어요.</b> 담을 때 점검표를 통과한 줄만 들어옵니다.</p>
-      <table><thead><tr><th>상품 / 옵션</th><th>종류</th><th class="r">지금 입찰</th><th class="r">새 입찰가</th><th>담은 사람</th><th></th></tr></thead><tbody id="oBody"></tbody></table></div>
-  </section>
-  <section id="v-ops" hidden>
-    <div class="card"><h2>입찰 작업 <span class="sp"></span><button class="btn sm" id="opReload">새로고침</button></h2>
-      <p class="info">대기함의 줄을 하나의 <b>작업</b>으로 묶어 준비 → 확정까지만 기록합니다. 실행(송신)은 잠겨 있고, 준비한 작업은 30분 안에 확정하지 않으면 만료돼요.</p>
-      <table><thead><tr><th>번호</th><th>상태</th><th class="r">줄 수</th><th>준비한 시각</th><th>비고</th><th></th></tr></thead><tbody id="opBody"></tbody></table></div>
+  <section id="v-set" hidden>
+    <div class="card"><h2>가격 정책 <span class="g" id="polState"></span></h2>
+      <p class="info">사이트 판매가를 <b>현재 환율로 달러로 바꾼 값이 기준가</b>입니다(정수 달러). 입찰가는 기준가에서 <b>하한(−%)~상한(+%)</b> 안에서만 정해집니다. 저장하면 다음 자동 입찰부터 반영돼요.</p>
+      <div class="row"><div><label class="l" for="pRate">환율 (원/달러)</label><input class="in num" id="pRate" type="number" step="0.01"></div><div><label class="l" for="pLower">하한 (기준가보다 −%)</label><input class="in num" id="pLower" type="number" step="1" min="0" max="50"></div><div><label class="l" for="pUpper">상한 (기준가보다 +%)</label><input class="in num" id="pUpper" type="number" step="5" min="0" max="100"></div><button class="btn pri" id="pSave">정책 저장</button></div>
+      <p class="info" id="pMsg" role="status" style="margin-top:8px"></p></div>
     <div class="card"><h2>POIZON 호출 기록 <span class="sp"></span><select class="in" id="lgH"><option value="24">최근 24시간</option><option value="168">최근 7일</option><option value="720">최근 30일</option></select><label><input type="checkbox" id="lgBad"> 실패만</label></h2>
       <p class="info" id="lgSum"></p><table><thead><tr><th>시각</th><th>작업</th><th class="r">API</th><th class="r">결과</th><th>오류</th></tr></thead><tbody id="lgBody"></tbody></table></div>
   </section>
 </main>
-<dialog id="dlgCk"><div class="dh"><h2 id="ckT">실입찰 전 점검</h2><button class="x" data-close aria-label="닫기">×</button></div><div class="db" id="ckBody"></div><div class="df"><button class="btn" data-close>닫기</button></div></dialog>
 <dialog id="dlgHelp"><div class="dh"><h2>POIZON 운영 사용 설명서</h2><button class="x" data-close aria-label="닫기">×</button></div><div class="db" id="helpBody"></div><div class="df"><button class="btn pri" data-close>닫기</button></div></dialog>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -110,80 +91,25 @@
       return r.json().then(function(j){ if(!j.ok) throw new Error(j.need_login?'툴킷에 다시 로그인해 주세요.':(j.error||('서버 오류 '+r.status))); return j; });
     });
   }
-  var S={tab:'home',state:'new',why:'',q:'',page:1,rows:[],total:0,sel:{}};
-  var KIND={match:'시장 최저가',capped:'상한으로 제한',floor:'하한으로 올림(시장이 더 낮음)',base:'기준가(시세 없음)',manual:'직접 입력',blocked:'판매 불가',nomap:'연결 안 됨',noprice:'가격 없음'};
-  var STATE={new:'신규 후보',keep:'입찰 중',drop:'정리 후보',skip:'대상 아님',check:'확인 필요',none:'POIZON에 없음'};
+  var S={tab:'auto'};
   function tab(t){
     S.tab=t; document.querySelectorAll('#tabs button').forEach(function(b){ b.setAttribute('aria-selected',String(b.dataset.tab===t)); });
-    ['home','auto','stock','review','out','ops'].forEach(function(v){ $('v-'+v).hidden=v!==t; });
-    if(t==='home') loadHome(); if(t==='auto') loadAuto(false); if(t==='stock') loadStock(false); if(t==='review'){ loadReview(); loadOrphans(); } if(t==='out') loadOut(); if(t==='ops'){ loadOps(); loadLog(); }
+    ['auto','review','set'].forEach(function(v){ $('v-'+v).hidden=v!==t; });
+    if(t==='auto') loadAuto(false); if(t==='review'){ loadSum(); loadReview(); loadOrphans(); } if(t==='set'){ loadSum(); loadLog(); }
   }
-  /* 현황 */
-  function loadHome(){
+  /* 연결 요약 · 가격 정책 */
+  function loadSum(){
     return api({action:'summary'}).then(function(j){
-      $('obCn').textContent=j.staged;
-      var P=j.products||{}, O=j.options||{}, review=(P.BRAND_CHECK||0)+(P.AMBIGUOUS_SPU||0)+(P.PARTIAL_ARTICLE||0), todo=(P.NOT_LOOKED||0)+(P.FAILED||0);
-      $('stats').innerHTML=[['판매 중 상품',j.maps],['POIZON 연결됨(상품)',P.MATCHED||0],['POIZON에 없음',P.NO_POIZON||0],['아직 조회 안 함·실패',todo],['연결 확인 필요(상품)',review],['연결된 사이즈(SKU)',O.MATCHED||0],['사이즈 없음·체계 다름',(O.SIZE_MISSING||0)+(O.SIZE_SYSTEM||0)],['보류·충돌',(O.AMBIGUOUS_SIZE||0)+(O.SKU_CONFLICT||0)],['시세 읽은 SKU',j.market.ok],['POIZON에 걸려 있는 입찰',(j.bids||{}).rows||0],['연결 안 된 입찰',(j.bids||{}).unmapped||0],['이카운트 재고 기준 시각',0]].map(function(x){ return '<div class="stat"><div class="k">'+x[0]+'</div><div class="v num"'+(x[0].indexOf('시각')>=0?' style="font-size:15px"':'')+'>'+(x[0].indexOf('시각')>=0?tm(j.stock_at):nf(x[1]))+'</div></div>'; }).join('');
-      var steps=[
-        [(P.MATCHED||0)>0&&todo===0,'POIZON 연결 판정','판매 중 상품 '+nf(j.maps)+'개를 판정했어요(마지막 '+tm(j.built_at)+'). 연결됨 '+nf(P.MATCHED||0)+' · POIZON에 없음 '+nf(P.NO_POIZON||0)+(todo?' · 아직 조회 안 함·실패 '+nf(todo)+'(서버에서 poizon_lookup_run.php)':'')],
-        [review===0,'연결 확인','자동으로 못 정한 상품 '+nf(review)+'개는 연결 확인 탭에서 봅니다'],
-        [((j.bids||{}).rows||0)>0,'걸려 있는 입찰 읽기',((j.bids||{}).rows||0)>0?'POIZON에 걸려 있는 입찰 '+nf(j.bids.rows)+'건('+nf(j.bids.skus)+'개 SKU)을 읽었어요('+tm(j.bids.at)+'). 그중 우리 연결과 맞지 않는 입찰 '+nf(j.bids.unmapped)+'건':'아직 읽지 않았어요(서버에서 poizon_bids_read.php)'],
-        [j.market.ok>0,'시세 읽기',j.market.ok>0?nf(j.market.ok)+'개 SKU의 시장 최저가를 읽었어요('+tm(j.market.at)+')':'아직 시세를 읽지 않았어요(poizon_read.php --market=N)'],
-        [j.policy.confirmed,'가격 정책 확정',j.policy.confirmed?'환율 '+j.policy.usd_krw_rate+' · 하한 −'+j.policy.lower_pct+'% · 상한 +'+j.policy.upper_pct+'%':'기본값 그대로예요. 환율과 하한·상한을 정하고 저장해 주세요'],
-        [j.staged>0,'송신 대기함에 담기',nf(j.staged)+'줄 담김(점검표 통과분만)'],
-        [false,'입찰 작업 준비·확정','작업 내역 탭에서 진행(기록용, 송신 안 함)'],
-        [!!(A.sw&&A.sw.enabled&&!A.sw.estop),'자동 입찰',A.sw?(A.sw.estop?'긴급 정지 중이에요':(A.sw.enabled?'켜져 있어요 — 자동 입찰 탭에서 확인':'꺼져 있어요 — 사장님 승인 뒤 서버에서 켭니다')):'자동 입찰 탭에서 확인']
-      ];
-      $('steps').innerHTML=steps.map(function(s,i){ return '<div class="step"><i class="'+(s[0]?'ok':(i===7&&!s[0]?'':'no'))+'">'+(i+1)+'</i><div><b>'+s[1]+'</b><div class="info" style="margin:0">'+s[2]+'</div></div></div>'; }).join('');
+      var P=j.products||{}, review=(P.BRAND_CHECK||0)+(P.COLOR_CHECK||0)+(P.AMBIGUOUS_SPU||0)+(P.PARTIAL_ARTICLE||0), todo=(P.NOT_LOOKED||0)+(P.FAILED||0);
+      $('rvCn').textContent=nf(review);
+      $('mapSum').innerHTML='판매 중 상품 <b class="num">'+nf(j.maps)+'</b>개 · POIZON 연결됨 <b class="num">'+nf(P.MATCHED||0)+'</b> · POIZON에 없음 <b class="num">'+nf(P.NO_POIZON||0)+'</b>'+(todo?' · 아직 조회 안 함 <b class="num">'+nf(todo)+'</b>(새벽에 자동 조회)':'')+' · 마지막 판정 '+tm(j.built_at);
       var p=j.policy; $('pRate').value=p.usd_krw_rate; $('pLower').value=p.lower_pct; $('pUpper').value=p.upper_pct; $('polState').textContent=p.confirmed?'저장됨 '+tm(p.updated_at)+' · '+p.updated_by:'기본값(아직 저장 안 함)';
     }).catch(function(e){ toast(e.message); });
   }
   $('pSave').addEventListener('click',function(){
-    $('pSave').disabled=true; api({action:'policy_set',usd_krw_rate:$('pRate').value,lower_pct:$('pLower').value,upper_pct:$('pUpper').value}).then(function(){ $('pMsg').textContent='저장했어요. 새 입찰가가 다시 계산됩니다.'; return loadHome(); }).catch(function(e){ $('pMsg').textContent=e.message; }).then(function(){ $('pSave').disabled=false; });
+    if(!confirm('가격 정책을 저장할까요?\n환율 '+$('pRate').value+' · 하한 −'+$('pLower').value+'% · 상한 +'+$('pUpper').value+'%\n다음 자동 입찰부터 이 기준으로 보냅니다.')) return;
+    $('pSave').disabled=true; api({action:'policy_set',usd_krw_rate:$('pRate').value,lower_pct:$('pLower').value,upper_pct:$('pUpper').value}).then(function(){ $('pMsg').textContent='저장했어요. 다음 자동 입찰부터 반영돼요.'; return loadSum(); }).catch(function(e){ $('pMsg').textContent=e.message; }).then(function(){ $('pSave').disabled=false; });
   });
-  /* 재고·가격 */
-  var CH=[['','모두 보기'],['new','신규 후보'],['keep','입찰 중'],['drop','정리 후보'],['skip','대상 아님(재고 없음)'],['check','확인 필요'],['none','POIZON에 없음']];
-  function chips(c){ $('sChips').innerHTML=CH.map(function(x){ var n=x[0]===''?c.all:c[x[0]]; return '<button type="button" data-st="'+x[0]+'" aria-pressed="'+(S.state===x[0])+'">'+x[1]+' <span class="num">'+nf(n)+'</span></button>'; }).join(''); }
-  function loadStock(append){
-    return api({action:'list',state:S.state,why:S.why,q:S.q,page:S.page,per_page:PER}).then(function(j){
-      S.rows=append?S.rows.concat(j.rows):j.rows; S.total=j.total; $('sTotal').textContent=nf(j.total)+'줄'; chips(j.counts); whyChips(j.why_counts||{}); $('sMore').hidden=S.rows.length>=j.total; drawStock();
-    }).catch(function(e){ toast(e.message); });
-  }
-  function drawStock(){
-    if(!S.rows.length){ $('sBody').innerHTML='<tr><td colspan="9"><div class="empty">조건에 맞는 줄이 없어요.</div></td></tr>'; return; }
-    $('sBody').innerHTML=S.rows.map(function(r){
-      var cls=r.state==='new'||r.state==='keep'?'ok':(r.state==='drop'?'bad':'warn');
-      return '<tr><td><input type="checkbox" data-sel="'+esc(r.key)+'"'+(S.sel[r.key]?' checked':'')+(r.rec_cent==null?' disabled':'')+' aria-label="선택"></td><td><b>'+esc(r.name||'(사이트 상품 없음)')+'</b><div class="code">'+esc(r.article)+' · 우리 옵션 <b>'+esc(r.option_value||'-')+'</b>'+(r.size?' ↔ POIZON '+esc(r.size):'')+(r.sku_id?' · SKU '+esc(r.sku_id):'')+'</div>'+(r.stock_block?'<div class="info" style="margin:0;color:var(--red)">'+esc(r.stock_block)+'</div>':'')+((r.state==='check'||r.state==='none')&&r.map_reason?'<div class="info" style="margin:0;color:var(--amber)">'+esc(r.map_reason)+'</div>':'')+'</td><td><span class="tag '+cls+'">'+STATE[r.state]+'</span></td><td class="r num">'+nf(r.our_qty)+'</td><td class="r num">'+usd(r.own_cent)+(r.bid_n?'<div class="code">수량 '+nf(r.bid_qty)+(r.bid_n>1?' · 입찰 '+r.bid_n+'건':'')+'</div>':'')+'</td><td class="r num">'+usd(r.base_cent||null)+'<div class="code">'+usd(r.floor_cent||null)+' ~ '+usd(r.cap_cent||null)+'</div></td><td class="r num">'+usd(r.ref_cent||null)+'</td><td class="r num"><b>'+usd(r.rec_cent)+'</b><div class="code">'+esc(KIND[r.rec_kind]||r.rec_kind)+'</div></td><td><button class="btn sm" data-ck="'+esc(r.key)+'">점검</button></td></tr>';
-    }).join('');
-    $('sAdd').disabled=!Object.keys(S.sel).length;
-  }
-  $('sChips').addEventListener('click',function(e){ var b=e.target.closest('[data-st]'); if(!b) return; S.state=b.dataset.st; S.why=''; S.page=1; loadStock(false); });
-  var WHY=[['','전체'],['size_missing','사이즈 없음'],['size_system','신발 사이즈 체계'],['size_ambig','사이즈 보류'],['sku_conflict','SKU 충돌'],['brand','브랜드 다름'],['color','색상 다름'],['spu','상품 여럿'],['partial','품번 일부']];
-  function whyChips(w){ var box=$('sWhy'); if(S.state!=='check'){ box.hidden=true; return; } box.hidden=false; var all=0; for(var k in w) all+=w[k]; box.innerHTML=WHY.map(function(x){ var n=x[0]===''?all:(w[x[0]]||0); if(x[0]!==''&&!n) return ''; return '<button type="button" data-why="'+x[0]+'" aria-pressed="'+(S.why===x[0])+'">'+x[1]+' <span class="num">'+nf(n)+'</span></button>'; }).join(''); }
-  $('sWhy').addEventListener('click',function(e){ var b=e.target.closest('[data-why]'); if(!b) return; S.why=b.dataset.why; S.page=1; loadStock(false); });
-  $('sGo').addEventListener('click',function(){ S.q=$('sQ').value.trim(); S.page=1; loadStock(false); });
-  $('sQ').addEventListener('keydown',function(e){ if(e.key==='Enter') $('sGo').click(); });
-  $('sMore').addEventListener('click',function(){ S.page++; loadStock(true); });
-  $('sAll').addEventListener('change',function(){ S.rows.forEach(function(r){ if(r.rec_cent!=null){ if($('sAll').checked) S.sel[r.key]=1; else delete S.sel[r.key]; } }); drawStock(); });
-  $('sBody').addEventListener('change',function(e){ var c=e.target.closest('[data-sel]'); if(!c) return; if(c.checked) S.sel[c.dataset.sel]=1; else delete S.sel[c.dataset.sel]; $('sAdd').disabled=!Object.keys(S.sel).length; });
-  $('sBody').addEventListener('click',function(e){ var b=e.target.closest('[data-ck]'); if(b) openCheck(b.dataset.ck); });
-  $('sAdd').addEventListener('click',function(){
-    var ids=Object.keys(S.sel); if(!ids.length) return; $('sAdd').disabled=true;
-    api({action:'outbox_add',items:ids.map(function(k){ var i=k.indexOf('|'); return {pid:+k.slice(0,i),option_key:k.slice(i+1)}; })}).then(function(j){
-      S.sel={}; toast(nf(j.added)+'줄을 송신 대기함에 담았어요. POIZON으로는 보내지 않았어요.'+(j.skipped.length?' 점검 실패로 제외 '+j.skipped.length+'줄: '+j.skipped[0].reason:''));
-      return loadStock(false).then(function(){ return loadHome(); });
-    }).catch(function(e){ toast(e.message); drawStock(); });
-  });
-  function openCheck(key){
-    var i=key.indexOf('|');
-    api({action:'check',pid:+key.slice(0,i),option_key:key.slice(i+1)}).then(function(j){
-      var r=j.row, c=j.result; $('ckT').textContent=(r.article||'')+' · '+(r.option_value||r.size||'')+' — '+({create:'신규 등록',update:'가격 수정',cancel:'취소'}[j.act]);
-      var h='<p class="info">보낼 가격 <b>'+usd(c.price_cent)+'</b> · '+(c.ready?'<span class="tag ok">필수 점검 모두 통과</span>':'<span class="tag bad">필수 점검 '+c.hard_fail+'건 실패</span>')+'</p>';
-      h+=c.checks.map(function(x){ return '<div class="step"><i class="'+(x.pass?'ok':(x.hard?'no':''))+'">'+(x.pass?'✓':(x.hard?'✕':'·'))+'</i><div><b>'+esc(x.label)+''+'</b><div class="info" style="margin:0">'+esc(x.detail)+'</div></div></div>'; }).join('');
-      h+='<p class="info" style="margin-top:10px">실제 송신은 잠겨 있어요(현재 모드: '+esc(c.mode)+'). 이 화면은 어떤 경우에도 POIZON으로 보내지 않습니다.</p><p class="info"><b>보낼 요청 본문(미리보기, 전송 안 함)</b></p><pre class="code" style="white-space:pre-wrap;background:#f6f6f2;padding:10px;border-radius:6px">'+esc(JSON.stringify(c.payload,null,2))+'</pre>';
-      $('ckBody').innerHTML=h; $('dlgCk').showModal();
-    }).catch(function(e){ toast(e.message); });
-  }
   /* 연결 확인(상품 단위 보류) */
   var PST={COLOR_CHECK:'색상이 다름',BRAND_CHECK:'브랜드가 다름',AMBIGUOUS_SPU:'상품 여럿',PARTIAL_ARTICLE:'품번 일부 일치'};
   PST.MATCHED='연결됨'; PST.EXCLUDED='제외됨';
@@ -252,19 +178,16 @@
     $('aNote').innerHTML=note.join(' · ');
     var P=s.plan||{}, r=s.run;
     $('aRunAt').textContent=r?'마지막 계산 '+tm(r.started_at)+(+r.sent||+r.failed?' · 보냄 '+nf(r.sent)+' · 실패 '+nf(r.failed):'')+(r.note?' · '+r.note:''):'아직 계산한 적 없음';
-    $('aStats').innerHTML=[['자동 관리 중(입찰 걸림)',s.managed,''],['새 등록 대기','create'],['수량·가격 수정 대기','update'],['취소 대기','cancel'],['자동추종 맞추기 대기','follow'],['판매 보류',s.holds,'hold'],['연결 풀림',s.unlinked,'unlinked'],['할 일 없음','none']].map(function(x){
+    $('aStats').innerHTML=[['입찰 걸림',s.managed,''],['새 등록 대기','create'],['수량·가격 수정 대기','update'],['자동추종 맞추기 대기','follow'],['취소 대기','cancel'],['판매 보류',s.holds,'hold'],['확인 필요(연결 풀림)',s.unlinked,'unlinked']].map(function(x){
       var v=typeof x[1]==='number'?x[1]:(P[x[1]]||0), k=typeof x[1]==='string'?x[1]:(x[2]===''?'bid':x[2]);
       return '<button type="button" class="stat" data-ak="'+k+'" aria-pressed="'+(A.kind===k)+'" style="text-align:left;background:#fff;cursor:pointer;font:inherit;color:inherit"><div class="k">'+x[0]+'</div><div class="v num">'+nf(v)+'</div></button>';
     }).join('');
     var c24={ok:0,bad:0,un:0}; (s.calls24||[]).forEach(function(c){ if(c.result==='ok') c24.ok+=+c.n; else if(c.result==='unsure') c24.un+=+c.n; else if(c.result!=='blocked') c24.bad+=+c.n; });
     $('aCallSum').textContent='최근 24시간 성공 '+nf(c24.ok)+' · 실패 '+nf(c24.bad)+(c24.un?' · 결과 모름 '+nf(c24.un):'');
     $('aCalls').innerHTML=(s.calls||[]).length?s.calls.map(function(c){ return '<tr><td class="num">'+tm(c.at)+'</td><td><b>'+esc(c.name||'')+'</b><div class="code">SKU '+esc(c.sku_id)+(c.bidding_no?' · 입찰 '+esc(c.bidding_no):'')+'</div></td><td>'+esc(PK[c.kind]||c.kind)+'</td><td class="r num">'+(c.old_qty!=null&&c.old_qty!==c.qty?nf(c.old_qty)+'→':'')+(c.qty==null?'-':nf(c.qty))+'</td><td class="r num">'+usd(c.price_cent==null?(c.lowest_cent==null?null:+c.lowest_cent):+c.price_cent)+'</td><td>'+(c.result==='ok'?'<span class="tag ok">성공</span>':'<span class="tag '+(c.result==='blocked'?'':'bad')+'">'+esc(RES[c.result]||c.result)+'</span> '+esc(c.msg||''))+'</td></tr>'; }).join(''):'<tr><td colspan="6"><div class="empty">아직 보낸 기록이 없어요.</div></td></tr>';
-    var CNT={}; for(var pk in P) CNT[pk]=P[pk]; CNT.hold=s.holds;
-    var ch=[['','전체'],['create','새 등록'],['update','수량·가격 수정'],['cancel','취소'],['follow','자동추종'],['bid','입찰 걸림'],['hold','판매 보류'],['unlinked','연결 풀림'],['none','할 일 없음']];
-    $('aChips').innerHTML=ch.map(function(x){ return '<button type="button" data-ak="'+x[0]+'" aria-pressed="'+(A.kind===x[0])+'">'+x[1]+(CNT[x[0]]!=null?' <span class="num">'+nf(CNT[x[0]])+'</span>':'')+'</button>'; }).join('');
   }
-  function pickKind(e){ var b=e.target.closest('[data-ak]'); if(!b) return; A.kind=b.dataset.ak; A.page=1; loadAuto(false); }
-  $('aChips').addEventListener('click',pickKind); $('aStats').addEventListener('click',pickKind);
+  function pickKind(e){ var b=e.target.closest('[data-ak]'); if(!b) return; A.kind=A.kind===b.dataset.ak?'':b.dataset.ak; A.page=1; loadAuto(false); }
+  $('aStats').addEventListener('click',pickKind);
   $('aGo').addEventListener('click',function(){ A.q=$('aQ').value.trim(); A.page=1; loadAuto(false); });
   $('aQ').addEventListener('keydown',function(e){ if(e.key==='Enter') $('aGo').click(); });
   $('aMore').addEventListener('click',function(){ A.page++; var pg=A.page; loadAuto(true).then(function(){ if(A.rows.length<=(pg-1)*50) A.page=pg-1; }); });
@@ -277,35 +200,6 @@
     if(!confirm('긴급 정지를 풀까요? 스위치가 켜져 있으면 다음 실행부터 다시 보내요.')) return;
     api({action:'auto_estop',on:0}).then(function(){ toast('긴급 정지를 풀었어요.'); return loadAuto(false); }).catch(function(e){ toast(e.message); });
   });
-  /* 송신 대기함 */
-  function loadOut(){
-    return api({action:'outbox_list',page:1,per_page:100}).then(function(j){
-      $('oTotal').textContent=nf(j.total)+'줄'; $('obCn').textContent=j.total;
-      $('oBody').innerHTML=j.rows.length?j.rows.map(function(r){ return '<tr><td><b>'+esc(r.name||'')+'</b><div class="code">'+esc(r.article_number)+' · '+esc(r.option_value||r.size_text)+' · SKU '+esc(r.sku_id)+'</div></td><td>'+({create:'신규 등록',update:'가격 수정'}[r.action]||r.action)+'<div class="code">'+esc(KIND[r.kind]||r.kind)+'</div></td><td class="r num">'+usd(r.old_price==null?null:+r.old_price)+'</td><td class="r num"><b>'+usd(+r.new_price)+'</b></td><td>'+esc(r.created_by)+'<div class="code">'+tm(r.created_at)+'</div></td><td><button class="btn sm" data-rm="'+esc(r.pid+'|'+r.option_key)+'">빼기</button></td></tr>'; }).join(''):'<tr><td colspan="6"><div class="empty">송신 대기함이 비어 있어요.<br>재고·가격 탭에서 줄을 골라 담아 보세요.</div></td></tr>';
-    }).catch(function(e){ toast(e.message); });
-  }
-  $('oBody').addEventListener('click',function(e){ var b=e.target.closest('[data-rm]'); if(!b) return; var k=b.dataset.rm, i=k.indexOf('|'); api({action:'outbox_remove',items:[{pid:+k.slice(0,i),option_key:k.slice(i+1)}]}).then(loadOut).catch(function(er){ toast(er.message); }); });
-  $('oClear').addEventListener('click',function(){ if(confirm('송신 대기함을 모두 비울까요? POIZON에는 영향이 없어요.')) api({action:'outbox_remove',all:true}).then(loadOut).catch(function(e){ toast(e.message); }); });
-  $('oPrep').addEventListener('click',function(){
-    if(!confirm('송신 대기함의 줄을 하나의 입찰 작업으로 준비할까요?\nPOIZON으로는 아무것도 보내지 않아요. 30분 안에 확정하지 않으면 만료돼요.')) return;
-    api({action:'ops_prepare'}).then(function(j){ toast('작업 #'+j.op_id+' 준비('+nf(j.items)+'줄'+(j.skipped.length?', 건너뜀 '+j.skipped.length:'')+')'); tab('ops'); }).catch(function(e){ toast(e.message); });
-  });
-  /* 작업 내역 */
-  var OPST={prepared:'준비됨',confirmed:'확정됨',executing:'실행 중',done:'완료',partial:'일부 실패',paused:'한도로 멈춤',cancelled:'취소',expired:'만료',interrupted:'끊김'};
-  function loadOps(){
-    return api({action:'ops_list'}).then(function(j){
-      $('opBody').innerHTML=j.rows.length?j.rows.map(function(o){
-        var act=o.status==='prepared'?'<button class="btn sm pri" data-opc="'+o.id+'">확정</button> <button class="btn sm" data-opx="'+o.id+'">취소</button>':(o.status==='confirmed'||o.status==='paused')?'<button class="btn sm" data-opx="'+o.id+'">취소</button>':'';
-        return '<tr><td class="num">#'+o.id+'</td><td>'+esc(OPST[o.status]||o.status)+'</td><td class="r num">'+nf(o.item_count)+'</td><td class="num">'+tm(o.created_at)+' · '+esc(o.created_by)+'</td><td>'+esc(o.error||'')+(+o.bad_n?' 확인 필요 '+o.bad_n+'줄':'')+'</td><td>'+act+'</td></tr>';
-      }).join(''):'<tr><td colspan="6"><div class="empty">아직 만든 작업이 없어요.</div></td></tr>';
-    }).catch(function(e){ toast(e.message); });
-  }
-  $('opBody').addEventListener('click',function(e){
-    var c=e.target.closest('[data-opc]'), x=e.target.closest('[data-opx]');
-    if(c){ if(!confirm('작업 #'+c.dataset.opc+'을 확정할까요? 그 사이 가격이 바뀐 줄은 빠져요. 확정해도 POIZON으로는 보내지 않아요.')) return; api({action:'ops_confirm',op_id:c.dataset.opc}).then(function(j){ toast('확정('+nf(j.items)+'줄'+(j.changed.length?', 바뀌어서 뺀 줄 '+j.changed.length:'')+')'); }).catch(function(er){ toast(er.message); }).then(loadOps); }
-    else if(x){ if(!confirm('작업 #'+x.dataset.opx+'을 취소할까요?')) return; api({action:'ops_cancel',op_id:x.dataset.opx}).then(function(){ toast('취소했어요.'); }).catch(function(er){ toast(er.message); }).then(loadOps); }
-  });
-  $('opReload').addEventListener('click',loadOps);
   function loadLog(){
     return api({action:'log_summary',hours:+$('lgH').value,only_bad:$('lgBad').checked?1:0}).then(function(j){
       var s=j.summary; $('lgSum').innerHTML='호출 <b class="num">'+nf(s.total)+'</b>건 · 실패 <b class="num">'+nf(s.failed)+'</b>건 · 쓰기 <b class="num">'+nf(s.writes)+'</b>건'+(s.last_at?' · 마지막 '+tm(s.last_at):'');
@@ -315,26 +209,19 @@
   $('lgH').addEventListener('change',loadLog); $('lgBad').addEventListener('change',loadLog);
   /* 설명서 */
   var HELP=[
-    ['이 화면은 POIZON으로 무언가를 보내나요?','화면의 버튼은 보내지 않아요(긴급 정지 버튼만 서버의 송신을 멈춥니다). 실제 등록·수정·취소는 서버의 <b>자동 입찰</b>이 정해진 시간마다 합니다. 자동 입찰 스위치는 사장님 승인 뒤 서버에서만 켭니다.'],
-    ['자동 입찰은 어떻게 움직이나요?','연결이 확정된 SKU마다 이카운트 재고로 목표 수량을 정해요(<b>0개 → 0, 1~5개 → 1, 6개 이상 → 3</b>). 입찰이 없으면 새로 등록하고, 수량이 다르면 고치고, 재고가 0이 되면 취소합니다. 가격은 POIZON 자동추종에 맡기되 <b>하한(기준가 −하한%) 아래로는 내려가지 않아요</b>. 이카운트 재고가 오래됐으면 늘리지는 않고 줄이기·취소만 해요.'],
+    ['이 화면에서 할 일은 뭔가요?','입찰은 서버가 알아서 합니다. 직원이 할 일은 <b>연결 확인</b> 탭에서 맞음·제외를 누르는 것, 그리고 이상하면 <b>긴급 정지</b>를 누르는 것 두 가지예요.'],
+    ['자동 입찰은 어떻게 움직이나요?','연결이 확정된 SKU마다 이카운트 재고로 목표 수량을 정해요(<b>0개 → 0, 1~5개 → 1, 6개 이상 → 3</b>). 입찰이 없으면 새로 등록하고, 수량이 다르면 고치고, 재고가 0이 되면 취소합니다. 가격은 POIZON 자동추종에 맡기되 <b>하한(기준가 −하한%) 아래로는 내려가지 않아요</b>. 10~21시 매시 50분에 돌고, 이카운트 재고가 오래됐으면 늘리지는 않고 줄이기·취소만 해요.'],
     ['판매 보류는 뭔가요?','POIZON에서 팔렸는데 이카운트 재고가 아직 안 줄었을 때, 같은 재고로 또 올리지 않게 잠시 멈춘 상태예요. 이카운트 재고가 줄면 풀리고, 72시간이 지나도 풀려요.'],
+    ['확인 필요(연결 풀림)는 뭔가요?','입찰은 걸려 있는데 연결이 풀렸거나 판매를 멈춘 상품이에요. 서버가 자동으로 건드리지 않으니 POIZON 판매자센터에서 직접 확인해 주세요.'],
     ['긴급 정지','누구나 누를 수 있고, 누르면 그 즉시 자동 입찰이 POIZON으로 아무것도 보내지 않아요. 이미 걸린 입찰은 그대로 남습니다. 풀기는 관리자 계정만 할 수 있어요.'],
-    ['연결 확인 탭의 맞음·제외','자동으로 못 정한 상품을 직원이 보고 <b>맞음</b>(같은 상품 확정) 또는 <b>제외</b>를 누릅니다. 맞음을 누르면 다음 자동 입찰부터 관리 대상이 돼요. 새로 올라온 상품은 매일 새벽에 POIZON에서 찾아 자동으로 연결하고, 확실한 것만 바로 확정해요.'],
-    ['연결(매핑)은 어떻게 만들었나요?','판매 중 상품 전체를 새로 판정했어요. 상품명 끝의 품번을 POIZON 품번 조회 결과와 맞추고(색상이 여러 개면 상품명의 색상으로), 브랜드가 같은지 확인한 뒤, 사이즈를 크림과 같은 규칙으로 SKU에 짝짓습니다. 신발은 POIZON 사이즈표(US·EU 등)로 직접 맞추고, 박스는 <b>포함</b> 기준이에요. 확실하지 않은 것(브랜드 다름·상품 여럿·사이즈 보류·SKU 충돌)은 자동으로 확정하지 않아요.'],
-    ['재고는 어디 기준인가요?','<b>이카운트 재고</b>입니다(크림 화면과 같은 출처). POIZON 품번을 이카운트 품번과 맞추고, 사이즈까지 맞는 재고가 1개 이상이면 입찰 가능으로 봅니다. 이카운트에 품번이나 사이즈가 없으면 "대상 아님"으로 빠지고 이유가 표시돼요.'],
-    ['새 입찰가는 어떻게 정해지나요?','사이트 판매가를 <b>현재 환율로 달러로 바꾼 값이 기준가</b>입니다. 하한 = 기준가 −하한%, 상한 = 기준가 +상한%예요. POIZON 시장 최저가가 그 범위 안이면 그 가격에 맞추고, 하한보다 낮으면 하한, 상한보다 높으면 상한으로 둡니다. 시세를 아직 못 읽었으면 기준가를 씁니다. 모두 정수 달러예요.'],
-    ['왜 정수 달러, 왜 상한이 있나요?','8월 외주 시험에서 $462.50은 "정수여야 함"으로, 원가환산 2배 이상은 "가격이 너무 높음"으로 거부됐어요. 1.5배 이내의 정수 달러만 통과했습니다.'],
-    ['상태(신규 후보·입찰 중·정리 후보…)','<b>신규 후보</b> 연결이 확정됐고 이카운트 재고가 있는데 걸린 입찰이 없음 · <b>입찰 중</b> 입찰이 있고 재고도 있음 · <b>정리 후보</b> 입찰이 있는데 이카운트 재고가 없음 · <b>대상 아님</b> 재고 없음 · <b>확인 필요</b> 연결(상품·사이즈)이 확정되지 않음 · <b>POIZON에 없음</b> POIZON에서 찾지 못한 상품.'],
-    ['지금 걸려 있는 입찰은 어디서 오나요?','POIZON에 이미 걸려 있는 입찰(입찰 성공 상태)을 서버가 읽어 와요(poizon_bids_read.php, 읽기 전용). 입찰이 있고 재고도 있으면 <b>입찰 중</b>, 입찰이 있는데 이카운트 재고가 없으면 <b>정리 후보</b>로 보여 줘요. 입찰 중인 줄은 "가격 수정"으로 점검합니다.'],
-    ['점검 버튼(점검표 5항목)','<b>연결</b>(상품·사이즈 확정), <b>이카운트 재고</b>, <b>가격 범위</b>(정수 달러·하한~상한), <b>중복·충돌</b>(이미 걸린 입찰이나 다른 작업), <b>요청 형식</b>을 확인하고 실제로 보낼 요청 본문을 미리 보여 줘요. 하나라도 실패한 줄은 송신 대기함에 담기지 않아요.'],
-    ['송신 대기함 → 작업 준비 → 확정','대기함의 줄을 한 묶음(작업)으로 만들고 30분 안에 확정합니다. 확정 때 가격이 바뀐 줄은 빠지고, 같은 줄은 두 작업에 동시에 못 들어가요. 확정까지만 가능합니다.'],
-    ['조회·시세는 어디서 읽나요?','서버의 <span class="code">poizon_lookup_run.php</span>(품번 조회)와 <span class="code">poizon_read.php --market=N</span>(시세)로 읽어요(읽기 전용). 정기 실행(크론)은 사장님 승인 뒤에 등록합니다.']
+    ['연결 확인 탭의 맞음·제외','자동으로 못 정한 상품을 직원이 보고 <b>맞음</b>(같은 상품 확정) 또는 <b>제외</b>를 누릅니다. 맞음을 누르면 다음 자동 입찰부터 관리 대상이 돼요. 새로 올라온 상품은 매일 새벽 4시 30분에 POIZON에서 찾아 자동으로 연결하고, 확실한 것만 바로 확정해요.'],
+    ['재고는 어디 기준인가요?','<b>이카운트 재고</b>입니다(크림 화면과 같은 출처). 품번과 사이즈까지 맞는 재고를 봅니다.'],
+    ['입찰가는 어떻게 정해지나요?','사이트 판매가를 <b>환율로 달러로 바꾼 값이 기준가</b>입니다(정수 달러). 하한 = 기준가 −하한%, 상한 = 기준가 +상한%예요. 처음 올릴 때는 시장 최저가를 이 범위 안에서 맞추고, 그 뒤로는 POIZON 자동추종이 하한까지만 따라 내려갑니다. 환율·하한·상한은 <b>설정·기록</b> 탭에서 바꿔요.']
   ];
   $('btnHelp').addEventListener('click',function(){ $('helpBody').innerHTML=HELP.map(function(h,i){ return '<details'+(i===0?' open':'')+' style="border-bottom:1px solid #eee;padding:8px 0"><summary style="cursor:pointer;font-weight:600">'+h[0]+'</summary><p class="info" style="margin:6px 0 2px;font-size:13px">'+h[1]+'</p></details>'; }).join(''); $('dlgHelp').showModal(); });
   document.addEventListener('click',function(e){ var c=e.target.closest('[data-close]'); if(c) c.closest('dialog').close(); });
   $('tabs').addEventListener('click',function(e){ var b=e.target.closest('[data-tab]'); if(b) tab(b.dataset.tab); });
-  tab('home');
-  api({action:'auto_status'}).then(function(s){ setLock(s.switch); if(S.tab==='home') loadHome(); }).catch(function(){});
+  tab('auto'); loadSum();
 })();
 </script>
 </body>
