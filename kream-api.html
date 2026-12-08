@@ -1236,7 +1236,7 @@
     if(m==='stock'){ if(!SK.loaded) skBoot(); else skReload(); auLoad(); }   // ①에서 연결을 바꾸고 돌아오면 바로 보이게 다시 읽는다
     if(m==='cancel') cxOpen();
     if(m==='match') mtReload();
-    if(m==='ann'&&$('annCard')) $('annCard').open=true;   // 고시 화면은 늘 펼친 상태(여는 순간 목록을 읽음)
+    if(m==='ann'&&$('annCard')){ $('annCard').open=true; if(window.__annOpen) window.__annOpen(); }   // 고시 화면은 늘 펼친 상태(여는 순간 목록을 읽음)
     window.scrollTo({top:0});
     setTimeout(function(){ document.documentElement.style.setProperty('--topH',$('top').offsetHeight+'px'); },0);
   }
@@ -2828,7 +2828,7 @@
   function regFromServer(){
     if(A.reg||A.regTried) return Promise.resolve(); A.regTried=true;
     return api({action:'ann_reg_get'}).then(function(j){
-      if(A.reg||!j||!(+j.n>0)||!j.pids) return;
+      if(A.reg||!j||!(+j.n>0)||!j.pids){ render(); return; }
       var reg={}; j.pids.forEach(function(p){ reg[p]=1; }); A.reg=reg;
       var at=+j.file_at||+j.saved_at||0, d=new Date(at*1000), z=function(n){ return (n<10?'0':'')+n; };
       var info=[]; if(at) info.push(z(d.getMonth()+1)+'/'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())+' 기준'); if(j.saved_by) info.push(j.saved_by+' 올림');
@@ -2836,7 +2836,10 @@
       render();
     }).catch(function(){});
   }
-  $('annCard').addEventListener('toggle',function(){ if($('annCard').open){ regFromServer(); if(!A.loaded){ A.loaded=true; load(); } } });
+  function annOpen(){ if($('annCard').open){ regFromServer(); if(!A.loaded){ A.loaded=true; load(); } } }
+  $('annCard').addEventListener('toggle',annOpen);
+  window.__annOpen=annOpen;   // 12-09 처음부터 3번 화면으로 열리면 toggle 이 안 와서 목록을 안 읽던 문제
+  annOpen();
   // 12-07 ④ 1단계와 4. 입찰하기 1단계가 같은 처리를 쓴다(둘 다 결과를 함께 보여 줌)
   function annUpload(fs){
     if(!fs||!fs.length) return;
