@@ -1140,7 +1140,8 @@
       return `<div class="qc-row ${g.bad ? 'bad' : 'warn'}"><div class="qc-model">${pick}${esc(g.model)}${where}</div>
         <ul class="qc-items">${g.its.map((x) => { const how = qcHow(x, g.folders.length > 0);
           // 12-08 사장님: 사이즈마다 다른 수량 (예: 12A 0, 14A 1) — 칸을 비우면 위 일괄 수량
-          const szIn = pickable(g) && x.src === 'stock' && x.size ? ` <label class="qc-szq">${esc(x.size)} <input type="number" min="0" max="999" step="1" data-zm="${esc(g.model)}" data-zs="${esc(x.size)}" value="${esc(szVal.get(`${b.id}|${g.model}|${x.size}`) ?? '')}" placeholder="${x.zero ?? '일괄'}" aria-label="${esc(g.model)} ${esc(x.size)} 지정 수량">개</label>` : '';
+          // 이카운트에 품목이 없으면 「12A, 14A」처럼 한 줄에 묶여 옴 → 사이즈마다 칸을 따로
+          const szIn = pickable(g) && x.src === 'stock' && x.size ? x.size.split(',').map((s) => s.trim()).filter(Boolean).map((sz) => ` <label class="qc-szq">${esc(sz)} <input type="number" min="0" max="999" step="1" data-zm="${esc(g.model)}" data-zs="${esc(sz)}" value="${esc(szVal.get(`${b.id}|${g.model}|${sz}`) ?? '')}" placeholder="${x.zero ?? '일괄'}" aria-label="${esc(g.model)} ${esc(sz)} 지정 수량">개</label>`).join('') : '';
           return `<li><span class="t ${x.level === '문제' ? 'bad' : 'warn'}">${esc(x.level)}</span><b>${esc(x.what)}</b>${szIn} — ${esc(x.text)}${how ? `<br><span class="how">→ ${esc(how)}</span>` : ''}</li>`; }).join('')}</ul>
         <div class="qc-fix">${fixes.join('')}</div></div>`;
     };
