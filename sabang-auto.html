@@ -225,6 +225,8 @@
   .qc-fix button.danger:hover { border-color:var(--bad); color:var(--bad); }
   .qc-zero { display:flex; gap:6px; align-items:center; font-size:12px; font-weight:700; padding:5px 10px; border:1px dashed var(--line); border-radius:7px; background:#fff; cursor:pointer; white-space:nowrap; }
   .qc-zero.on { border-style:solid; color:var(--accent); cursor:default; }
+  .qc-szq { display:inline-flex; gap:3px; align-items:center; margin-left:6px; font-size:12px; font-weight:700; color:var(--accent); white-space:nowrap; }
+  .qc-szq input { width:52px; padding:2px 4px; font-size:12px; }
   .qc-pick { width:16px; height:16px; margin:0 7px 0 0; vertical-align:-3px; cursor:pointer; accent-color:var(--accent); }
   .qc-bulk { display:flex; gap:6px; align-items:center; margin-left:auto; flex-wrap:wrap; font-size:12.5px; }
   .qc-bulk label { display:flex; gap:5px; align-items:center; cursor:pointer; font-weight:700; }
@@ -1100,7 +1102,7 @@
         }
       } else {
         const [m, o, v, t] = ['모델', '사이즈', '판정', '메모'].map(ix);
-        for (const r of rows) if (r[v] === '문제' || r[v] === '주의') items.push({ model: r[m], level: r[v], what: '이카운트 입고수량' + (r[o] ? ` (${r[o]})` : ''), text: r[t], src: 'stock', zero: zeroQtyOf(r[t]) });
+        for (const r of rows) if (r[v] === '문제' || r[v] === '주의') items.push({ model: r[m], level: r[v], what: '이카운트 입고수량' + (r[o] ? ` (${r[o]})` : ''), text: r[t], src: 'stock', size: r[o] || '', zero: zeroQtyOf(r[t]) });
       }
     }
     const by = new Map();
@@ -1129,13 +1131,17 @@
         const info = g.folders.length === 1 && infoFileOf(g.folders[0], src);
         if (info) fixes.push(`<button data-infoed="${esc(info.path)}" data-model="${esc(g.model)}">상품정보 엑셀 고치기</button>`);
       }
-      const zq = g.its.map((x) => x.zero).find((x) => x != null);
-      if (zq != null) fixes.push(`<span class="qc-zero on">재고 ${zq}개 지정됨</span>`);
+      const zs = g.its.filter((x) => x.src === 'stock' && x.zero != null);
+      if (zs.length) fixes.push(new Set(zs.map((x) => x.zero)).size === 1 ? `<span class="qc-zero on">재고 ${zs[0].zero}개 지정됨</span>`
+        : `<span class="qc-zero on">재고 지정됨 ${esc(zs.map((x) => `${x.size || '단품'} ${x.zero}`).join(' · '))}</span>`);
       // 12-08 사장님: 이카운트 등록 전·매장 완판 등 → 왼쪽 체크 후 위에서 수량을 정해 일괄 지정 (이미 지정한 것도 다시 체크하면 수량 바꿈)
       const pick = pickable(g) ? `<input type="checkbox" class="qc-pick" data-zero="${esc(g.model)}" aria-label="${esc(g.model)} 재고 직접 지정"${(zeroPick.get(b.id) || new Set()).has(g.model) ? ' checked' : ''}>` : '';
       const where = g.folders.length ? `<small>📁 ${esc(g.folders.join(' / '))}</small>` : g.model === '(차수 전체)' ? '' : '<small>이 차수에 상품 폴더 없음</small>';
       return `<div class="qc-row ${g.bad ? 'bad' : 'warn'}"><div class="qc-model">${pick}${esc(g.model)}${where}</div>
-        <ul class="qc-items">${g.its.map((x) => { const how = qcHow(x, g.folders.length > 0); return `<li><span class="t ${x.level === '문제' ? 'bad' : 'warn'}">${esc(x.level)}</span><b>${esc(x.what)}</b> — ${esc(x.text)}${how ? `<br><span class="how">→ ${esc(how)}</span>` : ''}</li>`; }).join('')}</ul>
+        <ul class="qc-items">${g.its.map((x) => { const how = qcHow(x, g.folders.length > 0);
+          // 12-08 사장님: 사이즈마다 다른 수량 (예: 12A 0, 14A 1) — 칸을 비우면 위 일괄 수량
+          const szIn = pickable(g) && x.src === 'stock' && x.size ? ` <label class="qc-szq">${esc(x.size)} <input type="number" min="0" max="999" step="1" data-zm="${esc(g.model)}" data-zs="${esc(x.size)}" value="${esc(szVal.get(`${b.id}|${g.model}|${x.size}`) ?? '')}" placeholder="${x.zero ?? '일괄'}" aria-label="${esc(g.model)} ${esc(x.size)} 지정 수량">개</label>` : '';
+          return `<li><span class="t ${x.level === '문제' ? 'bad' : 'warn'}">${esc(x.level)}</span><b>${esc(x.what)}</b>${szIn} — ${esc(x.text)}${how ? `<br><span class="how">→ ${esc(how)}</span>` : ''}</li>`; }).join('')}</ul>
         <div class="qc-fix">${fixes.join('')}</div></div>`;
     };
     const show = groups.filter((g) => g.bad).concat(qcShowWarn ? groups.filter((g) => !g.bad) : []);
@@ -1144,7 +1150,7 @@
         <span class="pchip st-미확인">주의 ${nWarn}개 상품</span>
         ${editable ? '<span class="muted small">고친 뒤 위의 「고쳐서 업로드 완료」를 누르면 미니PC가 다시 검수합니다.</span>' : ''}
         ${groups.some(pickable) ? `<span class="qc-bulk"><label><input type="checkbox" class="qc-pick" data-qc-all aria-label="보이는 상품 모두 체크"> 전체 선택</label>
-          · 체크한 상품을 사이즈마다 <input type="number" id="zeroQty" min="0" max="999" step="1" value="${zeroQtyVal}" aria-label="지정 수량">개로
+          · 체크한 상품을 사이즈마다 <input type="number" id="zeroQty" min="0" max="999" step="1" value="${zeroQtyVal}" aria-label="지정 수량">개로 (사이즈 칸에 적은 것은 그 수량)
           <button class="btn" data-qc="zeroReg" style="padding:5px 12px;font-size:12.5px" title="이카운트 등록 전이거나 다 팔린 상품: 이카운트 재고를 무시하고 이 수량으로 사방넷에 등록, 입고전표도 같은 수량">일괄 지정</button></span>` : ''}</div>
       ${show.map(rowHtml).join('') || '<div class="qc-more muted">문제·주의 없음</div>'}
       ${nWarn ? `<div class="qc-more"><button class="linkbtn" data-qc="toggleWarn">${qcShowWarn ? '주의 상품 접기' : `주의 ${nWarn}개 상품도 보기`}</button></div>` : ''}`;
@@ -1153,7 +1159,17 @@
   // 체크한 상품은 30초 새로고침 때 화면이 다시 그려져도 유지 (차수별)
   const zeroPick = new Map();
   let zeroQtyVal = 0;
-  $('#detail').addEventListener('input', (e) => { if (e.target.id === 'zeroQty') zeroQtyVal = e.target.value; });
+  const szVal = new Map();   // 차수|모델|사이즈 → 직원이 적은 사이즈별 수량 (30초 새로고침에도 유지)
+  $('#detail').addEventListener('input', (e) => {
+    if (e.target.id === 'zeroQty') zeroQtyVal = e.target.value;
+    const z = e.target.closest('input[data-zm]'); if (!z || !current) return;
+    const key = `${current.id}|${z.dataset.zm}|${z.dataset.zs}`;
+    if (z.value === '') szVal.delete(key); else szVal.set(key, z.value);
+    if (z.value !== '') {   // 수량을 적으면 그 상품을 자동 체크
+      const set = zeroPick.get(current.id) || new Set(); zeroPick.set(current.id, set); set.add(z.dataset.zm);
+      for (const c of $('#qc').querySelectorAll('input[data-zero]')) if (c.dataset.zero === z.dataset.zm) c.checked = true;
+    }
+  });
   $('#detail').addEventListener('change', (e) => {
     if (!e.target.matches('input[data-qc-all]') || !current) return;
     const set = zeroPick.get(current.id) || new Set(); zeroPick.set(current.id, set);
@@ -1363,22 +1379,37 @@
         const raw = String(($('#zeroQty') || {}).value ?? '').trim();
         if (!/^\d{1,3}$/.test(raw)) return say('수량은 0~999 사이 숫자로 적어 주세요.');
         const qty = Number(raw), stage0 = current.stage;
+        // 사이즈 칸에 적은 수량 (비운 사이즈는 일괄 수량)
+        const per = new Map();
+        for (const z of $('#qc').querySelectorAll('input[data-zm]')) {
+          if (!picked.includes(z.dataset.zm)) continue;
+          const v = String(z.value ?? '').trim();
+          if (v === '') continue;
+          if (!/^\d{1,3}$/.test(v)) return say(`${z.dataset.zm} ${z.dataset.zs} 수량은 0~999 사이 숫자로 적어 주세요.`);
+          if (!per.has(z.dataset.zm)) per.set(z.dataset.zm, []);
+          per.get(z.dataset.zm).push([z.dataset.zs, Number(v)]);
+        }
+        const sizeOf = (m) => { const all = [...$('#qc').querySelectorAll('input[data-zm]')].filter((z) => z.dataset.zm === m).map((z) => z.dataset.zs);
+          const own = new Map(per.get(m) || []); return all.length ? all.map((s0) => `${s0} ${own.has(s0) ? own.get(s0) : qty}개`).join(', ') : `사이즈마다 ${qty}개`; };
         const back = stage0 === 'stocked' ? '\n\n이 차수는 「등록 승인 대기」라서 다시 검수로 돌린 뒤 반영합니다 (1~2분).' : '';
-        if (!confirm(`아래 ${picked.length}개 상품은 이카운트 재고를 무시하고, 사이즈마다 ${qty}개${qty ? '' : '(품절)'}로 사방넷에 등록합니다.\n입고전표에도 사이즈마다 ${qty}개로 넣습니다.\n\n${picked.slice(0, 15).map((m) => '· ' + m).join('\n')}${picked.length > 15 ? `\n… 외 ${picked.length - 15}개` : ''}${back}\n\n저장하고 바로 미니PC에 다시 보냅니다. 진행할까요?`)) return;
+        if (!confirm(`아래 ${picked.length}개 상품은 이카운트 재고를 무시하고, 아래 수량으로 사방넷에 등록합니다 (0개 = 품절).\n입고전표에도 같은 수량으로 넣습니다.\n\n${picked.slice(0, 15).map((m) => '· ' + m + ' — ' + sizeOf(m)).join('\n')}${picked.length > 15 ? `\n… 외 ${picked.length - 15}개` : ''}${back}\n\n저장하고 바로 미니PC에 다시 보냅니다. 진행할까요?`)) return;
         if (stage0 === 'stocked') await api(`/api/batches/${encodeURIComponent(id)}/stage`, { method:'POST', json:{ to:'uploading', from: stage0, uploader: UPLOAD_ID } });
         // 이미 지정한 목록에 이어서 — 같은 상품은 이번 수량으로 바꿈 (지정 해제는 원본의 재고0지정 파일을 지우면 됨)
+        // 파일 머리글: 모델NO,사이즈,수량,지정자,지정시각 — 사이즈가 빈 줄은 그 상품 모든 사이즈 기본값
         const old = current.files.find((f) => f.area === 'src' && f.path === ZERO_FILE);
         const prev = old ? parseCsv(await (await api(`/api/files/${encodeURIComponent(id)}/src/${encPath(ZERO_FILE)}`)).text()) : [];
-        const ph = prev.shift() || [], qi = ph.findIndex((h) => h.trim() === '수량');
+        const ph = (prev.shift() || []).map((h) => h.trim()), qi = ph.indexOf('수량'), si = ph.indexOf('사이즈');
         const at = new Date().toLocaleString('ko-KR', { hour12: false }), mine = new Set(picked.map(nsp));
-        const all = prev.filter((r) => r[0] && !mine.has(nsp(r[0]))).map((r) => qi >= 0 ? [r[0], r[qi], r[qi + 1] || '', r[qi + 2] || ''] : [r[0], '0', r[1] || '', r[2] || ''])
-          .concat(picked.map((m) => [m, String(qty), me.name || '', at]));
-        const body = String.fromCharCode(0xFEFF) + [['모델NO', '수량', '지정자', '지정시각'], ...all].map((r) => r.map((v) => csvCell(String(v ?? ''))).join(',')).join('\r\n') + '\r\n';
+        const all = prev.filter((r) => r[0] && !mine.has(nsp(r[0])))
+          .map((r) => qi >= 0 ? [r[0], si >= 0 ? (r[si] || '') : '', r[qi], r[qi + 1] || '', r[qi + 2] || ''] : [r[0], '', '0', r[1] || '', r[2] || ''])
+          .concat(picked.flatMap((m) => [[m, '', String(qty), me.name || '', at], ...(per.get(m) || []).map(([s0, q]) => [m, s0, String(q), me.name || '', at])]));
+        const body = String.fromCharCode(0xFEFF) + [['모델NO', '사이즈', '수량', '지정자', '지정시각'], ...all].map((r) => r.map((v) => csvCell(String(v ?? ''))).join(',')).join('\r\n') + '\r\n';
         await api(`/api/files/${encodeURIComponent(id)}/src/${encPath(ZERO_FILE)}`, { method: 'PUT', body: new TextEncoder().encode(body), headers: { 'Content-Type': 'text/csv' } });
         zeroPick.delete(id);
+        for (const key of [...szVal.keys()]) if (key.startsWith(id + '|')) szVal.delete(key);
         await openBatch(id);
-        if (['needs_fix', 'uploading'].includes(current.stage) && (stage0 !== 'uploading')) return await moveStage('uploaded', `재고 ${qty}개 지정 후 다시 검수`);
-        return say(`${picked.length}개 상품을 사이즈마다 ${qty}개로 지정해 저장했습니다. 「업로드 완료」를 누르면 미니PC가 반영합니다.`, 'ok');
+        if (['needs_fix', 'uploading'].includes(current.stage) && (stage0 !== 'uploading')) return await moveStage('uploaded', `재고 지정 후 다시 검수`);
+        return say(`${picked.length}개 상품의 재고를 지정해 저장했습니다. 「업로드 완료」를 누르면 미니PC가 반영합니다.`, 'ok');
       }
       if (k === 'dropDir') {
         const folder = t.dataset.folder, fs = current.files.filter((f) => f.area === 'src' && f.path.startsWith(folder + '/'));
