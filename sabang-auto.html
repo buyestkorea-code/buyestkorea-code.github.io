@@ -1015,7 +1015,7 @@
         <h3>미니PC 결과 <span class="muted small">${out.length}개</span></h3>${treeHtml(out, false)}
         <h3>기록</h3>
         <ul class="history">${(b.history || []).slice().reverse().map((h) => `<li><time>${when(h.at)}</time><span><b>${esc(h.by)}</b> · ${esc((me && me.stages && me.stages[h.to]) || h.to)}${h.note ? ' — ' + esc(h.note) : ''}</span></li>`).join('')}</ul>
-        ${['uploading', 'uploaded', 'needs_fix'].includes(b.stage) ? `<div class="row" style="margin-top:16px"><button class="btn danger" data-act="delBatch">이 차수 통째로 지우기</button><span class="muted small">원본·결과·기록이 모두 지워지고 되살릴 수 없습니다.${wasRegistered(b) ? ' <b>사방넷에 이미 올라간 상품은 지워지지 않으니 사방넷에서 따로 확인하세요.</b>' : ''}</span></div>` : ''}
+        ${['uploading', 'uploaded', 'needs_fix', 'stocked'].includes(b.stage) ? `<div class="row" style="margin-top:16px"><button class="btn danger" data-act="delBatch">이 차수 통째로 지우기</button><span class="muted small">원본·결과·기록이 모두 지워지고 되살릴 수 없습니다.${wasRegistered(b) ? ' <b>사방넷에 이미 올라간 상품은 지워지지 않으니 사방넷에서 따로 확인하세요.</b>' : ''}</span></div>` : ''}
       </div>`;
     if (editable) wireDrop();
     if ($('#qc')) loadQc(b, editable).catch((x) => { $('#qc').innerHTML = `<div class="qc-head">검수 결과를 읽지 못했습니다: ${esc(x.message)}</div>`; });
