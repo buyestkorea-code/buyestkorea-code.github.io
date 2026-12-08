@@ -386,6 +386,11 @@
     clearTimeout(say.t); say.t = setTimeout(() => m.classList.add('hidden'), kind === 'ok' ? 4000 : 9000);
   }
 
+  // 사방넷 등록 승인 이후 단계에 간 적 있는 차수인지 (삭제 경고용)
+  function wasRegistered(b) {
+    return ((b && b.history) || []).some((h) => ['approved_register', 'registered', 'extra_ready', 'approved_extra', 'extra_set', 'approved_send', 'sent'].includes(h.to));
+  }
+
   async function api(path, opt = {}) {
     const headers = { ...(opt.headers || {}) };
     if (token) headers.Authorization = 'Bearer ' + token;
@@ -1010,7 +1015,7 @@
         <h3>미니PC 결과 <span class="muted small">${out.length}개</span></h3>${treeHtml(out, false)}
         <h3>기록</h3>
         <ul class="history">${(b.history || []).slice().reverse().map((h) => `<li><time>${when(h.at)}</time><span><b>${esc(h.by)}</b> · ${esc((me && me.stages && me.stages[h.to]) || h.to)}${h.note ? ' — ' + esc(h.note) : ''}</span></li>`).join('')}</ul>
-        ${['uploading', 'uploaded', 'needs_fix'].includes(b.stage) && !(b.history || []).some((h) => ['approved_register', 'registered', 'extra_ready', 'approved_extra', 'extra_set', 'approved_send', 'sent'].includes(h.to)) ? `<div class="row" style="margin-top:16px"><button class="btn danger" data-act="delBatch">이 차수 통째로 지우기</button><span class="muted small">원본·결과·기록이 모두 지워지고 되살릴 수 없습니다. 미니PC가 가져간 뒤에는 지울 수 없습니다.</span></div>` : ''}
+        ${['uploading', 'uploaded', 'needs_fix'].includes(b.stage) ? `<div class="row" style="margin-top:16px"><button class="btn danger" data-act="delBatch">이 차수 통째로 지우기</button><span class="muted small">원본·결과·기록이 모두 지워지고 되살릴 수 없습니다.${wasRegistered(b) ? ' <b>사방넷에 이미 올라간 상품은 지워지지 않으니 사방넷에서 따로 확인하세요.</b>' : ''}</span></div>` : ''}
       </div>`;
     if (editable) wireDrop();
     if ($('#qc')) loadQc(b, editable).catch((x) => { $('#qc').innerHTML = `<div class="qc-head">검수 결과를 읽지 못했습니다: ${esc(x.message)}</div>`; });
@@ -1401,7 +1406,8 @@
         upFailed.delete(current.id); setExpect(current.id, []); say('올려야 할 파일 목록을 비웠습니다.', 'ok'); return drawDetail();
       }
       if (act === 'delBatch') {
-        const typed = prompt(`「${current.id}」 차수의 원본·결과·기록을 모두 지웁니다. 되살릴 수 없습니다.\n지우려면 차수 이름을 똑같이 입력하세요.`);
+        const regWarn = wasRegistered(current) ? '\n\n⚠ 이 차수는 사방넷에 일부 등록된 적이 있습니다. 툴킷 기록만 지워지고 사방넷 상품은 그대로 남습니다.' : '';
+        const typed = prompt(`「${current.id}」 차수의 원본·결과·기록을 모두 지웁니다. 되살릴 수 없습니다.${regWarn}\n지우려면 차수 이름을 똑같이 입력하세요.`);
         if (typed !== current.id) return;
         await api('/api/batches/' + encodeURIComponent(current.id), { method:'DELETE' });
         setExpect(current.id, []); upFailed.delete(current.id); upFiles.delete(current.id);
