@@ -334,6 +334,7 @@
   .ann-steps .s{color:#3f3f46;font-size:13.5px;} .ann-steps .r{font-size:13.5px;} .ann-steps .r b{color:var(--ink);} .ann-steps .ok{color:var(--green);} .ann-steps .err{color:var(--red);}
   .ann-steps .kb{align-self:flex-start;} .ann-file{font-size:13px;max-width:100%;}
   .ann-dl{display:flex;flex-wrap:wrap;gap:6px;} .ann-dl .mini b{color:var(--ink);margin-left:4px;font-variant-numeric:tabular-nums;}
+  .ann-sum{margin:0 0 14px;padding:16px 18px;border:2px solid #17803f;border-radius:12px;background:#f3faf5;line-height:1.7;font-size:14px;} .ann-sum .big{font-size:22px;font-weight:800;margin-right:6px;} .ann-sum .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;} .ann-sum ol{margin:8px 0 0 18px;padding:0;}
   .ann-note{margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#f4f4f5;color:#3f3f46;line-height:1.65;font-size:13.5px;} .ann-note b{color:var(--ink);}
   .ann-pick select{height:34px;border:1px solid #cfcec8;border-radius:6px;background:#fff;font-size:13px;max-width:230px;}
   .bid-guide{margin:0 0 14px;} .bid-guide .ann-file{margin-top:2px;}
@@ -710,6 +711,7 @@
 <section class="mp" id="annPanel" aria-label="상품정보고시">
   <details class="kcard ann" id="annCard">
     <summary><b>상품정보(고시) 엑셀 만들기</b><span>크림은 상품정보가 없는 상품에 입찰할 수 없어요. 우리 연결 상품 중 상품정보가 없는 것만 판매자센터 일괄 업로드용 엑셀로 만들어요.</span></summary>
+    <div class="ann-sum" id="annSum" role="status" aria-live="polite">불러오는 중이에요…</div>
     <p class="ann-note">판매자센터 <b>상품 정보 관리 → 일괄 다운로드</b>를 눌러 받은 ZIP(1시간 안에 받아야 해요)을 아래 1단계에 올리면, 이미 등록된 상품은 빼고 <b>상품정보가 없는 연결 상품만</b> 남겨요. 받은 엑셀은 판매자센터 <b>일괄 업로드</b>에서 같은 카테고리를 고르고 올려 주세요.<br>
       칸은 모두 <b>상세페이지설명참고</b>, AS 책임자와 전화번호는 <b>바이스트/1644-9861</b>로 채워요. <b>같은 상품번호를 다시 올리면 판매자센터 내용이 덮어써지니</b>, 꼭 오늘 받은 ZIP으로 만든 파일만 올려 주세요. 이 화면은 크림에 아무것도 올리지 않아요.</p>
     <ol class="ann-steps">
@@ -2755,6 +2757,7 @@
   function missing(){ if(!A.reg||!A.list) return []; return A.list.rows.filter(function(r){ return !A.reg[r.pid]; }); }
   function render(){
     var L=A.list, miss=missing(), s1=$('annS1'), s2=$('annS2'), s3=$('annS3');
+    if(!A.reg&&$('annSum')) $('annSum').innerHTML=A.regTried?'고시가 등록된 상품 목록이 아직 없어요. 아래 <b>1단계</b>에 판매자센터 <b>일괄 다운로드</b> ZIP을 올려 주세요.':'불러오는 중이에요…';
     if(!A.reg){ s1.dataset.st='now'; s2.dataset.st='off'; s3.dataset.st='off'; $('annR2').textContent='1단계를 먼저 해 주세요.'; $('annR3').textContent='1단계를 먼저 해 주세요.'; $('annFill').hidden=true; $('annStop').hidden=true; $('annDl').innerHTML=''; $('annPick').hidden=true; return; }
     s1.dataset.st='done';
     if(!L){ $('annR2').textContent='연결 상품을 불러오는 중이에요…'; return; }
@@ -2771,6 +2774,16 @@
     $('annR3').innerHTML=nReady?'엑셀에 들어갈 상품 <b>'+nf(nReady)+'</b>개'+(miss.length-nReady?' · 아직 카테고리 없는 <b>'+nf(miss.length-nReady)+'</b>개는 빠져요':''):(miss.length?'카테고리가 정해진 상품이 아직 없어요.':'<span class="ok">상품정보가 없는 연결 상품이 없어요. 올릴 파일이 없어요.</span>');
     $('annDl').innerHTML=nReady?CATS.filter(function(c){ return ready[c].length; }).map(function(c){ return '<button class="mini" type="button" data-anndl="'+esc(c)+'">'+esc(c)+'<b>'+nf(ready[c].length)+'</b></button>'; }).join('')+'<button class="kb pri sm" type="button" data-anndl="*">모두 받기(ZIP)</button>':'';
     A.ready=ready;
+    // 12-09 맨 위 요약: 무엇을 해야 하는지 한눈에(사장님: "3번에서 할 수 있는 게 없다")
+    var sum=$('annSum');
+    if(sum){
+      if(!miss.length) sum.innerHTML='<span class="big ok">0개</span>연결된 재고 상품은 모두 상품정보고시가 등록돼 있어요. 할 일이 없어요.';
+      else sum.innerHTML='연결된 재고 상품 '+nf(L.total)+'개 중 <b>상품정보고시가 없어 입찰이 안 되는 상품</b> <span class="big">'+nf(miss.length)+'개</span>'
+        +(nReady?'<br>그중 <b>'+nf(nReady)+'개</b>는 바로 올릴 수 있게 엑셀이 준비돼 있어요: '+CATS.filter(function(c){ return ready[c].length; }).map(function(c){ return esc(c)+' '+nf(ready[c].length); }).join(' · '):'')
+        +(miss.length-nReady?'<br>카테고리를 아직 못 정한 '+nf(miss.length-nReady)+'개는 아래 2단계에서 처리해요.':'')
+        +'<ol><li><b>모두 받기(ZIP)</b>를 눌러 엑셀을 받아요(카테고리마다 파일 하나).</li><li>크림 판매자센터 → <b>상품 정보 관리 → 일괄 업로드</b>에서 파일 이름과 같은 카테고리를 고르고 올려요.</li><li>다 올렸으면 판매자센터 <b>일괄 다운로드</b> ZIP을 받아 아래 1단계에 올려요. 그래야 이 숫자가 줄고 자동 입찰이 그 상품을 걸어요.</li></ol>'
+        +'<div class="row">'+(nReady?'<button class="kb pri" type="button" data-anndl="*">모두 받기(ZIP) · '+nf(nReady)+'개</button>':'')+'<button class="kb sm" type="button" id="annMissXl">고시 없는 상품 목록 보기(엑셀)</button></div>';
+    }
     $('annPick').hidden=!pick.length; $('annPickN').textContent=pick.length?nf(pick.length):'';
     $('annPickBody').innerHTML=pick.map(function(r){
       return '<tr data-pid="'+r.pid+'"><td><a class="kid" href="https://kream.co.kr/products/'+r.pid+'" target="_blank" rel="noopener">'+r.pid+'</a>'+(r.model?'<span class="code">'+esc(r.model)+'</span>':'')+'</td>'
@@ -2860,6 +2873,18 @@
       A.list.rows.forEach(function(r){ if(r.pid===pid){ r.ann_cat=j.ann_cat; r.need=j.need; r.manual=j.manual; r.basis=j.basis; } });
       toast(v?'크림 '+pid+' → '+v+' 로 정했어요.':'크림 '+pid+' 카테고리를 비웠어요.'); render();
     }).catch(function(x){ toast(x.message); s.disabled=false; });
+  });
+  $('annSum').addEventListener('click',function(e){
+    var b=e.target.closest('[data-anndl]');
+    if(b){ b.disabled=true; download(b.dataset.anndl).catch(function(x){ toast(x.message||'파일을 만들지 못했어요.'); }).then(function(){ b.disabled=false; }); return; }
+    if(!e.target.closest('#annMissXl')) return;
+    loadLibs().then(function(){
+      var rows=missing().slice().sort(function(a,b){ return String(a.brand).localeCompare(String(b.brand))||a.pid-b.pid; });
+      var aoa=[['크림 상품번호','브랜드','크림 상품명','크림 모델번호','우리 품번','재고','고시 카테고리']].concat(rows.map(function(r){ return [+r.pid,r.brand,r.name,r.model,(r.styles||[]).join(', '),r.qty,r.ann_cat||'(아직 못 정함)']; }));
+      var ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:12},{wch:16},{wch:48},{wch:18},{wch:22},{wch:6},{wch:26}];
+      var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'고시 없음');
+      save(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]),'크림_고시없는상품_'+stamp()+'.xlsx');
+    }).catch(function(x){ toast(x.message); });
   });
   $('annPickXl').addEventListener('click',function(){
     loadLibs().then(function(){
