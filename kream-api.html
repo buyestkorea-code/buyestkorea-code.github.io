@@ -466,7 +466,7 @@
     <li>크림 <em>입찰가 자동 조정</em>이 켜진 사이즈는 입찰 하나를 취소하면 남은 입찰 가격이 바뀔 수 있어요.</li>
     <li>상품이나 재고가 이상하면 취소하지 말고 5. 품절 관리의 <em>연결 보기</em>에서 품번을 확인하세요. 틀린 연결은 <em>연결 해제</em>를 눌러요.</li>
     <li><em>아직 비교 못 함</em>은 지금 뺄 입찰 숫자에 없어요. 재고가 없다는 뜻이 아니에요. <em>2. 수동 연결</em>에서 사진과 색상을 보고 연결하면 비교돼요.</li>
-    <li>크림 사이즈와 우리 사이즈 표기가 달라 <em>사이즈 못 맞춤</em>이면 <em>2. 수동 연결 → 사이즈 맞추기 필요</em>에서 <em>사이즈 직접 맞추기</em>를 눌러 우리 사이즈를 골라요. 여러 개면 2. 수동 연결의 <em>해외 사이즈로 한 번에 맞추기</em>로 크림 변환 결과를 <em>추천</em>으로 받을 수 있어요(추천도 직원이 확인하고 저장해야 반영돼요). <em>틀리게 맞추면 재고가 있는 입찰을 취소하게 될 수 있어요.</em></li>
+    <li>크림 사이즈와 우리 사이즈 표기가 달라 <em>사이즈 못 맞춤</em>이면 <em>2. 수동 연결 → 사이즈 맞추기</em>에서 <em>사이즈 직접 맞추기</em>를 눌러 우리 사이즈를 골라요. 여러 개면 2. 수동 연결의 <em>해외 사이즈로 한 번에 맞추기</em>로 크림 변환 결과를 <em>추천</em>으로 받을 수 있어요(추천도 직원이 확인하고 저장해야 반영돼요). <em>틀리게 맞추면 재고가 있는 입찰을 취소하게 될 수 있어요.</em></li>
     <li>페라가모 신발처럼 크림이 <em>발볼(C·D·EE…)마다 다른 상품</em>이면, 2. 수동 연결에서 크림 상품마다 <em>[C 발볼로 연결]</em> 같은 발볼 버튼을 눌러요. 그 크림 상품은 우리 재고 중 <em>그 발볼 사이즈만</em>(예: 우리 6.5 C ↔ 크림 6.5W) 비교해요.</li>
     <li><em>[하자상품]·[미세하자]·[스크래치]·[B급]·[불량]</em> 표시가 붙은 이카운트 품목은 크림 재고 비교에 넣지 않고, 하자 품목만 있는 품번은 연결할 수 없어요.</li>
     <li>버튼이 <em>취소 잠김</em>이면 이카운트 재고를 새로 받지 못한 상태예요. 재고가 갱신되면 풀려요.</li>
@@ -671,13 +671,14 @@
 
 <section class="mp" id="mtPanel" aria-label="연결할 상품">
   <div class="kcard cx-hero mt-hero">
-    <h2><span>2. 수동 연결 · 연결할 상품 <b id="mtBig" class="num">…</b></span></h2>
-    <p class="finfo" style="margin-bottom:12px">크림 상품과 우리 품번을 짝지으면 재고와 비교돼요. <b>재고 숫자가 아니라 사진과 색상</b>을 보고, 같은 상품일 때만 <b>이 품번이 맞아요</b>를 누르세요. 확실하지 않으면 그냥 두세요.<br>연결했는데 크림 사이즈(예: 230)와 우리 사이즈(예: US 5) 표기가 달라 비교 못 하는 상품은 <b>사이즈 맞추기 필요</b>에 있어요. 옵션 옆 <b>사이즈 직접 맞추기</b>로 우리 사이즈를 골라요.</p>
-    <div class="mt-key"><span><i class="keep"></i>재고 있음(유지)</span><span><i class="target"></i>연결하면 뺄 입찰이 돼요</span><span><i class="review"></i><b>?</b> 아직 비교 못 함</span></div>
+    <h2><span>2. 수동 연결 · 우리 품번과 안 묶인 크림 상품 <b id="mtBig" class="num">…</b></span></h2>
+    <p class="finfo" style="margin:-4px 0 8px"><b>크림에 이미 입찰이 걸려 있는데</b> 자동 연결로 우리 품번을 못 찾은 크림 상품이에요. 사진을 보고 맞는 우리 품번을 골라 주면, 그 입찰도 자동 입찰이 관리해요.</p>
+    <p class="finfo" style="margin-bottom:12px">크림 상품과 우리 품번을 짝지으면 재고와 비교돼요. <b>재고 숫자가 아니라 사진과 색상</b>을 보고, 같은 상품일 때만 <b>이 품번이 맞아요</b>를 누르세요. 확실하지 않으면 그냥 두세요.<br>연결했는데 크림 사이즈(예: 230)와 우리 사이즈(예: US 5) 표기가 달라 비교 못 하는 상품은 <b>사이즈 맞추기</b>에 있어요. 옵션 옆 <b>사이즈 직접 맞추기</b>로 우리 사이즈를 골라요.</p>
+    <div class="mt-key"><span><i class="keep"></i>우리 재고 있음</span><span><i class="target"></i>우리 재고 없음(연결하면 취소 대상)</span><span><i class="review"></i><b>?</b> 재고 모름(사이즈 확인 전)</span></div>
     <p class="cx-warn" id="mtWarn" hidden></p>
   </div>
   <details class="kcard ann" id="sxCard">
-    <summary><b>해외 사이즈로 한 번에 맞추기</b><span>'사이즈 맞추기 필요' 상품의 우리 사이즈를 크림 상품목록관리 시스템 <b>해외 사이즈</b>로 크림 사이즈로 바꿔, 결과를 <b>추천</b>으로 보여 줘요. 저장은 직원이 확인하고 직접 해요.</span></summary>
+    <summary><b>해외 사이즈로 한 번에 맞추기</b><span>'사이즈 맞추기' 상품의 우리 사이즈를 크림 상품목록관리 시스템 <b>해외 사이즈</b>로 크림 사이즈로 바꿔, 결과를 <b>추천</b>으로 보여 줘요. 저장은 직원이 확인하고 직접 해요.</span></summary>
     <p class="ann-note">크림 <b>상품목록관리 시스템(kream-matching.codegurus.co.kr) → 해외 사이즈</b>에 1단계 양식을 올리고, 받은 <b>변환 결과 파일</b>을 2단계에 올려 주세요. 올렸는데 안 되면 <b>크림 시스템에서 양식을 받아 두 열(크림 상품 ID·사이즈 옵션)만 붙여넣기</b> 해 주세요.<br>
       추천은 <b>자동으로 저장되지 않아요.</b> 아래 사이즈 맞추기 표에서 <b>추천</b>이 붙은 옵션을 열어, 크림 사이즈표와 우리 택 사이즈가 같은지 확인한 뒤 확인 칸을 누르고 <b>저장</b>해야 반영돼요.</p>
     <ol class="ann-steps">
@@ -690,9 +691,9 @@
         <input class="ann-file" type="file" id="sxFile" accept=".xlsx,.xls,.csv" aria-label="크림 해외 사이즈 변환 결과 파일 고르기">
         <span class="r" id="sxR2" role="status" aria-live="polite"></span></li>
       <li id="sxS3" data-st="off"><b><i>3</i>추천 확인하고 저장</b>
-        <span class="s">아래 <b>사이즈 맞추기 필요</b> 목록에서 <b>추천</b>이 붙은 옵션을 열면 우리 사이즈가 미리 골라져 있어요. 확인 칸을 누르고 저장하세요.</span>
+        <span class="s">아래 <b>사이즈 맞추기</b> 목록에서 <b>추천</b>이 붙은 옵션을 열면 우리 사이즈가 미리 골라져 있어요. 확인 칸을 누르고 저장하세요.</span>
         <span class="r" id="sxR3"></span>
-        <button class="kb sm" type="button" id="sxShow" hidden>사이즈 맞추기 필요 보기</button></li>
+        <button class="kb sm" type="button" id="sxShow" hidden>사이즈 맞추기 보기</button></li>
     </ol>
     <div id="sxFail" hidden></div>
   </details>
@@ -1265,7 +1266,8 @@
       +cell(todo,'아직 안 찾아봄')
       +cell(c.mapped||0,'연결됨 → 자동 입찰 대상')
       +cell(c.ambiguous||0,'확인 필요 → 확정해 주세요',c.ambiguous?'warn':'')
-      +cell((c.nolist||0)+(c.unmapped||0)+(c.conflict||0),'크림에 없음·못 찾음 → 2. 수동 연결');
+      +cell((c.nolist||0)+(c.unmapped||0)+(c.conflict||0),'크림에서 못 찾음(대부분 크림에 없는 상품)');
+    g.innerHTML+='<p class="au-msg" style="grid-column:1/-1;margin:0">위 숫자는 <b>우리 품번</b> 기준이에요. <b>2. 수동 연결</b>의 숫자는 기준이 달라요: 크림에 <b>이미 입찰이 걸려 있는 크림 상품</b> 중 우리 품번과 아직 안 묶인 것만 세요. 그래서 두 숫자는 서로 달라요.</p>';
   }
   function stateCell(r){
     var s=ST[r.status]||[r.status,'gray'], why='';
@@ -1776,9 +1778,9 @@
     ['5. 품절 관리는 어떻게 쓰나요?','재고 갱신(10~19시 매시, 새벽 3시) 뒤 서버가 자동으로 다시 확인해요. 목록에서 상품·우리 품번·재고를 보고, 표 왼쪽 위 칸으로 <b>취소 필요</b>를 모두 고른 뒤 <b>선택한 입찰 취소</b>를 눌러요(한 번에 100건까지). <b>지금 다시 확인</b>은 크림 입찰만 새로 읽어요(약 4~5분). 이카운트 재고는 새로 가져오지 않아요. 재고가 오래되면 취소 버튼이 <b>취소 잠김</b>이 되고, 재고가 갱신되면 풀려요. <b>자동 입찰</b>이 켜져 있으면 고른 브랜드의 취소 필요 입찰은 서버가 알아서 취소해요.'],
     ['취소했는데 남은 입찰 가격이 바뀌었어요','크림 <b>입찰가 자동 조정</b>이 켜진 사이즈는 입찰 하나를 취소하면 남은 입찰 가격이 바뀔 수 있어요. 크림 판매자센터에서 확인하세요.'],
     ['팔린 상품은 어떻게 빠지나요?','크림에서 팔리면 <b>이카운트에 판매를 입력해야</b> 재고에서 빠져요. 입력이 빠지면 팔린 상품이 <b>유지</b>로 남아요. 자동 입찰은 팔린 줄을 <b>판매 후 보류</b>로 두고, 이카운트 재고가 줄어든 것을 확인한 뒤에 다시 입찰해요.'],
-    ['2. 수동 연결은 어떻게 쓰나요?','입찰이 많은 상품부터 우리 품번 <b>후보</b>를 보여 줘요(<b>후보 있음 · 후보 없음 · 전체 · 사이즈 맞추기 필요</b>). <b>크림에서 사진 보기</b>로 상품과 색상이 같은지 확인한 뒤 <b>이 품번이 맞아요</b>를 누르고, 확인창에 표시한 다음 <b>연결하기</b>를 눌러요. 재고 숫자가 아니라 사진과 색상으로 판단해요. 칸의 숫자는 그 사이즈의 우리 재고이고, 빨간 칸은 연결하면 <b>5. 품절 관리</b>에 올라와요. 후보가 없으면 <b>다른 품번 직접 찾기</b>를 쓰세요.'],
+    ['2. 수동 연결은 어떻게 쓰나요?','크림에 입찰이 걸려 있는데 우리 품번과 안 묶인 크림 상품을, 입찰이 많은 순서로 보여 줘요. <b>추천 품번 있음</b>: 비슷한 우리 품번을 찾아 둔 상품 · <b>추천 없음 · 직접 검색</b>: 직접 검색해서 연결 · <b>사이즈 맞추기</b>: 연결은 됐는데 크림 사이즈와 우리 사이즈 표기가 달라 짝을 지어야 하는 상품. <b>크림에서 사진 보기</b>로 상품과 색상이 같은지 확인한 뒤 <b>이 품번이 맞아요</b>를 누르고, 확인창에 표시한 다음 <b>연결하기</b>를 눌러요. 재고 숫자가 아니라 사진과 색상으로 판단해요. 칸의 숫자는 그 사이즈의 우리 재고이고, 빨간 칸은 연결하면 <b>5. 품절 관리</b>에 올라와요. 후보가 없으면 <b>다른 품번 직접 찾기</b>를 쓰세요.'],
     ['같은 상품이 품번 여러 개면요?','시즌이나 재입고로 품번이 나뉜 같은 상품은 <b>모두 연결해야 재고가 합쳐져요.</b> 하나를 연결하면 바로 아래에서 <b>이 품번도 합치기</b>를 할 수 있어요. 하나만 연결하면 재고가 있는데도 뺄 입찰로 보일 수 있어요. 색상이 다르면 합치지 마세요. 합친 상품의 4. 입찰하기 기준가(사이트 판매가)는 <b>그중 높은 쪽</b>이고, 합치기 확인창에 품번별 판매가가 보여요. 그 화면을 벗어났으면 5. 품절 관리의 <b>연결 보기</b>에서 품번을 더 연결해요.'],
-    ['크림 사이즈와 우리 사이즈 표기가 달라요(230 ↔ US 5)','<b>2. 수동 연결 → 사이즈 맞추기 필요</b>에서 상품을 찾고(5. 품절 관리의 <b>사이즈 맞추기</b> 버튼으로도 가요), 못 맞춘 크림 옵션 옆 <b>사이즈 직접 맞추기</b>를 눌러 우리 사이즈를 고른 뒤 확인 칸에 표시하고 저장해요. 저장하면 그 상품이 바로 다시 비교돼요. 다른 크림 옵션이 이미 쓰는 사이즈를 고르면 경고가 나오고, 저장하면 재고를 함께 나눠요. 틀리게 맞추면 재고가 있는데 뺄 입찰이 되거나 반대가 되니, 크림 사이즈표와 우리 택 사이즈를 꼭 확인하세요. 잘못 맞췄으면 <b>해제</b>를 눌러요.'],
+    ['크림 사이즈와 우리 사이즈 표기가 달라요(230 ↔ US 5)','<b>2. 수동 연결 → 사이즈 맞추기</b>에서 상품을 찾고(5. 품절 관리의 <b>사이즈 맞추기</b> 버튼으로도 가요), 못 맞춘 크림 옵션 옆 <b>사이즈 직접 맞추기</b>를 눌러 우리 사이즈를 고른 뒤 확인 칸에 표시하고 저장해요. 저장하면 그 상품이 바로 다시 비교돼요. 다른 크림 옵션이 이미 쓰는 사이즈를 고르면 경고가 나오고, 저장하면 재고를 함께 나눠요. 틀리게 맞추면 재고가 있는데 뺄 입찰이 되거나 반대가 되니, 크림 사이즈표와 우리 택 사이즈를 꼭 확인하세요. 잘못 맞췄으면 <b>해제</b>를 눌러요.'],
     ['크림 옵션이 \'US 6W\'로 보였는데 판매자센터에는 \'6W\'예요','크림 API 가 주는 옵션 원래 이름은 <b>US 6W</b>이고, 판매자센터는 앞의 US 를 빼고 <b>6W</b>로 보여 줘요. 같은 옵션이에요. 이 화면도 <b>6W</b>로 보여 주고, 마우스를 올리면 원래 이름이 보여요. 뒤의 W 는 여성 사이즈라는 뜻이고 발볼이 아니에요.'],
     ['페라가모 발볼(C·D·EE)은 어떻게 연결하나요?','크림은 같은 모델번호를 <b>발볼마다 다른 상품</b>으로 올려요(상품 이름 끝 <b>- C</b>, <b>- D</b>). 우리는 한 품번 안에 <b>6.5 C</b>, <b>6.5 D</b>처럼 사이즈에 발볼이 붙어 있어요. 2. 수동 연결에서 크림 상품 이름 끝의 발볼을 보고 <b>[C 발볼로 연결]</b> 같은 발볼 버튼을 누르면, 그 크림 상품은 우리 재고 중 그 발볼 사이즈만 비교해요(우리 6.5 C ↔ 크림 6.5W). 같은 모델의 다른 발볼은 <b>같은 모델 발볼 모두 보기</b>로 보고 각각 연결하세요. 한 품번의 같은 발볼은 크림 상품 하나에만 연결돼요. 발볼 표시가 없는 우리 사이즈(예: 5)는 비교 못 함으로 남아요.'],
     ['하자상품은 어떻게 되나요?','이카운트 품목명에 <b>[하자상품]</b>·<b>[미세하자]</b>·<b>[스크래치]</b>·<b>[B급]</b>·<b>[불량]</b> 표시가 붙은 품목은 크림에 팔 수 없어서 <b>재고 비교에 넣지 않아요</b>(정상 품목과 같은 품번이어도 그 칸만 빼요). 하자 품목만 있는 품번은 후보·직접 찾기·자동 찾기에 나오지 않고, 연결하려 하면 거절돼요. 사이트 판매가(기준가)도 하자 상품 가격은 쓰지 않아요.'],
@@ -2329,7 +2331,7 @@
   /* 연결할 상품: 아직 비교 못 하는 크림 상품과 우리 품번 후보. 연결은 사람이 확인창에서 눌러야만 저장된다. */
   var MT={tab:'cand',q:'',page:1,rows:[],total:0,counts:null,seq:0,pick:null,done:{},recent:[],tok:0,stock:null,pid:0,sz:null,szMsg:{}};
   var MTR={linked:'자동 찾기 후보',same:'품번 같음',token:'품번 앞부분 같음',part:'뒷번호 같음',maxmara:'막스마라 번호 일치',basecolor:'번호·색상 코드 일치',namecolor:'이름·색상번호 일치',longer:'앞부분 같음',shorter:'앞부분만 같음'};
-  var MTC=[['cand','후보 있음'],['none','후보 없음'],['all','전체'],['size','사이즈 맞추기 필요']];
+  var MTC=[['cand','추천 품번 있음'],['none','추천 없음 · 직접 검색'],['size','사이즈 맞추기'],['all','전체']];
   var MTIMG='https://buyest.co.kr/data/product/';
   /* 크림 옵션 이름: API 원래 이름은 'US 6W', 판매자센터는 'US' 없이 '6W' 로 보인다. 화면은 판매자센터처럼, 원래 이름은 마우스를 올리면 보인다. */
   function kOpt(n){ return String(n==null?'':n).replace(/^US\s+/i,''); }
@@ -2343,11 +2345,11 @@
   function pageReload(){ return document.body.classList.contains('mtmode')?mtReload():cxReload(); }
   function mtApi(page){ return MT.pid?api({action:'match_list',pid:MT.pid}):api({action:'match_list',tab:MT.tab,q:MT.q,page:page}); }
   function mtCounts(c){
-    $('mtOnly').hidden=!MT.pid; $('mtOnly').innerHTML=MT.pid?'<span>크림 <b>'+MT.pid+'</b> 상품만 보고 있어요.</span><button type="button" class="mini" data-mtall>사이즈 맞추기 필요 목록 보기</button>':'';
+    $('mtOnly').hidden=!MT.pid; $('mtOnly').innerHTML=MT.pid?'<span>크림 <b>'+MT.pid+'</b> 상품만 보고 있어요.</span><button type="button" class="mini" data-mtall>사이즈 맞추기 목록 보기</button>':'';
     if(MT.pid){ c=MT.counts; if(!c){ $('mtChips').innerHTML=''; return; } }        // 한 상품만 볼 때의 숫자는 그 상품 기준이라 쓰지 않는다
     MT.counts=c;
     $('mtBig').textContent=nf(c.all.products)+'개'; $('mtBadge').textContent=c.all.products?nf(c.all.products):'';
-    $('mtChips').innerHTML=MTC.filter(function(x){ return c[x[0]]; }).map(function(x){ return '<button type="button" role="tab" data-mtt="'+x[0]+'" aria-selected="'+(!MT.pid&&MT.tab===x[0])+'">'+x[1]+'<span>상품 '+nf(c[x[0]].products)+' · 입찰 '+nf(c[x[0]].bids)+'</span></button>'; }).join('');
+    $('mtChips').innerHTML=MTC.filter(function(x){ return c[x[0]]; }).map(function(x){ return '<button type="button" role="tab" data-mtt="'+x[0]+'" aria-selected="'+(!MT.pid&&MT.tab===x[0])+'">'+x[1]+'<span>'+nf(c[x[0]].products)+'개</span></button>'; }).join('');
   }
   /* 지금 펼쳐 둔 쪽까지 다시 읽는다. */
   function mtReload(){
@@ -2493,7 +2495,7 @@
   $('sxTpl').addEventListener('click',function(){
     var b=this; b.disabled=true; $('sxR1').className='r'; $('sxR1').textContent='만드는 중이에요…';
     Promise.all([api({action:'sizex_list'}),sxLibs()]).then(function(r){
-      var j=r[0]; if(!j.rows.length){ $('sxR1').className='r ok'; $('sxR1').textContent='양식에 넣을 사이즈가 없어요(사이즈 맞추기 필요 상품이 없거나 모두 맞췄어요).'; return; }
+      var j=r[0]; if(!j.rows.length){ $('sxR1').className='r ok'; $('sxR1').textContent='양식에 넣을 사이즈가 없어요(사이즈 맞추기 상품이 없거나 모두 맞췄어요).'; return; }
       var aoa=[j.head].concat(j.rows.map(function(x){ return [+x.kream_product_id,x.input,[x.note,'우리 '+x.our_size,x.style_raw,x.brand].filter(function(v){ return v; }).join(' · ')]; }));
       var ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:14},{wch:14},{wch:60}];
       var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Sheet1');
@@ -2574,7 +2576,7 @@
   });
   function mtRender(){
     if(!MT.rows.length){
-      var msg=MT.q?'검색 결과가 없어요.<br>상품명이나 모델번호를 다르게 입력해 보세요.':(MT.tab==='size'?'사이즈를 맞춰야 하는 상품이 없어요.':MT.tab==='cand'?'후보를 찾은 상품이 없어요.<br><b>후보 없음</b>에서 직접 찾아 연결할 수 있어요.':'연결할 상품이 없어요.');
+      var msg=MT.q?'검색 결과가 없어요.<br>상품명이나 모델번호를 다르게 입력해 보세요.':(MT.tab==='size'?'사이즈를 맞춰야 하는 상품이 없어요.':MT.tab==='cand'?'추천 품번이 있는 상품이 없어요.<br><b>추천 없음 · 직접 검색</b>에서 직접 찾아 연결할 수 있어요.':'연결할 상품이 없어요.');
       $('mtBody').innerHTML='<div class="empty">'+msg+'</div>';
     } else $('mtBody').innerHTML=MT.rows.map(mtItem).join('');
     var left=MT.total-MT.rows.filter(function(p){ return !MT.done[+p.kream_product_id]; }).length;
