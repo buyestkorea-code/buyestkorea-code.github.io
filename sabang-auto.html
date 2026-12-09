@@ -387,6 +387,9 @@
     NOT_RUNNING:'미니PC가 처리 중인 차수가 아니라 멈출 것이 없습니다. 새로 불러오기를 눌러 주세요.',
     BAD_RULES:'규칙 값이 올바르지 않아 저장하지 않았습니다. 화면에 나온 확인할 곳을 고쳐 다시 올려 주세요.',
     STAFF_ONLY:'직원 로그인으로만 할 수 있습니다.',
+    NOT_EXTRA_SET:'몰별 설정을 마친 뒤 송신에서 막힌 차수만 「송신부터 다시」를 할 수 있습니다. 「몰별 설정부터 다시」를 눌러 주세요.',
+    NO_EXTRA_RESULT:'몰별 설정 반영결과 파일이 없어 송신 단계로 갈 수 없습니다. 「몰별 설정부터 다시」를 눌러 주세요.',
+    EXTRA_MISMATCH:'몰별 설정 반영결과에 사방넷 값과 다른 칸이 있어 송신 단계로 갈 수 없습니다. 「몰별 설정부터 다시」를 눌러 주세요.',
   };
   function say(text, kind = 'err') {
     const m = $('#msg');
@@ -395,6 +398,11 @@
   }
 
   // 사방넷 등록 승인 이후 단계에 간 적 있는 차수인지 (삭제 경고용)
+  // 12-09 송신부터 다시: 마지막 「등록·몰별 설정부터 다시」 뒤에 몰별 설정 완료(extra_set)까지 간 차수 (서버도 같은 조건 + 반영결과 모두 일치 확인)
+  function sendRetryOk(b) {
+    const last = [...((b && b.history) || [])].reverse().find((h) => ['registered', 'extra_set'].includes(h.to));
+    return !!last && last.to === 'extra_set';
+  }
   function wasRegistered(b) {
     return ((b && b.history) || []).some((h) => ['approved_register', 'registered', 'extra_ready', 'approved_extra', 'extra_set', 'approved_send', 'sent'].includes(h.to));
   }
@@ -963,7 +971,9 @@
       case 'uploading': return { cls:'', text:`<b>사진팀: 파일을 다 올렸으면 업로드 완료를 누르세요.</b>지금 ${srcN}개. 완료를 누르면 잠기고, 미니PC에 바로 알림이 가서 처리를 시작합니다.`, btn: srcN ? ['uploaded', '업로드 완료'] : null };
       case 'uploaded': return { cls:'pc', text:'<b>미니PC에 알림을 보냈습니다. 곧 내려받아 1차 검수를 시작합니다.</b>미니PC가 꺼져 있으면 켜질 때 바로 가져갑니다. 빠진 파일이 있으면 다시 고치기를 누르세요.', btn:['uploading', '다시 고치기', 'plain'] };
       case 'downloaded': return { cls:'pc', text:'<b>미니PC가 1차 검수 중입니다.</b>끝나면 결과 파일이 아래 「미니PC 결과」에 올라옵니다.' };
-      case 'needs_fix': return (b.history || []).some((h) => h.to === 'registered')
+      case 'needs_fix': return sendRetryOk(b)
+        ? { cls:'bad', text:'<b>쇼핑몰 송신 단계에서 확인이 필요합니다.</b>아래 메모와 「송신_결과」 파일을 확인하세요. 몰별 설정(가격·상품명)은 이미 사방넷에 들어가 있으니, 송신만 다시 하려면 「송신부터 다시」를 누르세요 → 「송신 승인 대기」가 되고, 「쇼핑몰 송신 승인」을 눌러야 미니PC가 보냅니다. 가격 설정·몰별 규칙을 바꿨다면 「몰별 설정부터 다시」를 누르세요.', btn:['extra_set', '송신부터 다시'], alt:['registered', '몰별 설정부터 다시'] }
+        : (b.history || []).some((h) => h.to === 'registered')
         ? { cls:'bad', text:'<b>사방넷 등록 뒤 단계에서 확인이 필요합니다.</b>아래 메모와 결과 파일을 확인하세요. 몰별 설정(가격·상품명)에서 막혔으면 「몰별 설정부터 다시」를 누르면 미니PC가 몰별 설정안을 다시 만듭니다 (등록·입고는 다시 하지 않음).', btn:['registered', '몰별 설정부터 다시'] }
         : { cls:'bad', text:'<b>사진팀 확인이 필요합니다.</b>아래 메모와 결과 파일을 보고 고친 파일을 다시 올린 뒤 업로드 완료를 누르세요.', btn:['uploaded', '고쳐서 업로드 완료'] };
       case 'checked': return { cls:'pc', text:'<b>1차 검수를 통과했습니다. 미니PC가 이카운트에서 재고를 조회해 입고수량을 적는 중입니다.</b>끝나면 「입고수량」 결과 파일이 올라옵니다.', alt:['uploading', '다시 고치기'] };
@@ -1517,7 +1527,7 @@
   }
 
   async function moveStage(to, label) {
-    const risky = { approved_extra:'몰별 설정안대로 사방넷 쇼핑몰별별도정보에 대량등록합니다 (송신은 아직 안 함).', registered:'몰별 설정안을 처음부터 다시 만듭니다 (등록·입고는 다시 안 함).', approved_register:'결과 파일의 입고수량으로 사방넷에 상품을 등록합니다.', approved_send:'몰별 설정(가격·상품명)을 쓰도록 골라 대상 쇼핑몰에 송신합니다. 송신 뒤 수정은 몰마다 다시 해야 합니다.' }[to];
+    const risky = { approved_extra:'몰별 설정안대로 사방넷 쇼핑몰별별도정보에 대량등록합니다 (송신은 아직 안 함).', registered:'몰별 설정안을 처음부터 다시 만듭니다 (등록·입고는 다시 안 함).', extra_set:'몰별 설정은 그대로 두고 「송신 승인 대기」로 돌립니다. 실제 송신은 「쇼핑몰 송신 승인」을 눌러야 시작합니다. (몰별 설정은 하지 않음)', approved_register:'결과 파일의 입고수량으로 사방넷에 상품을 등록합니다.', approved_send:'몰별 설정(가격·상품명)을 쓰도록 골라 대상 쇼핑몰에 송신합니다. 송신 뒤 수정은 몰마다 다시 해야 합니다.' }[to];
     if (risky && !confirm(`「${current.id}」\n${label}: 미니PC가 ${risky}\n진행할까요?`)) return;
     if (to === 'uploaded') {
       if (moveStage.busy) return;
