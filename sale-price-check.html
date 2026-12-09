@@ -415,7 +415,7 @@
       if (o.why) h += '<div class="hint">' + esc(o.why) + '</div>';
       if (o.warn) h += '<div class="hint diffneg">' + esc(o.warn) + '</div>';
       if (o.parts.length > 1) h += '<div class="hint">' + o.parts.map(function(p){ return esc(p.name) + ' <b>' + p.qty + '개</b>'; }).join('<br>') + '</div>';
-      else if (o.matched) h += '<div class="hint">이카운트: ' + esc(o.matched) + '</div>';
+      else if (o.matched || o.parts.length === 1) h += '<div class="hint">이카운트: ' + esc(o.matched || o.parts[0].name) + '</div>';
       if (o.note) h += '<div class="hint">' + esc(o.note) + '</div>';
     } else h += '<span class="hint">' + (STK.state === 'loading' ? '불러오는 중…' : '재고 미확인') + '</span>';
     if (o.cust || o.same) {
