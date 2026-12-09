@@ -712,9 +712,13 @@ function openFix(ev, idx, kind) {
   if (kind === 'category') refreshCategoryOptions();
   pop.style.display = 'block';
   document.getElementById('overlay').style.display = 'block';
-  const top = Math.min(rect.bottom + 6, window.innerHeight - 320);
+  // 팝업의 실제 높이를 재서 화면 아래로 넘치면 위로 올린다(저장 버튼 잘림 방지).
+  pop.style.maxHeight = (window.innerHeight - 16) + 'px';
+  pop.style.overflowY = 'auto';
+  const top = Math.min(rect.bottom + 6, window.innerHeight - pop.offsetHeight - 8);
   pop.style.top = Math.max(8, top) + 'px';
-  pop.style.left = Math.min(rect.left, window.innerWidth - 320) + 'px';
+  const left = Math.min(rect.left, window.innerWidth - pop.offsetWidth - 8);
+  pop.style.left = Math.max(8, left) + 'px';
 }
 
 async function saveFix(idx, kind) {
