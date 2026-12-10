@@ -169,7 +169,13 @@
   .nk-ph{font-size:12px;color:var(--sub);background:rgba(255,255,255,.85);padding:3px 9px;border-radius:99px;text-align:center;}
   .nk-ph.bad{color:var(--bad);margin:8px;border-radius:8px;}
   .nk-item figcaption{display:flex;align-items:center;gap:6px;padding:7px 9px;border-top:1px solid var(--line);font-size:12.5px;}
-  .nk-item figcaption .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .nk-item figcaption{flex-wrap:wrap;} .nk-item figcaption .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .nk-item figcaption>.hint{order:9;flex-basis:100%;}
+  .nk-item{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:box-shadow .12s,opacity .12s;} .nk-item.drag{opacity:.4;}
+  .nk-item.tgt-l{box-shadow:-4px 0 0 #1d4ed8;} .nk-item.tgt-r{box-shadow:4px 0 0 #1d4ed8;}
+  .nk-no{flex:none;min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:var(--ink);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;}
+  .nk-main{flex:none;font-size:11px;font-weight:700;color:#1d4ed8;background:#e8f0fe;border-radius:4px;padding:2px 6px;}
+  .nk-mv{padding:3px 7px !important;}
 .hsearch{display:flex;align-items:center;gap:10px;margin:8px 0}.hsearch input{flex:1;max-width:420px;padding:8px 12px;border:1px solid #d6d6d6;border-radius:8px;font:inherit;font-size:13px}.hsearch input:focus-visible{outline:2px solid #1a56db;outline-offset:1px}
 </style>
 </head>
@@ -203,6 +209,7 @@
   </div>
   <div class="row nk-actions">
     <button type="button" class="btn btn-pri" id="nkRun" disabled>누끼 따기</button>
+    <button type="button" class="btn btn-pri" id="nkSend" disabled title="누끼 사진을 지금 목록 순서대로 상세페이지 만들기 ② 사진 칸에 넣고 그 탭으로 이동">상세페이지 만들기로 보내기 →</button>
     <button type="button" class="btn btn-out" id="nkZip" disabled>전체 ZIP 받기</button>
     <button type="button" class="btn btn-out" id="nkClear" disabled>목록 비우기</button>
     <span class="hint" id="nkStatus" role="status"></span>
@@ -211,7 +218,7 @@
       <button type="button" data-v="check" title="체크무늬(투명 확인)" aria-label="체크무늬"></button><button type="button" data-v="white" title="흰색" aria-label="흰색"></button><button type="button" data-v="gray" title="회색" aria-label="회색"></button><button type="button" data-v="dark" title="진한색 — 흰 테두리 확인" aria-label="진한색"></button>
     </span>
   </div>
-  <div class="hint" id="nkCount"></div>
+  <div class="hint"><span id="nkCount"></span><span id="nkOrderHint" style="display:none"> · 사진을 끌어서 놓거나 ◀ ▶ 로 순서를 바꾸세요. 1번이 메인 사진이고, 이 순서 그대로 상세페이지로 보냅니다.</span></div>
   <div class="nk-list" id="nkList"></div>
 </div>
 <p class="lead" id="leadNew">사진 + 기본틀 엑셀 + 상품명만 넣으면 상세페이지 이미지(폭 720px)를 자동으로 조립합니다. <b>실측</b>은 직접 입력하세요. 만드는 작업은 이 브라우저 안에서 처리되고, 결과와 사진은 <b>서버에 30일간 보관</b>돼 아래 '최근 작업'에서 다시 불러올 수 있습니다.</p>
@@ -2181,6 +2188,12 @@ window.PhotoAuto={
   pname:function(){ return $('pname').value.trim(); },
   xlSummary:function(t){ $('xSum').textContent=t||''; },
   readF:readF, sizeTableRows:sizeTableRows, encodeJpeg:encodeJpeg,
+  /* 자동누끼 탭(assets/photo-auto/nukki.js)이 누끼 사진을 ② 사진 칸에 넣는 입구 — 넘겨준 순서 그대로(파일명 정렬 안 함) */
+  photoCount:function(){ return state.photos.length; },
+  setPhotos:function(files){
+    state.photos=files.map(function(f){ return {file:f,url:URL.createObjectURL(f),key:keyOf(f)}; });
+    dropResult(); drawPhotos();
+  },
   sizeIncomplete:function(){ if(state.chartMode!=='full') return false; var ch=buildSizeChart(); return !ch.given || sizeHasEmpty(ch); },
   ctx:function(){
     if(!state.canvas||!state.photos.length||!state.last) return null;
@@ -2241,7 +2254,7 @@ if(window.PhotoSeason) PhotoSeason.init({
 <script src="assets/photo-auto/template.js"></script>
 <script src="assets/photo-auto/register.js?v=20261204"></script>
 <script src="paste-upload.js"></script>
-<script src="assets/photo-auto/nukki.js?v=20261210b"></script>
+<script src="assets/photo-auto/nukki.js?v=20261210e"></script>
 <script>
 /* 툴킷 안(iframe)에 끼워 쓸 때: 안쪽 틀 높이를 내용에 맞춰 늘려 스크롤바를 바깥 페이지 하나로 합친다.
    · 부모(index.html)가 응답(ack)할 때만 켜진다 → 단독으로 열거나 예전 index.html 이면 예전처럼 동작
