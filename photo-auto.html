@@ -139,6 +139,37 @@
   .sv-p img{width:96px;height:96px;object-fit:contain;background:#f0f0ee;border-radius:6px;}
   .sv-fx{margin-top:10px;font-size:12.5px;color:var(--sub);} .sv-fx summary{cursor:pointer;margin-bottom:8px;}
   #seasonDrop:focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
+  /* 자동누끼 탭 (assets/photo-auto/nukki.js) — 켜지면 다른 작업 칸은 모두 숨김 */
+  #leadNukki,#nukkiBox{display:none;}
+  body.tabnukki #leadNukki,body.tabnukki #nukkiBox{display:block;}
+  body.tabnukki > :not(h1):not(.tabs):not(#leadNukki):not(#nukkiBox):not(script):not(style){display:none !important;}
+  .nk-engine{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:10px;flex-wrap:wrap;}
+  .nk-engine i{width:9px;height:9px;border-radius:50%;background:#b8b8b2;flex:none;}
+  .nk-engine.on i{background:var(--ok);} .nk-engine.off i{background:var(--bad);} .nk-engine.off{color:var(--bad);font-weight:600;}
+  .nk-help{display:none;background:var(--warnbg);border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13px;line-height:1.7;}
+  .nk-help ol{margin:4px 0 0;padding-left:20px;}
+  .nk-opts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0;font-size:13px;color:var(--sub);}
+  .nk-opts select,.nk-opts input[type=number]{font:13px var(--font);padding:5px 6px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:#fff;}
+  .nk-opts input[type=number]{width:56px;}
+  .nk-actions{margin-bottom:6px;}
+  .nk-view{margin-left:auto;display:flex;align-items:center;gap:5px;}
+  .nk-view button{width:24px;height:24px;border-radius:6px;border:1px solid var(--line);cursor:pointer;padding:0;}
+  .nk-view button.on{outline:2px solid var(--ink);outline-offset:1px;}
+  .nk-view button:focus-visible{outline:2px solid var(--blue);outline-offset:1px;}
+  .nk-view [data-v=check],.nk-list[data-bg=check] .nk-out{background:repeating-conic-gradient(#e3e3df 0 25%,#fff 0 50%) 0 0/16px 16px;}
+  .nk-view [data-v=white],.nk-list[data-bg=white] .nk-out{background:#fff;}
+  .nk-view [data-v=gray],.nk-list[data-bg=gray] .nk-out{background:#9a9a96;}
+  .nk-view [data-v=dark],.nk-list[data-bg=dark] .nk-out{background:#1f2433;}
+  .nk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-top:8px;}
+  .nk-item{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;}
+  .nk-pair{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:2/1;}
+  .nk-pair>div{display:flex;align-items:center;justify-content:center;min-width:0;}
+  .nk-src{background:#f0f0ee;border-right:1px solid var(--line);}
+  .nk-pair img{max-width:100%;max-height:100%;object-fit:contain;display:block;}
+  .nk-ph{font-size:12px;color:var(--sub);background:rgba(255,255,255,.85);padding:3px 9px;border-radius:99px;text-align:center;}
+  .nk-ph.bad{color:var(--bad);margin:8px;border-radius:8px;}
+  .nk-item figcaption{display:flex;align-items:center;gap:6px;padding:7px 9px;border-top:1px solid var(--line);font-size:12.5px;}
+  .nk-item figcaption .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .hsearch{display:flex;align-items:center;gap:10px;margin:8px 0}.hsearch input{flex:1;max-width:420px;padding:8px 12px;border:1px solid #d6d6d6;border-radius:8px;font:inherit;font-size:13px}.hsearch input:focus-visible{outline:2px solid #1a56db;outline-offset:1px}
 </style>
 </head>
@@ -148,6 +179,40 @@
   <button type="button" role="tab" id="tabNew" class="on" aria-selected="true">상세페이지 만들기</button>
   <button type="button" role="tab" id="tabSeason" aria-selected="false">시즌변경</button>
   <button type="button" role="tab" id="tabColor" aria-selected="false">색상변경</button>
+  <button type="button" role="tab" id="tabNukki" aria-selected="false">자동누끼</button>
+</div>
+<p class="lead" id="leadNukki">상품 사진의 배경을 AI로 지워 <b>투명 PNG</b> 또는 <b>흰 배경 JPG</b>로 만들어요. 흰 제품·털·니트처럼 배경과 색이 비슷한 상품도 경계를 살려 둡니다. 사진은 <b>이 PC 안의 누끼 엔진</b>에서만 처리되고 서버로 보내지 않아요.</p>
+<div class="box" id="nukkiBox">
+  <div class="nk-engine wait" id="nkEngine"><i aria-hidden="true"></i><span id="nkEngineTxt">이 PC의 누끼 엔진 확인 중…</span> <button type="button" class="btn btn-out btn-sm" id="nkRecheck">다시 확인</button></div>
+  <div class="nk-help" id="nkHelp">
+    <b>엔진 켜는 방법</b>
+    <ol>
+      <li>이 PC에 처음이면: 바탕화면 <b>AI\자동누끼\설치.bat</b>을 한 번 실행하세요(10~20분, 모델 약 1GB 내려받음).</li>
+      <li>설치한 PC라면: <b>자동누끼 엔진 켜기.bat</b>을 실행하세요. 설치하면 PC를 켤 때 자동으로 켜져요.</li>
+      <li>켠 뒤 위의 <b>다시 확인</b>을 누르세요. 크롬이 “로컬 네트워크 기기 접근”을 물으면 <b>허용</b>을 누르세요.</li>
+    </ol>
+  </div>
+  <div class="drop" id="nkDrop" tabindex="0" role="button" aria-label="누끼 딸 사진 올리기">누끼 딸 사진을 끌어놓거나 클릭 <span class="hint">· 여러 장 한 번에 · JPG · PNG · WEBP</span></div>
+  <input type="file" id="nkFile" accept="image/*" multiple hidden>
+  <div class="nk-opts">
+    <label>결과 <select id="nkBg"><option value="transparent">투명 PNG</option><option value="white">흰 배경 JPG</option></select></label>
+    <label>크기 <select id="nkSquare"><option value="0">원본 크기</option><option value="1000">정사각 1000</option><option value="1200">정사각 1200</option><option value="1500">정사각 1500</option></select></label>
+    <label id="nkTrimRow"><input type="checkbox" id="nkTrim"> 상품에 맞춰 자르기</label>
+    <label>여백 <input type="number" id="nkMargin" value="6" min="0" max="30" step="1"> %</label>
+    <label>떨어진 물체 <select id="nkKeep"><option value="1">같이 남기기 (한 켤레·세트)</option><option value="0">가장 큰 상품만</option></select></label>
+  </div>
+  <div class="row nk-actions">
+    <button type="button" class="btn btn-pri" id="nkRun" disabled>누끼 따기</button>
+    <button type="button" class="btn btn-out" id="nkZip" disabled>전체 ZIP 받기</button>
+    <button type="button" class="btn btn-out" id="nkClear" disabled>목록 비우기</button>
+    <span class="hint" id="nkStatus" role="status"></span>
+    <span class="nk-view" id="nkView" role="group" aria-label="결과 미리보기 배경">
+      <span class="hint">미리보기 배경</span>
+      <button type="button" data-v="check" title="체크무늬(투명 확인)" aria-label="체크무늬"></button><button type="button" data-v="white" title="흰색" aria-label="흰색"></button><button type="button" data-v="gray" title="회색" aria-label="회색"></button><button type="button" data-v="dark" title="진한색 — 흰 테두리 확인" aria-label="진한색"></button>
+    </span>
+  </div>
+  <div class="hint" id="nkCount"></div>
+  <div class="nk-list" id="nkList"></div>
 </div>
 <p class="lead" id="leadNew">사진 + 기본틀 엑셀 + 상품명만 넣으면 상세페이지 이미지(폭 720px)를 자동으로 조립합니다. <b>실측</b>은 직접 입력하세요. 만드는 작업은 이 브라우저 안에서 처리되고, 결과와 사진은 <b>서버에 30일간 보관</b>돼 아래 '최근 작업'에서 다시 불러올 수 있습니다.</p>
 <p class="lead" id="leadSeason" style="display:none">예전 틀로 만든 상세페이지 PSD를 올리면 글자·실측표·사진을 읽어 <b>현재 템플릿</b>에 옮겨 줍니다. 시즌·원산지·소재처럼 바뀐 값은 고쳐 쓰고, 그 뒤는 상세페이지 만들기 · 수정 · 사이트 등록까지 똑같이 진행해요.</p>
@@ -2176,6 +2241,7 @@ if(window.PhotoSeason) PhotoSeason.init({
 <script src="assets/photo-auto/template.js"></script>
 <script src="assets/photo-auto/register.js?v=20261204"></script>
 <script src="paste-upload.js"></script>
+<script src="assets/photo-auto/nukki.js?v=20261210"></script>
 <script>
 /* 툴킷 안(iframe)에 끼워 쓸 때: 안쪽 틀 높이를 내용에 맞춰 늘려 스크롤바를 바깥 페이지 하나로 합친다.
    · 부모(index.html)가 응답(ack)할 때만 켜진다 → 단독으로 열거나 예전 index.html 이면 예전처럼 동작
