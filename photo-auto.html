@@ -801,8 +801,22 @@ function subjectBox(c){
   var X0=sw,Y0=sh,X1=-1,Y1=-1;
   for(i=1;i<=cnt;i++){ if(sizes[i]>=Math.max(6,big*0.03)){ if(bx0[i-1]<X0)X0=bx0[i-1]; if(by0[i-1]<Y0)Y0=by0[i-1]; if(bx1[i-1]>X1)X1=bx1[i-1]; if(by1[i-1]>Y1)Y1=by1[i-1]; } }
   if(X1<0) return null;
-  /* 큰 영역만 잡았으니, 그 영역 안에서 원본 해상도로 가장자리를 정확히 다시 찾는다 */
-  var gx0=Math.max(0,Math.floor(X0*k-k*2)), gy0=Math.max(0,Math.floor(Y0*k-k*2)), gx1=Math.min(w,Math.ceil((X1+1)*k+k*2)), gy1=Math.min(h,Math.ceil((Y1+1)*k+k*2));
+  /* 흰 배경 위 아주 밝은 털·흰 원단 끝(배경과 차이 5~13)은 위 기준(13)으로는 배경으로 보여 잘려 나간다(12-10 어그 털 윗부분 잘림).
+     큰 덩어리에 '이어진' 옅은 부분만 더 약한 기준(5)으로 넓힌다 — 떨어진 먼지·잡티는 이어지지 않으니 그대로 무시된다 */
+  var T2=(T===13)?5:T, grown=false;
+  function isFg2(r,g,b){ return (299*Math.abs(r-rr)+587*Math.abs(g-rg)+114*Math.abs(b-rb))/1000>T2; }
+  if(T2<T){
+    var gm=new Uint8Array(n), gs=new Int32Array(n), gp=0, minSz=Math.max(6,big*0.03), gX0=sw,gY0=sh,gX1=-1,gY1=-1, gN=0;
+    for(i=0;i<n;i++){ if(lab[i]&&sizes[lab[i]]>=minSz){ gm[i]=1; gs[gp++]=i; } }
+    while(gp){ var g=gs[--gp], gx=g%sw, gy=(g-gx)/sw; gN++; if(gx<gX0)gX0=gx; if(gx>gX1)gX1=gx; if(gy<gY0)gY0=gy; if(gy>gY1)gY1=gy;
+      var nbs=[gx>0?g-1:-1, gx<sw-1?g+1:-1, gy>0?g-sw:-1, gy<sh-1?g+sw:-1];
+      for(var t=0;t<4;t++){ var v=nbs[t]; if(v>=0&&!gm[v]&&isFg2(d[v*4],d[v*4+1],d[v*4+2])){ gm[v]=1; gs[gp++]=v; } } }
+    if(gN<n*0.9){ X0=gX0; Y0=gY0; X1=gX1; Y1=gY1; isFg=isFg2; grown=true; }   /* 배경까지 번지면(90% 이상) 예전 기준 그대로 */
+  }
+  /* 큰 영역만 잡았으니, 그 영역 안에서 원본 해상도로 가장자리를 정확히 다시 찾는다.
+     넓힌 경우엔 축소본에서 흐려져 안 보이던 가는 털 끝까지 잡도록 둘레를 긴 변의 5%만큼 더 본다 */
+  var mg=grown?Math.max(k*2,Math.round(Math.max(w,h)*0.05)):k*2;
+  var gx0=Math.max(0,Math.floor(X0*k-mg)), gy0=Math.max(0,Math.floor(Y0*k-mg)), gx1=Math.min(w,Math.ceil((X1+1)*k+mg)), gy1=Math.min(h,Math.ceil((Y1+1)*k+mg));
   var fd=c.getContext('2d',{willReadFrequently:true}).getImageData(gx0,gy0,gx1-gx0,gy1-gy0).data, fw=gx1-gx0, ex0=w,ey0=h,ex1=-1,ey1=-1;
   for(y=0;y<gy1-gy0;y++){ for(x=0;x<fw;x++){ var j=(y*fw+x)*4; if(isFg(fd[j],fd[j+1],fd[j+2])){ var X=x+gx0, Y=y+gy0; if(X<ex0)ex0=X; if(X>ex1)ex1=X; if(Y<ey0)ey0=Y; if(Y>ey1)ey1=Y; } } }
   if(ex1<0) return null;
