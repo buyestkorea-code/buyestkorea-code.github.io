@@ -51,7 +51,8 @@
     if (!/\d/.test(model.join(' '))) { model = []; desc = t.slice(); }
     let seas = [];
     if (desc.length && /^(?:\d{2}(?:SS|FW)|\d+주년)$/.test(desc[0])) seas = [desc.shift()];
-    const join = () => pre.concat(seas, desc, model).join(' ');
+    const gen = desc.length && desc[0] === '여성' ? [desc.shift()] : [];   // 12-10 남여공용 여성 상품(26FW 여성 …): 「여성」은 안 뺌
+    const join = () => pre.concat(seas, gen, desc, model).join(' ');
     const long = () => join().length > max;
     // ① 꾸밈 낱말
     const gone = [];

@@ -602,7 +602,7 @@
     s.onerror = () => { delete libs[src]; rej(new Error('엑셀 도구를 불러오지 못했습니다. 새로고침(Ctrl+F5) 후 다시 해 주세요.')); };
     document.head.appendChild(s);
   }));
-  const needExcel = () => Promise.all([loadLib('assets/sabang-extra.js?v=20261210b'), loadLib('assets/libs/exceljs-4.4.0.min.js')]);
+  const needExcel = () => Promise.all([loadLib('assets/sabang-extra.js?v=20261210c'), loadLib('assets/libs/exceljs-4.4.0.min.js')]);
   const saveBlob = (blob, name) => { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
   const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
   const cellText = (v) => v == null ? '' : typeof v === 'object' ? (v.richText ? v.richText.map((t) => t.text).join('') : v.text ?? v.result ?? '') : String(v);
@@ -1071,7 +1071,7 @@
   const nsp = (s) => String(s || '').replace(/\s+/g, '').toUpperCase();
   // 상품 폴더 이름 끝의 모델번호 (끝의 (금액) 떼고, 끝에서부터 한글 없는 낱말 구간) — 미니PC 검수와 같은 규칙
   function folderCode(name) {
-    const w = String(name || '').replace(/\s*\([^)]*\)\s*$/, '').trim().split(/\s+/), code = [];
+    const w = String(name || '').replace(/(?:\s*\([^)]*\))+\s*$/, '').trim().split(/\s+/), code = [];   // 12-10: (남여공용)(179000) 처럼 끝 괄호 여러 개도 뗌
     for (let i = w.length - 1; i >= 0 && !/[가-힣]/.test(w[i]); i--) code.unshift(w[i]);
     return code.join(' ');
   }
