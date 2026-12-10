@@ -187,7 +187,7 @@
   <div class="nk-help" id="nkHelp">
     <b>엔진 켜는 방법</b>
     <ol>
-      <li>이 PC에 처음이면: 바탕화면 <b>AI\자동누끼\설치.bat</b>을 한 번 실행하세요(10~20분, 모델 약 1GB 내려받음).</li>
+      <li>이 PC에 처음이면: 받은 <b>자동누끼_설치</b> 폴더의 <b>설치.bat</b>을 한 번 실행하세요(10~20분, 모델 약 1GB 내려받음).</li>
       <li>설치한 PC라면: <b>자동누끼 엔진 켜기.bat</b>을 실행하세요. 설치하면 PC를 켤 때 자동으로 켜져요.</li>
       <li>켠 뒤 위의 <b>다시 확인</b>을 누르세요. 크롬이 “로컬 네트워크 기기 접근”을 물으면 <b>허용</b>을 누르세요.</li>
     </ol>
@@ -195,10 +195,10 @@
   <div class="drop" id="nkDrop" tabindex="0" role="button" aria-label="누끼 딸 사진 올리기">누끼 딸 사진을 끌어놓거나 클릭 <span class="hint">· 여러 장 한 번에 · JPG · PNG · WEBP</span></div>
   <input type="file" id="nkFile" accept="image/*" multiple hidden>
   <div class="nk-opts">
-    <label>결과 <select id="nkBg"><option value="transparent">투명 PNG</option><option value="white">흰 배경 JPG</option></select></label>
+    <label>결과 <select id="nkBg"><option value="white" selected>흰 배경 JPG</option><option value="transparent">투명 PNG</option></select></label>
     <label>크기 <select id="nkSquare"><option value="0">원본 크기</option><option value="1000">정사각 1000</option><option value="1200">정사각 1200</option><option value="1500">정사각 1500</option></select></label>
-    <label id="nkTrimRow"><input type="checkbox" id="nkTrim"> 상품에 맞춰 자르기</label>
-    <label>여백 <input type="number" id="nkMargin" value="6" min="0" max="30" step="1"> %</label>
+    <label id="nkTrimRow"><input type="checkbox" id="nkTrim" checked> 상품에 맞춰 자르기</label>
+    <label>여백 <input type="number" id="nkMargin" value="3" min="0" max="30" step="1"> %</label>
     <label>떨어진 물체 <select id="nkKeep"><option value="1">같이 남기기 (한 켤레·세트)</option><option value="0">가장 큰 상품만</option></select></label>
   </div>
   <div class="row nk-actions">
@@ -2241,7 +2241,7 @@ if(window.PhotoSeason) PhotoSeason.init({
 <script src="assets/photo-auto/template.js"></script>
 <script src="assets/photo-auto/register.js?v=20261204"></script>
 <script src="paste-upload.js"></script>
-<script src="assets/photo-auto/nukki.js?v=20261210"></script>
+<script src="assets/photo-auto/nukki.js?v=20261210b"></script>
 <script>
 /* 툴킷 안(iframe)에 끼워 쓸 때: 안쪽 틀 높이를 내용에 맞춰 늘려 스크롤바를 바깥 페이지 하나로 합친다.
    · 부모(index.html)가 응답(ack)할 때만 켜진다 → 단독으로 열거나 예전 index.html 이면 예전처럼 동작
