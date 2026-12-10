@@ -602,7 +602,7 @@
     s.onerror = () => { delete libs[src]; rej(new Error('엑셀 도구를 불러오지 못했습니다. 새로고침(Ctrl+F5) 후 다시 해 주세요.')); };
     document.head.appendChild(s);
   }));
-  const needExcel = () => Promise.all([loadLib('assets/sabang-extra.js?v=20261210a'), loadLib('assets/libs/exceljs-4.4.0.min.js')]);
+  const needExcel = () => Promise.all([loadLib('assets/sabang-extra.js?v=20261210b'), loadLib('assets/libs/exceljs-4.4.0.min.js')]);
   const saveBlob = (blob, name) => { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
   const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
   const cellText = (v) => v == null ? '' : typeof v === 'object' ? (v.richText ? v.richText.map((t) => t.text).join('') : v.text ?? v.result ?? '') : String(v);
@@ -658,7 +658,7 @@
       const bits = [];
       if (m.mult) bits.push(`판매가 ×${m.mult} (${SabangExtraLabels.ROUNDS[m.round || 'round']})${m.minBase ? ` · ${Number(m.minBase).toLocaleString('ko-KR')}원 이상만` : ''}`);
       if (m.nameTpl) bits.push(`상품명 [${SabangExtraLabels.CONDS[m.nameCond]}] ${m.nameTpl}${(m.replace || []).map(([a, b]) => ` · 「${a}」→「${b}」`).join('')}${(m.noBrand || []).length ? ` · 브랜드 안 붙임: ${m.noBrand.join(', ')}` : ''}`);
-      if (m.maxLen) bits.push(`상품명 ${m.maxLen}자 넘으면 줄임 (시즌 → 영문 이름 → 설명 낱말 순, 품번은 그대로)`);
+      if (m.maxLen) bits.push(`상품명 ${m.maxLen}자 넘으면 줄임 (꾸밈 낱말 와펜·패치·고글·로고·자수 → 설명 낱말 → 영문 이름 → 시즌 순, 품번은 그대로)`);
       if (m.certVal) bits.push(`인증번호 [${SabangExtraLabels.CONDS[m.certCond]}] ${m.certVal}`);
       return `<tr${m.use ? '' : ' style="color:var(--muted)"'}><td><b>${esc(m.mall)}</b>${m.use ? '' : ' (끔)'}</td><td>${bits.map(esc).join('<br>')}</td></tr>`;
     }).join('');
@@ -709,7 +709,7 @@
       ...Object.entries(E.FIELDS).map(([k, v]) => ['   {' + k + '}', v]),
       ['몰규칙 › 바꿀 말', '찾을말>바꿀말, 여러 개는 ; 로 구분. 예: 키즈 여성>*키즈'],
       ['몰규칙 › 브랜드 안 붙이는 브랜드', '여기 적은 사방넷 브랜드는 {영문브랜드}·{국문브랜드}를 비움. 쉼표로 구분'],
-      ['몰규칙 › 상품명 최대 글자수', '그 몰 상품명이 이 글자수(띄어쓰기 포함)를 넘을 때만 줄인 상품명을 넣음. 순서: 앞 시즌(26FW) 빼기 → 영문 스타일명 빼기 → 설명 낱말 빼기. 끝의 품번은 자르지 않음 (GS shop·필웨이 50)'],
+      ['몰규칙 › 상품명 최대 글자수', '그 몰 상품명이 이 글자수(띄어쓰기 포함)를 넘을 때만 줄인 상품명을 넣음. 순서: 꾸밈 낱말(와펜→패치→고글→로고→자수) 빼기 → 나머지 설명 낱말 빼기 → 영문 스타일명 빼기 → 앞 시즌(26FW) 빼기. 끝의 품번은 자르지 않음 (GS shop·필웨이 50)'],
       ['몰규칙 › 인증번호', '대상인 상품에만 인증번호 칸(사방넷 수정파일 R열 = 대량등록 K열)에 값을 넣음'],
       ['브랜드', '사방넷 브랜드명(상품 엑셀의 브랜드명과 똑같이) · 영문 표기 · 국문 표기 (대괄호 포함 그대로)'],
       ['바이마분류', '사방넷 상품분류(예: 여성 > 의류 > 여성상의 > 패딩) · 바이마 분류(한글) · 일본어. 일본어가 BUYMA 상품명에 들어감']]

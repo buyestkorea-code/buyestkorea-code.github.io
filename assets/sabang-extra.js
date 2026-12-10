@@ -32,9 +32,13 @@
   };
   const SEASON_RE = /^(?:\d{2}(?:SS|FW)|\d+주년)/;
 
-  // 상품명 글자수 제한 (12-10 사장님: GS shop·필웨이 50자). 넘을 때만 아래 순서로 줄임 — 품번(끝 영문·숫자)은 절대 안 자름
-  //  ① 앞의 시즌(26FW)·N주년 빼기 → ② 영문 스타일명(대문자 낱말, 예: ELIZAVETA) 빼기
-  //  → ③ 설명 낱말을 앞에서 둘째 것부터 하나씩 빼기(상품 종류·색상 = 끝 두 낱말은 남김, 첫 낱말은 맨 나중에) → ④ 그래도 길면 끝을 자르고 경고
+  // 상품명 글자수 제한 (12-10 사장님: GS shop·필웨이 50자). 넘을 때만 아래 순서로 줄임 — 품번(끝 영문·숫자)·앞 [브랜드]·키즈/키즈 여성은 안 건드림
+  //  ① 꾸밈 낱말 빼기: 와펜 → 패치 → 고글 → 로고 → 자수 순 (「로고패치」처럼 붙은 것도)
+  //  ② 나머지 설명 낱말 빼기: 앞에서 둘째 것부터 (상품 종류·색상 = 끝 두 낱말은 남김, 첫 낱말은 맨 나중에)
+  //  ③ 영문 스타일명(대문자 낱말, 예: ELIZAVETA) 빼기 → ④ 앞 시즌(26FW)·N주년 빼기 → ⑤ 그래도 길면 끝을 자르고 경고
+  const NAME_FILLERS = ['와펜', '패치', '고글', '로고', '자수']; // 12-10 사장님이 정한 순서
+  const FILLER_ONLY = new RegExp('^(?:' + NAME_FILLERS.join('|') + ')+$');
+  const isStyle = (w) => /^[A-Z][A-Z'&.\-]*$/.test(w);
   function shortenName(name, max) {
     const src = String(name || '').replace(/\s+/g, ' ').trim();
     if (!max || src.length <= max) return { text: src, steps: [] };
@@ -48,15 +52,33 @@
     let seas = [];
     if (desc.length && /^(?:\d{2}(?:SS|FW)|\d+주년)$/.test(desc[0])) seas = [desc.shift()];
     const join = () => pre.concat(seas, desc, model).join(' ');
-    if (seas.length && join().length > max) { seas = []; steps.push('시즌 뺌'); }
-    if (join().length > max) {
-      const d2 = desc.filter((w) => !/^[A-Z][A-Z'&.\-]*$/.test(w));
+    const long = () => join().length > max;
+    // ① 꾸밈 낱말
+    const gone = [];
+    for (const f of NAME_FILLERS) {
+      for (let i = 0; i < desc.length && long(); ) {
+        if (FILLER_ONLY.test(desc[i]) && desc[i].includes(f)) { gone.push(desc[i]); desc.splice(i, 1); } else i++;
+      }
+      if (!long()) break;
+    }
+    if (gone.length) steps.push(`꾸밈 낱말 뺌(${gone.join(', ')})`);
+    // ② 나머지 설명 낱말 (영문 스타일명은 ③에서)
+    let cut = 0;
+    for (;;) {
+      if (!long()) break;
+      const ko = desc.map((w, i) => (isStyle(w) ? -1 : i)).filter((i) => i >= 0);
+      if (ko.length <= 2) break;
+      desc.splice(ko.length > 3 ? ko[1] : ko[0], 1); cut++;
+    }
+    if (cut) steps.push(`설명 ${cut}낱말 뺌`);
+    // ③ 영문 스타일명
+    if (long()) {
+      const d2 = desc.filter((w) => !isStyle(w));
       if (d2.length !== desc.length) { desc = d2; steps.push('영문 이름 뺌'); }
     }
-    let cut = 0;
-    while (join().length > max && desc.length > 2) { desc.splice(desc.length > 3 ? 1 : 0, 1); cut++; } // 마지막엔 첫 낱말도 뺌
-    if (cut) steps.push(`설명 ${cut}낱말 뺌`);
-    if (join().length > max) { steps.push('끝을 자름'); return { text: join().slice(0, max).trim(), steps, cut: true }; }
+    // ④ 시즌
+    if (seas.length && long()) { seas = []; steps.push('시즌 뺌'); }
+    if (long()) { steps.push('끝을 자름'); return { text: join().slice(0, max).trim(), steps, cut: true }; }
     return { text: join(), steps };
   }
   const SEASON_START = { SS: 3, FW: 9 }; // 시즌 시작월
@@ -269,5 +291,5 @@
     return m;
   }
 
-  return { CONDS, ROUNDS, FIELDS, INPUT_HEAD, MALL_COLS, OPTIONAL_COLS, shortenName, BRAND_COLS, CAT_COLS, priceOf, condOk, build, buildOne, indexRules, readItems, checkRules, mallToRow, rowToMall, toNum };
+  return { CONDS, ROUNDS, FIELDS, INPUT_HEAD, MALL_COLS, OPTIONAL_COLS, NAME_FILLERS, shortenName, BRAND_COLS, CAT_COLS, priceOf, condOk, build, buildOne, indexRules, readItems, checkRules, mallToRow, rowToMall, toNum };
 });
