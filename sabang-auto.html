@@ -108,6 +108,14 @@
   .more-batches:hover { color:var(--accent); border-color:var(--accent); }
   .fold-btn { margin-left:auto; padding:3px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--muted); font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
   .fold-btn:hover { color:var(--accent); border-color:var(--accent); }
+  /* 12-10 차수 여러 개 골라 한 번에 지우기 */
+  .brow { display:flex; gap:6px; align-items:flex-start; }
+  .brow > .batch { flex:1; min-width:0; }
+  .brow .pick { width:16px; height:16px; margin-top:12px; flex:none; accent-color:var(--bad); cursor:pointer; }
+  .pickbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0 0 8px; padding:8px 10px; border:1px solid var(--bad-line); background:var(--bad-soft); border-radius:8px; font-size:12.5px; font-weight:700; }
+  .pickbar button { padding:4px 10px; border-radius:6px; border:1px solid var(--line); background:#fff; font:inherit; font-size:12px; cursor:pointer; }
+  .pickbar button.del { margin-left:auto; border-color:var(--bad); background:var(--bad); color:#fff; }
+  .purged { margin-top:10px; font-size:12.5px; padding:8px 12px; border-radius:8px; background:#f3f5f4; color:var(--muted); }
   .fold-btn.zip-btn { color:var(--accent); }
   .fold-btn.zip-btn + .fold-btn { margin-left:0; }
   .fold-btn:disabled { opacity:.6; cursor:wait; }
@@ -380,6 +388,8 @@
   let me = null, batches = [], current = null, filter = 'all';
   // 12-10 접기: 차수 목록 8개씩, 「사진팀 원본」「미니PC 결과」 접힘 상태는 이 브라우저에 기억
   const LIST_STEP = 8; let showAllBatches = false;
+  const PC_BUSY = ['downloaded', 'checked', 'approved_register', 'registered', 'approved_extra', 'approved_send']; // 서버도 같은 목록으로 지우기를 거절
+  const picked = new Set();
   const FOLD_KEY = 'sabangAuto.fold';
   const getFold = () => { try { return JSON.parse(localStorage.getItem(FOLD_KEY)) || {}; } catch (x) { return {}; } };
   const setFold = (k, v) => { const f = getFold(); f[k] = v; try { localStorage.setItem(FOLD_KEY, JSON.stringify(f)); } catch (x) {} };
@@ -400,6 +410,7 @@
     BAD_PRICE:'가격 설정 값이 올바르지 않습니다. 쇼핑몰·계정, 배수(0.1~5), 상태를 확인해 주세요. 확정·협의표는 배수가 있어야 합니다.',
     BAD_TYPE:'사진(jpg·png·webp·gif)과 엑셀(xlsx·xls·csv)만 올릴 수 있습니다.',
     KEEP_RECORD:'미니PC가 가져갔거나 사방넷 등록까지 간 차수는 기록 보존을 위해 지울 수 없습니다.',
+    PC_BUSY:'미니PC가 지금 처리 중인 차수라 지울 수 없습니다. 「■ 중지」로 멈춘 뒤 다시 지워 주세요.',
     STILL_UPLOADING:'다른 화면(다른 PC)에서 이 차수에 아직 파일을 올리는 중입니다. 마지막 파일이 올라가고 1분 30초 뒤에 다시 눌러 주세요.',
     ALREADY_REGISTERED:'사방넷 등록까지 한 차수는 처음부터 다시 돌릴 수 없습니다 (중복 등록·입고 방지). 「몰별 설정부터 다시」를 쓰거나 새 차수로 올려 주세요.',
     NOT_RUNNING:'미니PC가 처리 중인 차수가 아니라 멈출 것이 없습니다. 새로 불러오기를 눌러 주세요.',
@@ -913,7 +924,14 @@
     // 12-10: 8개씩만 보여 주고 나머지는 「이전 차수 더 보기」 (열어 둔 차수는 항상 보임)
     const list = showAllBatches ? all : all.filter((b, i) => i < LIST_STEP || (current && current.id === b.id));
     const hidden = all.length - list.length;
-    $('#batches').innerHTML = list.length ? list.map((b) => b.stage === 'sent' && !(current && current.id === b.id) ? `
+    for (const id of [...picked]) if (!batches.some((b) => b.id === id && !PC_BUSY.includes(b.stage))) picked.delete(id);
+    const pickBox = (b) => PC_BUSY.includes(b.stage)
+      ? `<input type="checkbox" class="pick" disabled title="미니PC가 처리 중이라 지금은 지울 수 없습니다" aria-label="${esc(b.id)} 선택 불가">`
+      : `<input type="checkbox" class="pick" data-pick="${esc(b.id)}" ${picked.has(b.id) ? 'checked' : ''} aria-label="${esc(b.id)} 지울 차수로 선택">`;
+    const bar = picked.size ? `<div class="pickbar" role="region" aria-label="선택한 차수"><span>${picked.size}개 선택</span>
+        <button type="button" data-pickact="all">보이는 차수 모두 선택</button><button type="button" data-pickact="none">선택 해제</button>
+        <button type="button" class="del" data-pickact="delete">선택한 ${picked.size}개 지우기</button></div>` : '';
+    $('#batches').innerHTML = list.length ? bar + list.map((b) => `<div class="brow">${pickBox(b)}` + (b.stage === 'sent' && !(current && current.id === b.id) ? `
       <button class="batch slim" data-id="${esc(b.id)}" aria-current="false" title="${esc(b.id)} · 송신 완료 (눌러서 열기)">
         <div class="slim-row"><span class="name">${esc(b.id)}</span><span class="fin">✓ 송신 완료 · ${when(b.updatedAt)}</span></div>
       </button>` : `
@@ -922,18 +940,51 @@
         <div class="meta"><span class="stage-tag ${TAGCLS[KIND[b.stage]]}">${LABEL[b.stage]}</span><span>${esc(b.updatedBy)} · ${when(b.updatedAt)}</span></div>
         ${b.stage === 'sent' ? `<div class="fin">✓ 송신 완료 · ${when(b.updatedAt)}</div>` : ['registered', 'extra_ready', 'approved_extra', 'extra_set', 'approved_send'].includes(b.stage) ? `<div class="fin">✓ 사방넷 등록 완료</div>` : ''}
         ${miniRail(b.stage)}
-      </button>`).join('')
+      </button>`) + '</div>').join('')
       + (hidden > 0 ? `<button class="more-batches" data-act="moreBatches">이전 차수 ${hidden}개 더 보기 ▼</button>`
         : showAllBatches && all.length > LIST_STEP ? `<button class="more-batches" data-act="lessBatches">최근 ${LIST_STEP}개만 보기 ▲</button>` : '')
       : `<div class="empty">${filter === 'all' ? '아직 올린 차수가 없습니다.<br>위의 <b>폴더로 새 차수 올리기</b>로 시작하세요.' : '이 단계의 차수가 없습니다.'}</div>`;
   }
+  $('#batches').addEventListener('change', (e) => {
+    const c = e.target.closest('input[data-pick]'); if (!c) return;
+    c.checked ? picked.add(c.dataset.pick) : picked.delete(c.dataset.pick); drawList();
+  });
   $('#batches').addEventListener('click', (e) => {
+    const pa = e.target.closest('[data-pickact]');
+    if (pa) {
+      const a = pa.dataset.pickact;
+      if (a === 'all') for (const x of $('#batches').querySelectorAll('input[data-pick]')) picked.add(x.dataset.pick);
+      if (a === 'none') picked.clear();
+      if (a === 'delete') return deletePicked();
+      return drawList();
+    }
     const m = e.target.closest('.more-batches'); if (m) { showAllBatches = m.dataset.act === 'moreBatches'; drawList(); return; }
     const b = e.target.closest('.batch'); if (b) openBatch(b.dataset.id);
   });
   document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
     filter = c.dataset.f; showAllBatches = false; document.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', x === c)); drawList();
   }));
+
+  // 12-10: 체크한 차수를 단계와 상관없이 한 번에 지움 (미니PC 처리 중인 차수는 서버가 거절)
+  async function deletePicked() {
+    const ids = [...picked]; if (!ids.length) return;
+    const pick = ids.map((id) => batches.find((b) => b.id === id)).filter(Boolean);
+    const reg = pick.filter((b) => ['registered', 'extra_ready', 'approved_extra', 'extra_set', 'approved_send', 'sent'].includes(b.stage) || wasRegistered(b));
+    const typed = prompt(`아래 ${pick.length}개 차수의 사진·엑셀·미니PC 결과·기록을 모두 지웁니다. 되살릴 수 없습니다.\n\n`
+      + pick.map((b) => `· ${b.id} (${LABEL[b.stage]})`).join('\n')
+      + (reg.length ? `\n\n⚠ 이 중 ${reg.length}개는 사방넷 등록까지 간 차수입니다. 툴킷 기록만 지워지고 사방넷 상품·쇼핑몰 송신은 그대로 남습니다.` : '')
+      + `\n\n지우려면  삭제  라고 입력하세요.`);
+    if (typed === null) return;
+    if (typed.trim() !== '삭제') return say('「삭제」라고 입력해야 지워집니다. 아무것도 지우지 않았습니다.');
+    const fail = [];
+    for (const b of pick) {
+      try { await api('/api/batches/' + encodeURIComponent(b.id) + '?force=1', { method:'DELETE' }); setExpect(b.id, []); upFailed.delete(b.id); upFiles.delete(b.id); picked.delete(b.id); }
+      catch (x) { fail.push(`${b.id} — ${x.message}`); }
+    }
+    await loadList();
+    if (current && !batches.some((b) => b.id === current.id)) { current = null; $('#detail').innerHTML = '<div class="empty">왼쪽에서 차수를 고르세요.</div>'; drawList(); }
+    say(fail.length ? `${pick.length - fail.length}개 지웠고 ${fail.length}개는 못 지웠습니다.\n${fail.join('\n')}` : `${pick.length}개 차수를 지웠습니다.`, fail.length ? '' : 'ok');
+  }
 
   // ---- 상세 ----
   async function openBatch(id) {
@@ -1074,6 +1125,7 @@
         <button class="btn" id="pickFiles" style="margin-top:6px">파일 고르기</button> <button class="btn" id="pickDir" style="margin-top:6px">폴더 고르기</button>
         <input type="file" id="inFiles" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.xlsx,.xls,.csv" class="hidden"><input type="file" id="inDir" webkitdirectory multiple class="hidden">
         ${progHtml(b.id)}</div>${upIssueHtml(b)}` : ''}
+      ${b.purged ? `<div class="purged">송신 끝나고 ${b.purged.days}일이 지나 사진·변환 엑셀 ${b.purged.files}개(${kb(b.purged.bytes)})를 ${when(b.purged.at)}에 자동으로 지웠습니다. 기록·미니PC 결과·사이트 파일은 남아 있습니다.</div>` : ''}
       <div class="files">
         ${foldSection('src', '사진팀 원본', `${src.length}개 · ${kb(src.reduce((s, f) => s + f.size, 0))}`, treeHtml(src, editable), !editable)}
         ${foldSection('out', '미니PC 결과', `${out.length}개`, treeHtml(out, false), false,
