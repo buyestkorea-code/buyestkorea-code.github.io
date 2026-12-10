@@ -1833,7 +1833,7 @@ function loadJob(id){
     setInfoRows(m.infoRows||null);
     restoreTpl(m);
     fieldKeys().forEach(function(k){ fld(k).value=(m.fields&&m.fields[k])||''; });
-    $('size').value=m.size||''; $('table').value=m.table||''; gridSet(gridFromText()); $('zoom').checked=false; $('bgwhite').checked=m.bgwhite!==false; $('aicut').checked=!!m.aicut;
+    $('size').value=m.size||''; $('table').value=m.table||''; gridSet(gridFromText()); $('zoom').checked=false; $('bgwhite').checked=false; $('aicut').checked=!!m.aicut;
     $('xName').textContent=(state.xl.brand||state.xl.origin||state.xl.material)?'✔ (보관된 작업) 브랜드 '+(state.xl.brand||'?')+' · 제조국 '+(state.xl.origin||'?')+' · 소재 '+(state.xl.material||'?'):'';
     state.photos=[]; var i=0, list=m.photos||[];
     function next(){ if(i>=list.length) return Promise.resolve(); var p=list[i++];
@@ -1878,7 +1878,7 @@ function loadJobColor(id){
     setInfoRows(m.infoRows||null);
     restoreTpl(m);
     fieldKeys().forEach(function(k){ fld(k).value=(m.fields&&m.fields[k])||''; });
-    $('size').value=m.size||''; $('table').value=m.table||''; gridSet(gridFromText()); $('zoom').checked=!!m.zoom; $('bgwhite').checked=m.bgwhite!==false; $('aicut').checked=!!m.aicut;
+    $('size').value=m.size||''; $('table').value=m.table||''; gridSet(gridFromText()); $('zoom').checked=!!m.zoom; $('bgwhite').checked=false; $('aicut').checked=!!m.aicut;
     $('xName').textContent=(state.xl.brand||state.xl.origin||state.xl.material)?'✔ (불러온 작업) 브랜드 '+(state.xl.brand||'?')+' · 제조국 '+(state.xl.origin||'?')+' · 소재 '+(state.xl.material||'?'):'';
     clearForColor(); mark();
     colorSrc={name:m.pname||'',color:(m.fields&&m.fields['색상'])||'',fname:(m.fields&&m.fields['상품명'])||''};
