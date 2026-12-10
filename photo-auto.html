@@ -1569,9 +1569,22 @@ $('dl').addEventListener('click',function(){
 });
 /* 다른 팀에 넘기는 컷: 첫 사진 → _0012(960×1280)·_01_(1000×1000), 둘째 사진(없으면 첫 사진) → _02_(1000×1000)
    상품 가장자리를 잘라낸 뒤, 1000×1000 캔버스에서 긴 쪽이 cutW % 가 되는 배율을 정하고 그 배율을 960×1280 에도 똑같이 쓴다(캔버스를 넘으면 그때만 줄임). 흰 캔버스 가운데에 놓는다 */
+/* 사진 테두리(바깥 2px)의 90% 이상이 흰색이 아니면 '배경 없이 꽉 찬 사진'으로 본다 */
+function fullBleed(c){
+  var w=c.width,h=c.height; if(w<8||h<8) return false;
+  var x=c.getContext('2d',{willReadFrequently:true}), n=0, dark=0;
+  [x.getImageData(0,0,w,2).data,x.getImageData(0,h-2,w,2).data,x.getImageData(0,0,2,h).data,x.getImageData(w-2,0,2,h).data].forEach(function(d){
+    for(var i=0;i<d.length;i+=4){ n++; if(d[i]<235||d[i+1]<235||d[i+2]<235) dark++; }
+  });
+  return dark/n>=0.9;
+}
 function cutCanvas(p,cw,ch,pid){
   var src=loadImg(p.url).then(function(im){ var c0=adjustCanvas(toWhiteCanvas(im),p.adj); return p.raw?{c:c0}:cleanBg(c0,p); });
   return src.then(function(rr){ var c=rr.c;
+    if(fullBleed(c)){ /* 흰 배경 없이 화면을 꽉 채운 사진(확대컷 등): 여백 없이 캔버스를 꽉 채우고 넘치는 쪽만 가운데 기준으로 자른다 */
+      var fk=Math.max(cw/c.width,ch/c.height), sw=Math.min(c.width,Math.round(cw/fk)), sh=Math.min(c.height,Math.round(ch/fk));
+      return resizeFrom(c,Math.round((c.width-sw)/2),Math.round((c.height-sh)/2),sw,sh,cw,ch);
+    }
     var b=trimBox(c), bw=b[2]-b[0], bh=b[3]-b[1], pc=Math.max(50,Math.min(100,parseInt($(pid||'cutW').value,10)||90))/100;
     var kBase=Math.min(1000*pc/bw,1000*pc/bh);                       /* 기준: 1000×1000 */
     var k=Math.min(kBase,cw*pc/bw,ch*pc/bh), w=Math.max(1,Math.round(bw*k)), h=Math.max(1,Math.round(bh*k));
