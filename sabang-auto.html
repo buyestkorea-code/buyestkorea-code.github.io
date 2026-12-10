@@ -108,6 +108,9 @@
   .more-batches:hover { color:var(--accent); border-color:var(--accent); }
   .fold-btn { margin-left:auto; padding:3px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--muted); font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
   .fold-btn:hover { color:var(--accent); border-color:var(--accent); }
+  .fold-btn.zip-btn { color:var(--accent); }
+  .fold-btn.zip-btn + .fold-btn { margin-left:0; }
+  .fold-btn:disabled { opacity:.6; cursor:wait; }
   .fold-shut { padding:8px 12px; border:1px dashed var(--line); border-radius:10px; color:var(--muted); font-size:12.5px; }
   @media (max-width: 640px) {
     .rail { grid-template-columns:1fr; }
@@ -1036,10 +1039,10 @@
       : fs.map((f) => fileRow(f, canDel)).join('')).join('') + '</div>';
   }
   // 12-10 접기: 제목 오른쪽 「접기/펼치기」. 처음엔 사진팀 원본만 접힘(파일을 고칠 수 있는 단계에선 펼침), 누르면 이 브라우저에 기억
-  function foldSection(key, title, sub, body, shutByDefault) {
+  function foldSection(key, title, sub, body, shutByDefault, extraBtn = '') {
     const saved = getFold()[key], shut = saved === undefined ? shutByDefault : saved;
     return `<h3>${title} <span class="muted small">${sub}</span>
-        <button type="button" class="fold-btn" data-fold="${key}" aria-expanded="${!shut}">${shut ? '펼치기 ▼' : '접기 ▲'}</button></h3>
+        ${extraBtn}<button type="button" class="fold-btn" data-fold="${key}" aria-expanded="${!shut}">${shut ? '펼치기 ▼' : '접기 ▲'}</button></h3>
       <div data-foldbox="${key}"${shut ? ' hidden' : ''}>${body}</div>
       <div class="fold-shut" data-foldnote="${key}"${shut ? '' : ' hidden'}>접혀 있습니다. 「펼치기」를 누르면 파일 목록이 보입니다.</div>`;
   }
@@ -1073,7 +1076,8 @@
         ${progHtml(b.id)}</div>${upIssueHtml(b)}` : ''}
       <div class="files">
         ${foldSection('src', '사진팀 원본', `${src.length}개 · ${kb(src.reduce((s, f) => s + f.size, 0))}`, treeHtml(src, editable), !editable)}
-        ${foldSection('out', '미니PC 결과', `${out.length}개`, treeHtml(out, false), false)}
+        ${foldSection('out', '미니PC 결과', `${out.length}개`, treeHtml(out, false), false,
+          out.length ? `<button type="button" class="fold-btn zip-btn" data-act="zipOut" title="미니PC 결과 ${out.length}개를 폴더 그대로 zip 하나로 받습니다">한 번에 받기 (zip)</button>` : '')}
         <h3>기록</h3>
         <ul class="history">${(b.history || []).slice().reverse().map((h) => `<li><time>${when(h.at)}</time><span><b>${esc(h.by)}</b> · ${esc((me && me.stages && me.stages[h.to]) || h.to)}${h.note ? ' — ' + esc(h.note) : ''}</span></li>`).join('')}</ul>
         ${['uploading', 'uploaded', 'needs_fix', 'stocked'].includes(b.stage) ? `<div class="row" style="margin-top:16px"><button class="btn danger" data-act="delBatch">이 차수 통째로 지우기</button><span class="muted small">원본·결과·기록이 모두 지워지고 되살릴 수 없습니다.${wasRegistered(b) ? ' <b>사방넷에 이미 올라간 상품은 지워지지 않으니 사방넷에서 따로 확인하세요.</b>' : ''}</span></div>` : ''}
@@ -1542,6 +1546,7 @@
         if (t.dataset.area === 'src') forgetExpect(current.id, (p) => p === nfc(t.dataset.path));
         say('파일을 지웠습니다.', 'ok'); return openBatch(current.id);
       }
+      if (act === 'zipOut') return await zipOut(t);
       if (act === 'upRetry') return await retryUploads(current.id);
       if (act === 'upForget') {
         if (!confirm('빠진 파일을 일부러 뺀 것이라면 「확인」을 누르세요.\n이 PC에 남은 「올려야 할 파일 목록」을 지우고, 지금 서버에 있는 파일만으로 진행합니다.')) return;
@@ -1665,6 +1670,26 @@
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     }
+  }
+  // 12-10: 미니PC 결과 전체를 폴더 구조 그대로 zip 하나로 (4개씩 나눠 받음)
+  async function zipOut(btn) {
+    const b = current, files = b.files.filter((f) => f.area === 'out');
+    if (!files.length) return;
+    const label = btn.textContent; btn.disabled = true;
+    try {
+      await loadLib('assets/libs/jszip-3.10.1.min.js');
+      const zip = new JSZip(); let done = 0;
+      for (let i = 0; i < files.length; i += 4) {
+        await Promise.all(files.slice(i, i + 4).map(async (f) => {
+          const r = await api(`/api/files/${encodeURIComponent(b.id)}/out/${encPath(f.path)}`);
+          zip.file(f.path, await r.blob());
+          btn.textContent = `받는 중 ${++done}/${files.length}`;
+        }));
+      }
+      btn.textContent = '묶는 중…';
+      saveBlob(await zip.generateAsync({ type:'blob' }), `${b.id.replace(/[\\/:*?"<>|]/g, '_')}_미니PC결과_${stamp()}.zip`);
+      say(`미니PC 결과 ${files.length}개를 zip 하나로 받았습니다.`, 'ok');
+    } finally { btn.disabled = false; btn.textContent = label; }
   }
   $('#pvClose').onclick = () => $('#preview').close();
 
