@@ -31,6 +31,34 @@
     '바이마분류_일본어': '바이마 분류 일본어 (예: レディース ダウンジャケット)',
   };
   const SEASON_RE = /^(?:\d{2}(?:SS|FW)|\d+주년)/;
+
+  // 상품명 글자수 제한 (12-10 사장님: GS shop·필웨이 50자). 넘을 때만 아래 순서로 줄임 — 품번(끝 영문·숫자)은 절대 안 자름
+  //  ① 앞의 시즌(26FW)·N주년 빼기 → ② 영문 스타일명(대문자 낱말, 예: ELIZAVETA) 빼기
+  //  → ③ 설명 낱말을 앞에서 둘째 것부터 하나씩 빼기(상품 종류·색상 = 끝 두 낱말은 남김, 첫 낱말은 맨 나중에) → ④ 그래도 길면 끝을 자르고 경고
+  function shortenName(name, max) {
+    const src = String(name || '').replace(/\s+/g, ' ').trim();
+    if (!max || src.length <= max) return { text: src, steps: [] };
+    const head = (src.match(/^(?:\[[^\]]*\]\s*)+/) || [''])[0].trim(); // 앞의 [브랜드] 는 그대로 둠
+    const t = src.slice(head.length).trim().split(' '), steps = [], pre = head ? [head] : [];
+    while (t.length && (t[0] === '키즈' || (t[0] === '여성' && pre[pre.length - 1] === '키즈'))) pre.push(t.shift());
+    let j = t.length;
+    while (j > 0 && /^[A-Za-z0-9/\-.+]+$/.test(t[j - 1])) j--;
+    let model = t.slice(j), desc = t.slice(0, j);
+    if (!/\d/.test(model.join(' '))) { model = []; desc = t.slice(); }
+    let seas = [];
+    if (desc.length && /^(?:\d{2}(?:SS|FW)|\d+주년)$/.test(desc[0])) seas = [desc.shift()];
+    const join = () => pre.concat(seas, desc, model).join(' ');
+    if (seas.length && join().length > max) { seas = []; steps.push('시즌 뺌'); }
+    if (join().length > max) {
+      const d2 = desc.filter((w) => !/^[A-Z][A-Z'&.\-]*$/.test(w));
+      if (d2.length !== desc.length) { desc = d2; steps.push('영문 이름 뺌'); }
+    }
+    let cut = 0;
+    while (join().length > max && desc.length > 2) { desc.splice(desc.length > 3 ? 1 : 0, 1); cut++; } // 마지막엔 첫 낱말도 뺌
+    if (cut) steps.push(`설명 ${cut}낱말 뺌`);
+    if (join().length > max) { steps.push('끝을 자름'); return { text: join().slice(0, max).trim(), steps, cut: true }; }
+    return { text: join(), steps };
+  }
   const SEASON_START = { SS: 3, FW: 9 }; // 시즌 시작월
 
   const toNum = (v) => {
@@ -136,6 +164,15 @@
           cell['상품명'] = t.replace(/\s+/g, ' ').trim();
         }
       }
+      if (r.maxLen) {
+        // 상품명을 따로 안 넣는 몰은 사방넷 상품명 그대로가 나가므로, 길 때만 줄인 상품명을 넣음
+        const cur = cell['상품명'] != null ? cell['상품명'] : name;
+        if (cur.length > r.maxLen) {
+          const s = shortenName(cur, r.maxLen);
+          cell['상품명'] = s.text;
+          if (s.cut) warns.push(`${r.mall}: 상품명이 ${r.maxLen}자를 넘어 줄여도 안 들어가 끝을 잘랐음(${cur.length}자) → 승인 전에 확인`);
+        }
+      }
       if (r.certVal && condOk(r.certCond, name, today)) cell['인증번호'] = r.certVal;
       if (skip) { warns.push(`${r.mall}: ${skip} → 이 몰은 뺌`); continue; }
       if (Object.keys(cell).length) res[r.mall] = cell;
@@ -192,8 +229,9 @@
         for (const k of (m.nameTpl.match(/\{([^{}]+)\}/g) || [])) if (!(k.slice(1, -1) in FIELDS)) e.push(`${at}: 상품명 형식의 ${k}는 쓸 수 없는 칸입니다`);
         if (!m.nameCond) e.push(`${at}: 상품명 형식이 있으면 상품명 대상도 골라야 합니다`);
       }
+      if (m.maxLen != null && !(Number.isInteger(m.maxLen) && m.maxLen >= 10 && m.maxLen <= 200)) e.push(`${at}: 상품명 최대 글자수는 10~200 사이 정수여야 합니다`);
       if (m.certVal && !m.certCond) e.push(`${at}: 인증번호 값이 있으면 인증번호 대상도 골라야 합니다`);
-      if (m.use && !m.mult && !m.nameTpl && !m.certVal) e.push(`${at}: 사용(Y)인데 넣을 값(배수·상품명·인증번호)이 하나도 없습니다`);
+      if (m.use && !m.mult && !m.nameTpl && !m.certVal && !m.maxLen) e.push(`${at}: 사용(Y)인데 넣을 값(배수·상품명·글자수 제한·인증번호)이 하나도 없습니다`);
     });
     const bn = new Set();
     r.brands.forEach((b, i) => { if (!b.name) e.push(`브랜드 ${i + 2}행: 사방넷 브랜드명이 비었습니다`); else if (bn.has(b.name)) e.push(`브랜드 ${i + 2}행: 「${b.name}」이 두 번 있습니다`); bn.add(b.name); });
@@ -203,14 +241,15 @@
   }
 
   // ---- 규칙 ↔ 엑셀 행 ----
-  const MALL_COLS = ['쇼핑몰(사방넷 이름)', '사용', '판매가 배수', '끝자리', '판매가 하한', '상품명 대상', '상품명 형식', '바꿀 말', '브랜드 안 붙이는 브랜드', '인증번호 대상', '인증번호 값', '메모'];
+  const MALL_COLS = ['쇼핑몰(사방넷 이름)', '사용', '판매가 배수', '끝자리', '판매가 하한', '상품명 대상', '상품명 형식', '바꿀 말', '브랜드 안 붙이는 브랜드', '인증번호 대상', '인증번호 값', '메모', '상품명 최대 글자수'];
+  const OPTIONAL_COLS = ['상품명 최대 글자수']; // 12-10 추가: 옛 규칙 엑셀에는 없어도 됨
   const BRAND_COLS = ['사방넷 브랜드명', '영문 표기', '국문 표기'];
   const CAT_COLS = ['사방넷 상품분류', '바이마 분류', '바이마 분류(일본어)'];
   const keyOf = (obj, label) => { for (const [k, v] of Object.entries(obj)) if (v === label) return k; return null; };
   function mallToRow(m) {
     return [m.mall, m.use ? 'Y' : 'N', m.mult ?? '', ROUNDS[m.round] || '', m.minBase || '', CONDS[m.nameCond || ''] === '없음' ? '' : CONDS[m.nameCond] || '',
       m.nameTpl || '', (m.replace || []).map(([a, b]) => `${a}>${b}`).join('; '), (m.noBrand || []).join(', '),
-      m.certCond ? CONDS[m.certCond] : '', m.certVal || '', m.memo || ''];
+      m.certCond ? CONDS[m.certCond] : '', m.certVal || '', m.memo || '', m.maxLen || ''];
   }
   function rowToMall(row, at, errs) {
     const s = (i) => String(row[i] ?? '').trim();
@@ -226,8 +265,9 @@
     if (s(9)) { const k = keyOf(CONDS, s(9)); if (k === null) errs.push(`${at}: 인증번호 대상 「${s(9)}」는 목록에 없습니다`); else m.certCond = k; }
     if (s(10)) m.certVal = s(10);
     if (s(11)) m.memo = s(11);
+    if (s(12)) { const v = toNum(s(12)); if (!Number.isInteger(v)) errs.push(`${at}: 상품명 최대 글자수 「${s(12)}」가 정수가 아닙니다`); else m.maxLen = v; }
     return m;
   }
 
-  return { CONDS, ROUNDS, FIELDS, INPUT_HEAD, MALL_COLS, BRAND_COLS, CAT_COLS, priceOf, condOk, build, buildOne, indexRules, readItems, checkRules, mallToRow, rowToMall, toNum };
+  return { CONDS, ROUNDS, FIELDS, INPUT_HEAD, MALL_COLS, OPTIONAL_COLS, shortenName, BRAND_COLS, CAT_COLS, priceOf, condOk, build, buildOne, indexRules, readItems, checkRules, mallToRow, rowToMall, toNum };
 });
