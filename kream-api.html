@@ -702,7 +702,7 @@
     <div id="mtRecent"></div>
     <div class="mt-only" id="mtOnly" hidden></div>
     <div class="chips" id="mtChips" role="tablist" aria-label="후보 있고 없음"></div>
-    <form class="cx-search" id="mtFilter"><input class="kin" type="search" id="mtQ" placeholder="상품명 · 크림 모델번호" aria-label="연결할 상품 검색"><button class="kb pri" type="submit">검색</button></form>
+    <form class="cx-search" id="mtFilter"><input class="kin" type="search" id="mtQ" placeholder="상품명 · 크림 모델번호" aria-label="연결할 상품 검색"><button class="kb pri" type="submit">검색</button><button class="kb sm" type="button" id="mtXl" title="지금 고른 칸(추천 품번 있음·추천 없음·사이즈 맞추기·전체)과 검색어의 상품을 전부 엑셀로 받아요. 20개씩 읽어서 1~2분 걸려요">엑셀로 받기</button></form>
     <div id="mtBody"><div class="empty">불러오는 중이에요…</div></div>
     <button class="btn more" type="button" id="mtMore" hidden></button>
   </div>
@@ -2733,6 +2733,27 @@
     var g=e.target; if(!g||g.tagName!=='IMG') return;
     if(g.dataset.full){ var full=g.dataset.full; delete g.dataset.full; g.src=full; } else g.parentNode.textContent='사진 없음';
   }
+  // 12-11 2. 수동 연결 엑셀: 크림 상품 × 후보 우리 품번 한 줄씩(후보 없으면 상품만 한 줄). 서버가 20개씩만 줘서 1~2분 걸린다.
+  $('mtXl').addEventListener('click',function(){
+    var tab=MT.tab||'cand', TN={cand:'추천있음',none:'추천없음',size:'사이즈맞추기',all:'전체'};
+    xlRun(this,function(p){ return {action:'match_list',tab:tab,q:MT.q,page:p}; },function(rows){
+      var out=[];
+      rows.forEach(function(p){
+        var opts=(p.options||[]).map(function(o){ return o.option_name+'('+o.asks+')'; }).join(', ');
+        var conf=(p.confirmed||[]).map(function(c){ return c.style_raw+(c.width?' '+c.width:''); }).join(', ');
+        var base=[xlNum(p.kream_product_id),p.model||'',p.name_kr||'',+p.bids||0,opts,conf];
+        var cs=p.candidates||[];
+        if(!cs.length) out.push(base.concat(['','','','','','','','','','']));
+        cs.forEach(function(c){
+          var af=c.after;
+          out.push(base.concat([c.style_raw||c.style_norm,c.name||'',MTR[c.rule]||c.rule||'',+c.total_qty||0,xlNum(c.site_price),af?+af.keep||0:'',af?+af.target||0:'',af?+af.review||0:'',+c.linked_pid?+c.linked_pid:'',c.width||'']));
+        });
+      });
+      xlSave('수동 연결','크림_수동연결_'+(TN[tab]||tab),['크림 상품번호','크림 모델번호','크림 상품명','걸린 입찰 수','크림 옵션(입찰 수)','이미 연결된 우리 품번','후보 우리 품번','후보 상품명','찾은 방법','후보 우리 재고','사이트 판매가','연결하면 유지','연결하면 취소 대상','재고 모름','다른 크림 상품에 연결됨','발볼'],
+        out,[12,18,36,10,40,18,18,36,16,10,12,10,12,9,14,6]);
+      if(rows.length) toast('크림 상품 '+nf(rows.length)+'개를 받았어요.');
+    });
+  });
   $('mtChips').addEventListener('click',function(e){ var c=e.target.closest('[data-mtt]'); if(!c) return; MT.tab=c.dataset.mtt; MT.pid=0; MT.page=1; if(MT.counts) mtCounts(MT.counts); $('mtBody').innerHTML='<div class="empty">불러오는 중이에요…</div>'; mtReload(); });
   $('mtFilter').addEventListener('submit',function(e){ e.preventDefault(); MT.pid=0; MT.q=$('mtQ').value.trim(); MT.page=1; $('mtBody').innerHTML='<div class="empty">찾는 중이에요…</div>'; mtReload(); });
   $('mtMore').addEventListener('click',function(){
