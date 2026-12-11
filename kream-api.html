@@ -199,6 +199,9 @@
   .cx-search{display:flex;gap:10px;margin:0 0 14px;} .cx-search .kin{max-width:360px;}
   .cx-sub{margin:-4px 0 14px;display:flex;gap:10px;align-items:center;} .cx-sub select{height:36px;border:1px solid #e4e4e7;border-radius:10px;padding:0 10px;background:#fff;font:inherit;font-size:14px;}
   .cx-sub[hidden]{display:none;}
+  .cx-grp{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin-left:6px;} .cx-grp input{width:16px;height:16px;}
+  .cxg-opts{display:flex;flex-wrap:wrap;gap:6px;} .cxg-opt{display:inline-flex;gap:4px;align-items:baseline;border:1px solid #e4e4e7;border-radius:8px;padding:3px 8px;font-size:13px;background:#fff;} .cxg-opt b{color:#b42318;} .cxg-opt .pr2{color:#71717a;font-size:12px;} .cxg-opt.one b{color:#3f3f46;}
+  .cxg-sum{margin-top:6px;font-size:12.5px;color:#71717a;}
   .cx-hero{border:2px solid #18181b;} .cx-hero h2{font-size:22px;} .cx-hero h2 b{color:#c2261a;font-size:30px;margin-left:6px;} .cx-hero .finfo{margin-bottom:0;} .cx-hero .cx-warn{margin:0 0 10px;}
   .cx-help{margin-top:14px;} .cx-help summary{cursor:pointer;font-weight:600;margin-bottom:10px;}
   .adm-t{display:none;} /* 12-07 다섯 단계를 모두 보여 주므로 관리 화면 전환은 쓰지 않음 */
@@ -637,7 +640,7 @@
     <div class="hd"><h2>입찰 목록 <b class="g num" id="cxTotal"></b></h2><button class="kb sm" type="button" id="cxXl" title="지금 조건(칩·검색어)에 나온 줄 전체를 엑셀 파일로 받아요">엑셀로 받기</button></div>
     <div class="chips" id="cxChips" role="tablist" aria-label="판정"></div>
     <div class="cx-sub" id="cxSub" hidden><label for="cxReason">비교 못 한 이유</label>
-      <select id="cxReason"><option value="">전체</option></select></div>
+      <select id="cxReason"><option value="">전체</option></select><label class="cx-grp"><input type="checkbox" id="cxGrp" checked> 크림 상품별로 묶어 보기</label></div>
     <form class="cx-search" id="cxFilter"><input class="kin" type="search" id="cxQ" placeholder="품번 · 상품명 입력" aria-label="품번 또는 상품명 검색"><button class="kb pri" type="submit">검색</button></form>
     <p class="fstat" id="cxDelStat" role="status" aria-live="polite"></p>
     <div class="selbar" id="cxSelbar" hidden><span id="cxSelN"></span><button class="mini del" type="button" id="cxSelGo">선택한 입찰 취소</button><button class="mini" type="button" id="cxSelClr">선택 해제</button></div>
@@ -2080,7 +2083,7 @@
      [입찰 취소]도 요청만 넣고, 서버의 취소 워커가 크림에서 그 입찰을 지운다(되살릴 수 없음).
      [우리 품번 연결]은 우리 DB 의 연결만 바꾸고, 서버가 그 상품의 줄을 바로 다시 판정한다. */
   var CX={verdict:null,reason:'',q:'',page:1,rows:[],total:0,sum:null,job:null,timer:null,seq:0,link:null,lseq:0,
-    sel:{},pick:[],watch:{},res:{done:0,failed:0,unknown:0},dtimer:null,dsince:0,dbusy:false};
+    sel:{},pick:[],watch:{},res:{done:0,failed:0,unknown:0},dtimer:null,dsince:0,dbusy:false,grp:true,groups:[],gtotal:0,gbids:0};
   var CXMAX=100;
   /* 취소 기록: 읽기만 한다. 처음 5줄, 더 보기로 50줄씩(최대 500). */
   var CXL={status:'',q:'',limit:5,seq:0};
@@ -2150,6 +2153,8 @@
   function cxTargetView(){ return CX.verdict==='target'||CX.verdict==='zero'||CX.verdict==='excess'; }
   /* 요약과 지금 펼쳐 둔 쪽까지를 다시 읽는다. 아직 취소할 수 있는 선택은 남긴다. */
   function cxRefresh(){
+    if(cxGrouped()) return cxSummary().then(function(){ var pages=CX.page; CX.page=1;
+      return cxGList(false).then(function loop(){ if(CX.page<pages&&CX.groups.length<CX.gtotal){ CX.page++; return cxGList(true).then(loop); } }); }).catch(cxFail);
     return cxSummary().then(function(){
       var seq=++CX.seq, pages=CX.page, all=[];
       function get(p){
@@ -2165,7 +2170,44 @@
       return get(1);
     }).catch(cxFail);
   }
+  /* 12-11 '아직 비교 못 함'은 크림 상품별로 묶어 본다: 같은 상품이 사이즈·입찰마다 여러 줄로 나뉘지 않게. 연결은 상품 단위라 한 번이면 된다. */
+  function cxGrouped(){ return CX.verdict==='review'&&CX.grp; }
+  function cxGList(append){
+    var seq=++CX.seq;
+    return api({action:'cancel_groups',verdict:'review',reason:CX.reason,q:CX.q,page:CX.page,per_page:30}).then(function(j){
+      if(seq!==CX.seq) return;
+      CX.groups=append?CX.groups.concat(j.groups):j.groups; CX.gtotal=j.products; CX.gbids=j.bids;
+      CX.rows=[]; CX.groups.forEach(function(g){ CX.rows=CX.rows.concat(g.rows); }); CX.total=CX.rows.length;
+      if(!append) CX.sel={}; cxRows();
+    });
+  }
+  function cxGRows(){
+    if(!CX.groups.length){ $('cxBody').innerHTML='<tr><td colspan="8"><div class="empty">'+(CX.q?'검색 결과가 없어요.<br>품번이나 상품명을 다르게 입력해 보세요.':'여기에 해당하는 입찰이 없어요.')+'</div></td></tr>'; }
+    else $('cxBody').innerHTML=CX.groups.map(function(g){
+      var pid=+g.kream_product_id, r=g.rows[0]||{}, why=cxWhy(r);
+      var dup=g.opts.filter(function(o){ return o.n>1; }), dupN=dup.reduce(function(a,o){ return a+o.n-1; },0);
+      var link=pid?'<button type="button" class="mini'+(g.reason==='unlinked'||g.reason==='unconfirmed'?' pri':'')+'" data-cxl="'+pid+'">'+(g.reason==='unlinked'?'우리 품번 연결':(g.reason==='unconfirmed'?'연결 확인':'연결 보기'))+'</button>':'';
+      if(pid&&(g.reason==='size_none'||g.reason==='size_many')) link+='<button type="button" class="mini pri" data-cxsz="'+pid+'">사이즈 맞추기</button>';
+      var can=g.rows.filter(cxPickable), busy=g.rows.filter(cxBusy).length, done=g.rows.filter(function(x){ return x.del_status==='done'; }).length, bad=g.rows.filter(function(x){ return x.del_status==='failed'||x.del_status==='unknown'; }).length;
+      var del=can.length?'<button type="button" class="mini del" data-cxgd="'+pid+'">이 상품 입찰 '+nf(can.length)+'건 취소</button>':'';
+      var st=(busy?'<div class="cx-delst run">취소 처리 중 '+nf(busy)+'건</div>':'')+(done?'<div class="cx-delst done">취소됨 '+nf(done)+'건</div>':'')+(bad?'<div class="cx-delst bad">취소 실패·확인 필요 '+nf(bad)+'건</div>':'');
+      var opts='<div class="cxg-opts">'+g.opts.map(function(o){ return '<span class="cxg-opt'+(o.n>1?'':' one')+'">'+kOptH(o.option_name)+' <b>'+nf(o.n)+'건</b><span class="pr2">'+(o.min===null?'':nf(o.min)+(o.max!==o.min?'~'+nf(o.max):'')+'원')+'</span></span>'; }).join('')+'</div>'
+        +'<div class="cxg-sum">사이즈 '+nf(g.opts.length)+'개 · 입찰 '+nf(g.bids)+'건'+(dupN?' · <b style="color:#b42318">같은 사이즈에 겹친 입찰 '+nf(dupN)+'건</b>':'')+'</div>';
+      return '<tr><td class="ck"></td><td><span class="big" style="font-size:14px">'+esc(g.name_kr||g.style_code)+'</span><span class="code">'+esc(g.style_code)+'</span>'
+        +(g.style_raw?'<div class="why2">우리 품번 '+esc(g.style_raw)+'</div>':'')
+        +(pid?'<div class="why2"><a class="kid" href="https://kream.co.kr/products/'+pid+'" target="_blank" rel="noopener">크림 '+pid+'</a></div>':'')+'</td>'
+        +'<td colspan="5">'+opts+'</td>'
+        +'<td><span class="st warn">아직 비교 못 함</span>'+(why?'<div class="why2">'+esc(why)+'</div>':'')+st+(link||del?'<div class="cx-act">'+link+del+'</div>':'')+'</td></tr>';
+    }).join('');
+    $('cxTotal').textContent=CX.sum&&CX.sum.scanned_at?'상품 '+nf(CX.gtotal)+'개 · 입찰 '+nf(CX.gbids)+'건':'';
+    $('cxMore').hidden=CX.groups.length>=CX.gtotal;
+    if(!$('cxMore').hidden) $('cxMore').textContent='상품 더 보기 ('+nf(CX.gtotal-CX.groups.length)+'개 남음)';
+    cxSelRender();
+    var waiting=false; CX.rows.forEach(function(r){ if(cxBusy(r)){ CX.watch[+r.ask_id]=true; waiting=true; } });
+    if(waiting) cxDelWatch();
+  }
   function cxList(append){
+    if(cxGrouped()) return cxGList(append);
     var seq=++CX.seq;
     return api(cxQuery(CX.page)).then(function(j){
       if(seq!==CX.seq) return;                        // 늦게 온 이전 조건의 답은 버린다
@@ -2190,6 +2232,7 @@
     return m?'<div class="cx-delst '+m[0]+'">'+m[1]+(r.del_error&&m[0]==='bad'?'<span>'+esc(r.del_error)+'</span>':'')+'</div>':'';
   }
   function cxRows(){
+    if(cxGrouped()) return cxGRows();
     if(!CX.rows.length){
       var msg=!CX.sum||!CX.sum.scanned_at?'아직 목록이 없어요.<br>재고가 갱신되면 서버가 만들어요. 바로 보려면 지금 다시 확인을 눌러 주세요.':(CX.q?'검색 결과가 없어요.<br>품번이나 상품명을 다르게 입력해 보세요.':(CX.verdict==='target'||CX.verdict==='zero'||CX.verdict==='excess'?'지금 뺄 입찰이 없어요.<br>품번이 연결되지 않은 상품은 <b>아직 비교 못 함</b>에 있어요.':'여기에 해당하는 입찰이 없어요.'));
       $('cxBody').innerHTML='<tr><td colspan="8"><div class="empty">'+msg+'</div></td></tr>';
@@ -2311,6 +2354,7 @@
       .catch(function(e){ $('cxGo').disabled=false; toast(e.message); });
   });
   $('cxChips').addEventListener('click',function(e){ var c=e.target.closest('[data-cx]'); if(!c) return; CX.verdict=c.dataset.cx; CX.reason=''; CX.page=1; cxChips(); cxList(false).catch(cxFail); });
+  $('cxGrp').addEventListener('change',function(){ CX.grp=this.checked; CX.page=1; cxList(false).catch(cxFail); });
   $('cxReason').addEventListener('change',function(){ CX.reason=this.value; CX.page=1; cxList(false).catch(cxFail); });
   $('cxFilter').addEventListener('submit',function(e){ e.preventDefault(); CX.q=$('cxQ').value.trim(); CX.page=1; cxList(false).catch(cxFail); });
   $('cxMore').addEventListener('click',function(){ CX.page++; cxList(true).catch(function(e){ CX.page--; toast(e.message); }); });
@@ -2391,6 +2435,7 @@
   $('cxBody').addEventListener('click',function(e){
     var b=e.target.closest('[data-cxl]'); if(b){ cxdOpen(+b.dataset.cxl); return; }
     var z=e.target.closest('[data-cxsz]'); if(z){ mtOpenPid(+z.dataset.cxsz); return; }
+    var gd=e.target.closest('[data-cxgd]'); if(gd){ var g=CX.groups.filter(function(x){ return +x.kream_product_id===+gd.dataset.cxgd; })[0]; if(!g) return; var rs=g.rows.filter(cxPickable); if(rs.length>CXMAX){ toast('한 번에 '+CXMAX+'건까지 취소할 수 있어요. 먼저 '+CXMAX+'건을 취소하고 다시 눌러 주세요.'); rs=rs.slice(0,CXMAX); } cxdelOpen(rs); return; }
     var d=e.target.closest('[data-cxd]'); if(d) cxdelOpen(CX.rows.filter(function(r){ return +r.ask_id===+d.dataset.cxd; }));
   });
   $('cxBody').addEventListener('change',function(e){
