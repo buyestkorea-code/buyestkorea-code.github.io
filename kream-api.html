@@ -1274,7 +1274,7 @@
   function stateCell(r){
     var s=ST[r.status]||[r.status,'gray'], why='';
     if(r.status==='ambiguous'){ why=String(r.reason||'').indexOf('variant:')===0?'색상 접미사를 뗀 품번으로 찾은 후보예요':(String(r.reason||'').indexOf('multiple')===0?'같은 품번의 크림 상품이 여러 개예요':'후보가 애매해요'); }
-    else if(r.status==='nolist') why='1주가 지나면 자동 찾기 대상에 다시 들어가요';
+    else if(r.status==='nolist') why=(String(r.reason||'').indexOf('직원 확인')===0?String(r.reason).replace('직원 확인: 크림에 없음 ','직원이 확인함 ')+' · ':'')+'1주가 지나면 자동 찾기 대상에 다시 들어가요';
     else if(r.status==='mapped') why=r.source==='manual'?'직접 연결':'자동 연결';
     else if(r.status==='conflict') why=String(r.reason||'');
     return '<span class="st '+s[1]+'">'+s[0]+'</span>'+(why?'<div class="why2">'+esc(why)+'</div>':'');
@@ -1285,7 +1285,7 @@
   }
   function actions(r){
     var n=esc(r.style_norm), b=function(a,t,pri){ return '<button type="button" class="mini'+(pri?' pri':'')+'" data-ma="'+a+'" data-n="'+n+'">'+t+'</button>'; }, o='';
-    if(r.status==='ambiguous'){ if(+r.kream_product_id) o+=b('confirm','이 상품으로 확정',1); o+=b('manual','직접 연결')+b('requeue','다시 찾기'); }
+    if(r.status==='ambiguous'){ if(+r.kream_product_id) o+=b('confirm','이 상품으로 확정',1); o+=b('manual','직접 연결')+b('requeue','다시 찾기')+b('set_nolist','크림에 없음'); }
     else if(r.status==='nolist'){ o+=b('requeue','다시 찾기')+b('manual','직접 연결'); }
     else if(r.status==='unmapped'){ o+=b('manual','직접 연결'); }
     else if(r.status==='mapped'){ if(r.source!=='manual'&&+r.kream_product_id) o+=b('confirm','확정',1); o+=b('unmap','연결 해제'); }
@@ -1385,10 +1385,11 @@
   function act(a,n,btn){
     var r=findRow(n); if(!r) return;
     if(a==='manual'){ M.target=r; $('mpWho').innerHTML='<b>'+esc(r.brand||'')+'</b><br><span class="code">'+esc(r.style_raw)+'</span>'; $('mpId').value=''; $('mpErr').hidden=true; $('mpDlg').showModal(); $('mpId').focus(); return; }
+    if(a==='set_nolist' && !confirm('크림에서 직접 찾아봤는데 없는 상품인가요?\n\n'+(r.style_raw||n)+' 을(를) [크림에 없음]으로 옮겨요.\n1주가 지나면 자동 찾기 때 크림에서 다시 찾아봐요(크림에 새로 올라오면 그때 연결돼요).')) return;
     if(a==='unmap' && !confirm('이 품번의 크림 연결을 해제할까요?\n크림에 걸린 입찰은 그대로예요. 해제한 품번은 자동으로 다시 연결되지 않아요. 다시 연결하려면 [직접 연결]을 쓰세요.')) return;
     var req=a==='confirm'?{action:'set_manual',style_norm:n,kream_product_id:r.kream_product_id,product_code:r.product_code||undefined}:{action:a,style_norm:n};
     var tr=btn.closest('tr'); tr.classList.add('busy');
-    api(req).then(function(){ toast(a==='confirm'?'연결을 확정했습니다.':a==='requeue'?'자동 찾기 대상으로 돌려놨어요. 자동 찾기를 누르면 다시 찾아요.':'연결을 해제했습니다.'); return reload(); })
+    api(req).then(function(){ toast(a==='confirm'?'연결을 확정했습니다.':a==='requeue'?'자동 찾기 대상으로 돌려놨어요. 자동 찾기를 누르면 다시 찾아요.':a==='set_nolist'?'크림에 없음으로 옮겼어요. 1주 뒤 자동 찾기 때 다시 찾아봐요.':'연결을 해제했습니다.'); return reload(); })
       .catch(function(e){ tr.classList.remove('busy'); toast(e.message); });
   }
   document.addEventListener('click',function(e){
