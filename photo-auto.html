@@ -856,7 +856,11 @@ function subjectBox(c){
   function med(a){ a=a.slice().sort(function(p,q){return p-q;}); return a[a.length>>1]; }
   var mr=med(R), mg=med(G), mb=med(B), near=0;
   for(i=0;i<R.length;i++){ if((299*Math.abs(R[i]-mr)+587*Math.abs(G[i]-mg)+114*Math.abs(B[i]-mb))/1000<=24) near++; }
-  var uniform=near/R.length>=0.85, rr=uniform?mr:255, rg=uniform?mg:255, rb=uniform?mb:255, T=(uniform&&(299*mr+587*mg+114*mb)/1000<245)?26:13;
+  var uniform=near/R.length>=0.85;
+  /* 테두리가 밝고 '노란·베이지 빛'(채도 있음)이면 스튜디오 배경이 아니라 화면을 채운 아이보리·크림 원단이다(12-11 누라게 윈드브레이커 2625026061 001).
+     원단을 배경으로 보면 지퍼·그림자만 남기고 원단을 잘라 버리므로, 이때는 순백(255)을 배경으로 본다. 회색 배경(무채색)은 그대로 */
+  if(uniform&&(299*mr+587*mg+114*mb)/1000>=190&&Math.max(mr,mg,mb)-Math.min(mr,mg,mb)>=12) uniform=false;
+  var rr=uniform?mr:255, rg=uniform?mg:255, rb=uniform?mb:255, T=(uniform&&(299*mr+587*mg+114*mb)/1000<245)?26:13;
   function isFg(r,g,b){ return (299*Math.abs(r-rr)+587*Math.abs(g-rg)+114*Math.abs(b-rb))/1000>T; }
   var n=sw*sh, m=new Uint8Array(n), fg=0;
   for(i=0;i<n;i++){ if(isFg(d[i*4],d[i*4+1],d[i*4+2])){ m[i]=1; fg++; } }
