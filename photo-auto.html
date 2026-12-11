@@ -898,6 +898,10 @@ function subjectBox(c){
   if(ex1<0) return null;
   var bw=ex1-ex0+1, bh=ey1-ey0+1;
   if(bw*bh<w*h*0.03) return null;
+  /* 상품이 사진 네 변 중 셋 이상에 닿으면 화면을 채운 접사(디테일컷)다 — 한쪽 흰 띠만 잘라 내면 칸보다 납작해져
+     '가로 꽉 채우기'를 해도 정사각 칸이 안 찬다(12-11). 원본 그대로 쓴다 */
+  var e2=Math.max(2,Math.round(Math.max(w,h)*0.005)), touch=(ex0<=e2)+(ey0<=e2)+(ex1>=w-1-e2)+(ey1>=h-1-e2);
+  if(touch>=3) return [0,0,w,h];
   return [ex0,ey0,ex1+1,ey1+1];
 }
 function trimBoxRaw(c){
