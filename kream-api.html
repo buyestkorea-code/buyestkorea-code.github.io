@@ -454,7 +454,7 @@
 <details class="kflow" id="kflow">
   <summary><b>크림 업무 설명</b><span>위 메뉴 1 → 5 순서대로 하면 돼요 · 눌러서 펼치기</span></summary>
   <ol>
-    <li><div class="kh"><b>1. 자동 연결</b><i class="ok">자동</i><i class="hand">직원</i></div><p><em>자동 찾기</em>를 누르면 모델번호가 같은 크림 상품이 자동으로 연결돼요. <em>확인 필요</em>는 맞으면 <em>확정</em>, 틀린 연결은 <em>연결 해제</em>.</p></li>
+    <li><div class="kh"><b>1. 자동 연결</b><i class="ok">자동</i><i class="hand">직원</i></div><p><em>자동 찾기</em>를 누르면 모델번호가 같은 크림 상품이 자동으로 연결돼요. <em>확인 필요</em>는 맞으면 <em>확정</em>, 틀린 연결은 <em>연결 해제</em>. 크림에서 직접 찾아봐도 없으면 <em>크림에 없음</em>을 눌러 빼요(매주 일요일 새벽 자동으로 다시 찾아봐요).</p></li>
     <li><div class="kh"><b>2. 수동 연결</b><i class="hand">직원</i></div><p>자동으로 안 붙은 크림 입찰 상품을 <em>사진·색상</em>으로 보고 우리 품번과 직접 연결해요. 사이즈 표기가 다른 것도 여기서 맞춰요.</p></li>
     <li><div class="kh"><b>3. 상품정보고시</b><i class="hand">직원</i></div><p>서버에 저장된 고시 목록으로 <em>고시가 없는 상품</em>만 엑셀로 만들어 줘요. ZIP은 판매자센터에서 새로 등록했을 때만 다시 올려요. 고시가 있어야 입찰돼요.</p></li>
     <li><div class="kh"><b>4. 입찰하기</b><i class="hand">직원</i></div><p>재고 목록에서 <em>송신 대기함에 담고</em>, 골라서 <em>선택 입찰 보내기</em>. 또는 맨 위 <em>자동 입찰</em>을 켜 두면 서버가 알아서 걸고·채우고·취소해요. 한 줄은 재고 1~5개면 1건, 6개 이상이면 3건이에요.</p></li>
@@ -1274,7 +1274,7 @@
   function stateCell(r){
     var s=ST[r.status]||[r.status,'gray'], why='';
     if(r.status==='ambiguous'){ why=String(r.reason||'').indexOf('variant:')===0?'색상 접미사를 뗀 품번으로 찾은 후보예요':(String(r.reason||'').indexOf('multiple')===0?'같은 품번의 크림 상품이 여러 개예요':'후보가 애매해요'); }
-    else if(r.status==='nolist') why=(String(r.reason||'').indexOf('직원 확인')===0?String(r.reason).replace('직원 확인: 크림에 없음 ','직원이 확인함 ')+' · ':'')+'1주가 지나면 자동 찾기 대상에 다시 들어가요';
+    else if(r.status==='nolist') why=(String(r.reason||'').indexOf('직원 확인')===0?String(r.reason).replace('직원 확인: 크림에 없음 ','직원이 확인함 ')+' · ':'')+'매주 일요일 새벽 자동으로 다시 찾아요(마지막 조회 1주 지난 것)';
     else if(r.status==='mapped') why=r.source==='manual'?'직접 연결':'자동 연결';
     else if(r.status==='conflict') why=String(r.reason||'');
     return '<span class="st '+s[1]+'">'+s[0]+'</span>'+(why?'<div class="why2">'+esc(why)+'</div>':'');
@@ -1324,8 +1324,8 @@
       $('findInfo').innerHTML='재고 있는 우리 품번 중 크림에서 아직 찾아보지 않은 품번이 <b class="num">'+nf(j.to_find)+'</b>개 있어요. 버튼을 누르면 서버가 크림에서 상품을 찾아 연결합니다. 크림에서 조회만 하고, 크림에는 아무것도 보내지 않아요.';
       FD.todo=j.to_find; FD.avg=+j.avg_sec||0.65;
       $('findAllInfo').innerHTML=j.to_find>0
-        ? '<b>전체 자동 찾기</b>: 아직 안 찾아본 <b class="num">'+nf(j.to_find)+'</b>개를 한꺼번에 찾아요. 예상 소요 시간은 <b>'+hm(j.to_find*FD.avg)+'</b>이에요(품번 1개당 약 '+FD.avg+'초). <b>이미 연결된 상품은 다시 찾지 않고</b>, 중간에 중단해도 그때까지 찾은 것은 남아요.'
-        : '<b>전체 자동 찾기</b>: 새로 찾을 품번이 없어요.';
+        ? '<b>전체 자동 찾기</b>: '+(j.recheck?'새 품번 <b class="num">'+nf(j.to_find-j.recheck)+'</b>개 + 다시 찾을 <b>크림에 없음</b>(마지막 조회 1주 지남) <b class="num">'+nf(j.recheck)+'</b>개, 모두 ':'아직 안 찾아본 ')+'<b class="num">'+nf(j.to_find)+'</b>개를 한꺼번에 찾아요. 예상 소요 시간은 <b>'+hm(j.to_find*FD.avg)+'</b>이에요(품번 1개당 약 '+FD.avg+'초). <b>이미 연결된 상품은 다시 찾지 않고</b>, 중간에 중단해도 그때까지 찾은 것은 남아요.<br><b>매주 일요일 새벽 0시 30분</b>에 서버가 이 전체 자동 찾기를 저절로 해요(최근 5일 안에 누군가 눌렀으면 건너뜀).'
+        : '<b>전체 자동 찾기</b>: 새로 찾을 품번이 없어요. <b>매주 일요일 새벽 0시 30분</b>에 서버가 저절로 다시 찾아요.';
       fdBtn(); note();
     });
   }
@@ -1385,11 +1385,11 @@
   function act(a,n,btn){
     var r=findRow(n); if(!r) return;
     if(a==='manual'){ M.target=r; $('mpWho').innerHTML='<b>'+esc(r.brand||'')+'</b><br><span class="code">'+esc(r.style_raw)+'</span>'; $('mpId').value=''; $('mpErr').hidden=true; $('mpDlg').showModal(); $('mpId').focus(); return; }
-    if(a==='set_nolist' && !confirm('크림에서 직접 찾아봤는데 없는 상품인가요?\n\n'+(r.style_raw||n)+' 을(를) [크림에 없음]으로 옮겨요.\n1주가 지나면 자동 찾기 때 크림에서 다시 찾아봐요(크림에 새로 올라오면 그때 연결돼요).')) return;
+    if(a==='set_nolist' && !confirm('크림에서 직접 찾아봤는데 없는 상품인가요?\n\n'+(r.style_raw||n)+' 을(를) [크림에 없음]으로 옮겨요.\n매주 일요일 새벽 자동 재조회 때 크림에서 다시 찾아봐요. 품번이 정확히 같은 크림 상품이 새로 올라오면 그때 자동으로 연결되고, 비슷한 후보만 나오면 확인 필요로 다시 오지 않아요.')) return;
     if(a==='unmap' && !confirm('이 품번의 크림 연결을 해제할까요?\n크림에 걸린 입찰은 그대로예요. 해제한 품번은 자동으로 다시 연결되지 않아요. 다시 연결하려면 [직접 연결]을 쓰세요.')) return;
     var req=a==='confirm'?{action:'set_manual',style_norm:n,kream_product_id:r.kream_product_id,product_code:r.product_code||undefined}:{action:a,style_norm:n};
     var tr=btn.closest('tr'); tr.classList.add('busy');
-    api(req).then(function(){ toast(a==='confirm'?'연결을 확정했습니다.':a==='requeue'?'자동 찾기 대상으로 돌려놨어요. 자동 찾기를 누르면 다시 찾아요.':a==='set_nolist'?'크림에 없음으로 옮겼어요. 1주 뒤 자동 찾기 때 다시 찾아봐요.':'연결을 해제했습니다.'); return reload(); })
+    api(req).then(function(){ toast(a==='confirm'?'연결을 확정했습니다.':a==='requeue'?'자동 찾기 대상으로 돌려놨어요. 자동 찾기를 누르면 다시 찾아요.':a==='set_nolist'?'크림에 없음으로 옮겼어요. 매주 일요일 새벽 자동으로 다시 찾아봐요.':'연결을 해제했습니다.'); return reload(); })
       .catch(function(e){ tr.classList.remove('busy'); toast(e.message); });
   }
   document.addEventListener('click',function(e){
@@ -1770,6 +1770,9 @@
 
   /* ---------- 화면 안 사용 설명서 ---------- */
   var HELP=[
+    ['[12/11 새로 바뀜] 확인 필요인데 크림에 없는 상품은? → [크림에 없음]','<b style="color:#b42318">1. 자동 연결 → 확인 필요</b> 줄마다 <b>[크림에 없음]</b> 버튼이 생겼어요.<br>가. 크림에서 <b>직접 찾아봐도 없는 상품</b>만 눌러요. 누르면 <b>크림에 없음</b> 칸으로 옮겨지고, 그 칸에 <b>직원이 확인함(아이디)</b>이 표시돼요.<br>나. 확실하지 않으면 누르지 마세요. 맞는 크림 상품이 있으면 <b>이 상품으로 확정</b> 또는 <b>직접 연결</b>을 써요.<br>다. 직원이 뺀 상품은 나중에 다시 찾을 때 <b>품번이 정확히 같은 크림 상품이 새로 올라온 경우에만</b> 자동으로 연결돼요. 비슷한 후보만 나오면 <b>확인 필요로 다시 오지 않아요.</b><br>라. 잘못 뺐으면 <b>크림에 없음</b> 칸에서 그 줄의 <b>다시 찾기</b> 또는 <b>직접 연결</b>을 눌러요.',1],
+    ['[12/11 새로 바뀜] 크림에 없음 상품은 다시 찾나요? → 매주 일요일 새벽 자동','<b style="color:#b42318">네. 매주 일요일 새벽 0시 30분</b>에 서버가 <b>전체 자동 찾기</b>를 저절로 해요(약 1~2시간, 크림에서 조회만 해요).<br>가. 대상: 새로 생긴 재고 품번 + <b>크림에 없음</b> 중 마지막으로 찾은 지 <b>1주가 지난 것</b>.<br>나. 크림에 새로 올라온 상품은 그때 자동으로 연결되고, 비슷한 후보가 생긴 상품은 <b>확인 필요</b>로 올라와요. <b>월요일 아침에 확인 필요 숫자를 한 번 봐 주세요.</b><br>다. 급하면 1. 자동 연결의 <b>[전체 자동 찾기]</b>를 직접 눌러도 같은 일을 해요(1주 지난 크림에 없음도 함께 찾음). 최근 5일 안에 누군가 눌렀으면 일요일 자동 실행은 건너뛰어요.<br>라. 찾는 동안에는 5. 품절 관리의 <b>지금 다시 확인</b>처럼 크림을 읽는 다른 작업이 잠깐 기다려요.',1],
+    ['[12/11 새로 바뀜] 목록을 엑셀로 받으려면? → [엑셀로 받기]','목록 오른쪽 위 <b>[엑셀로 받기]</b>를 누르면 <b>지금 고른 칸·검색어 그대로 전부</b>(더 보기 안 눌러도) 엑셀(.xlsx)로 받아요. 받는 동안 버튼에 %가 보여요.<br>가. <b>1. 자동 연결</b> 연결 목록 · <b>2. 수동 연결</b>(크림 상품 × 후보 품번 한 줄씩, 1~2분) · <b>4. 입찰하기</b> 재고 목록(약 40초) · <b>5. 품절 관리</b> 입찰 목록·취소 기록.<br>나. 서버에서 읽기만 해요. 크림에는 아무것도 보내지 않아요.',1],
     ['이 화면은 크림으로 무언가를 보내나요?','직원이 누른 <b>입찰 취소</b>와 <b>선택 입찰 보내기</b>, 그리고 4. 입찰하기의 <b>자동 입찰</b>이 켜져 있을 때 서버가 하는 입찰 등록·가격 수정·취소를 보내요. 자동 입찰이 꺼져 있으면 서버가 스스로 보내는 것은 없어요'],
     ['자동 입찰은 무엇인가요?','4. 입찰하기 맨 위 <b>자동 입찰</b>을 켜면 서버가 1분마다 알아서 해요.<br>가. 연결된 상품·사이즈마다 <b>목표 입찰 수</b>를 맞춰요: 재고 0 → 0건, 1~5개 → 1건, 6개 이상 → 3건. 모자라면 새로 걸고, 많으면 비싼 것부터 취소해요.<br>나. 가격은 <b>가격 기준</b>의 하한~상한 안에서 크림 최저가보다 내림 금액만큼 낮게 걸고, 시세가 바뀌면 <b>우리가 건 입찰만</b> 가격을 고쳐요. 판매자센터에서 미리 올린 입찰은 수량만 맞추고 가격은 그대로 둬요.<br>다. 팔리면 <b>그날 이카운트 재고</b>에 남아 있는 만큼 다시 목표 수까지 채워요. 크림에서 팔린 수량은 그날 이카운트에 꼭 입력해 주세요.<br>사람이 할 일은 <b>연결(1·2번)</b>과 <b>상품정보고시 등록(3번)</b>, 그리고 <b>켜기</b>뿐이에요. 켜고 끄기·브랜드 고르기·보류 풀기는 입찰 권한 계정만 할 수 있어요.'],
     ['자동 입찰을 브랜드별로 넓히려면?','상품 찾기에서 브랜드별로 돌릴 필요는 없어요. 연결은 평소처럼(자동 찾기·직접 연결) 해 두고, 자동 입찰 카드의 <b>브랜드 고르기</b>에서 적용할 브랜드만 체크해 저장하세요. 처음에는 연결·고시가 잘 된 브랜드 2~3개로 시작하고, <b>확인 필요</b> 목록이 줄어든 브랜드부터 하나씩 더해요. 아무것도 고르지 않으면 전체 브랜드예요.'],
@@ -1803,7 +1806,7 @@
     ['작업 내역 탭의 호출 기록','서버가 크림을 부른 기록이에요(어느 작업이, 언제, 무엇을, 결과가 어땠는지). 입찰 취소도 여기에 남아요. <b>잠금으로 막힌 것</b>이 0이 아니면 잠긴 쓰기(입찰 등록·가격 수정)를 누군가 시도한 거예요. 키·비밀번호는 기록에 남지 않아요.']
   ];
   $('btnHelp').addEventListener('click',function(){
-    $('helpBody').innerHTML=HELP.map(function(h,i){ return '<details'+(i===0?' open':'')+' style="border-bottom:1px solid #eee;padding:8px 0"><summary style="cursor:pointer;font-weight:600">'+h[0]+'</summary><p style="margin:6px 0 2px;line-height:1.6;font-size:13px">'+h[1]+'</p></details>'; }).join('');
+    $('helpBody').innerHTML=HELP.map(function(h,i){ return '<details'+(h[2]||i===0?' open':'')+' style="border-bottom:1px solid #eee;padding:8px 0'+(h[2]?';background:#fff6ed;border-left:4px solid #e8590c;padding-left:10px;margin:0 0 6px;border-radius:6px':'')+'"><summary style="cursor:pointer;font-weight:600">'+(h[2]?'<span style="display:inline-block;background:#e8590c;color:#fff;font-size:11.5px;font-weight:700;border-radius:4px;padding:1px 6px;margin-right:6px">새로 바뀜</span>':'')+h[0].replace(/^\[12\/11 새로 바뀜\] /,'')+'</summary><p style="margin:6px 0 2px;line-height:1.6;font-size:13px">'+h[1]+'</p></details>'; }).join('');
     $('dlgHelp').showModal();
   });
   /* 입찰 전 점검표(5항목): 한 줄을 대기함에 담기 전에 확인. 크림으로는 아무것도 보내지 않는다. */
