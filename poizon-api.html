@@ -47,7 +47,7 @@
       <p class="info">연결이 확정된 상품은 서버가 이카운트 재고를 보고 <b>재고 0 → 입찰 0, 1~5개 → 1, 6개 이상 → 3</b>으로 맞추고, 가격은 POIZON 자동추종(하한 아래로는 안 내려감)에 맡겨요. 직원은 <b>연결 확인</b>만 하면 됩니다.</p></div>
     <div class="card"><h2>지금 상태 <span class="g" id="aRunAt"></span></h2><p class="info">칸을 누르면 아래 목록이 그 줄만 보여요. 한 번 더 누르면 전체로 돌아가요.</p><div class="grid" id="aStats"></div></div>
     <div class="card"><h2>상품별 다음 할 일 <b class="g num" id="aTotal"></b></h2>
-      <div class="row" style="margin-bottom:10px"><div><label class="l" for="aQ">검색</label><input class="in" style="width:260px" id="aQ" type="search" placeholder="품번 · 상품명 · SKU"></div><button class="btn" id="aGo">검색</button></div>
+      <div class="row" style="margin-bottom:10px"><div><label class="l" for="aQ">검색</label><input class="in" style="width:260px" id="aQ" type="search" placeholder="품번 · 상품명 · SPU · SKU"></div><button class="btn" id="aGo">검색</button></div>
       <table><thead><tr><th>상품 / 옵션</th><th>다음 할 일</th><th class="r">이카운트 재고</th><th class="r">걸린 입찰</th><th class="r">자동추종 하한</th><th>마지막 송신</th></tr></thead><tbody id="aBody"></tbody></table>
       <p style="text-align:center"><button class="btn" id="aMore" hidden>더 보기</button></p></div>
     <div class="card"><h2>최근 송신 <span class="g" id="aCallSum"></span></h2>
@@ -123,7 +123,7 @@
         var btn=RV.mode==='done'?'<span class="code">'+esc(r.o_user)+' · '+tm(r.o_at)+'</span> <button class="btn sm" data-ov="clear" data-pid="'+esc(r.pid)+'">되돌리기</button>'
           :(r.status!=='AMBIGUOUS_SPU'?'<button class="btn sm pri" data-ov="confirm" data-pid="'+esc(r.pid)+'">맞음</button> ':'')+'<button class="btn sm" data-ov="exclude" data-pid="'+esc(r.pid)+'">제외</button>';
         var cls=r.status==='MATCHED'?'ok':(r.status==='EXCLUDED'?'bad':'warn');
-        return '<tr><td><b>'+esc(r.name||'')+'</b><div class="code">'+esc(r.article_raw)+' · 상품 '+esc(r.pid)+(r.brand_poizon?' · POIZON 브랜드 '+esc(r.brand_poizon):'')+(r.color_poizon?' · 색상 '+esc(r.color_poizon):'')+'</div></td><td>'+esc(r.reason)+'</td><td><span class="tag '+cls+'">'+esc(PST[r.status]||r.status)+'</span></td><td class="r num">'+nf(r.sizes)+'<div class="code">재고 있음 '+nf(r.in_stock)+'</div></td><td style="white-space:nowrap">'+btn+'</td></tr>';
+        return '<tr><td><b>'+esc(r.name||'')+'</b><div class="code">'+esc(r.article_raw)+' · 상품 '+esc(r.pid)+(r.spu_id?' · SPU '+esc(r.spu_id):'')+(r.brand_poizon?' · POIZON 브랜드 '+esc(r.brand_poizon):'')+(r.color_poizon?' · 색상 '+esc(r.color_poizon):'')+'</div></td><td>'+esc(r.reason)+'</td><td><span class="tag '+cls+'">'+esc(PST[r.status]||r.status)+'</span></td><td class="r num">'+nf(r.sizes)+'<div class="code">재고 있음 '+nf(r.in_stock)+'</div></td><td style="white-space:nowrap">'+btn+'</td></tr>';
       }).join(''):'<tr><td colspan="5"><div class="empty">'+(RV.mode==='todo'?'확인할 상품이 없어요.':'아직 처리한 상품이 없어요.')+'</div></td></tr>';
     }).catch(function(e){ toast(e.message); });
   }
@@ -161,7 +161,7 @@
         var held=r.hold_max!=null?'<div class="code" style="color:var(--amber)">판매 보류(이카운트 반영 대기) · 재고 '+nf(r.hold_max)+'개 이하가 되면 다시 올려요</div>':'';
         var lr=String(r.last_result||'').trim(), lk=lr.split(' ')[0], lm=lr.slice(lk.length).trim();
         var last=r.last_kind&&+r.last_write_at?esc(PK[r.last_kind]||r.last_kind)+' '+(lk==='ok'?'<span class="tag ok">성공</span>':'<span class="tag '+(lk==='blocked'?'':'bad')+'">'+esc(RES[lk]||lk)+'</span>'+(lm?'<div class="code">'+esc(lm)+'</div>':''))+'<div class="code">'+tm(r.last_write_at)+'</div>':'<span class="code">-</span>';
-        return '<tr><td><b>'+esc(r.name||'(상품 없음)')+'</b><div class="code">'+esc(r.article||'')+(r.size?' · '+esc(r.size):'')+' · SKU '+esc(r.sku_id)+'</div>'+held+'</td><td><span class="tag '+(PKC[r.plan_kind]||'')+'">'+esc(PK[r.plan_kind]||r.plan_kind)+'</span><div class="code">'+esc(r.plan_why||'')+'</div></td><td class="r num">'+(r.ecs_qty==null?'-':nf(r.ecs_qty))+'</td><td class="r num">'+(r.bid_qty==null?'-':nf(r.bid_qty)+'개<div class="code">'+usd(+r.bid_price)+(+r.bid_auto?' · 자동추종':'')+'</div>')+'</td><td class="r num">'+usd(r.follow_lowest==null?null:+r.follow_lowest)+'</td><td>'+last+'</td></tr>';
+        return '<tr><td><b>'+esc(r.name||'(상품 없음)')+'</b><div class="code">'+esc(r.article||'')+(r.size?' · '+esc(r.size):'')+(r.spu_id?' · SPU '+esc(r.spu_id):'')+' · SKU '+esc(r.sku_id)+'</div>'+held+'</td><td><span class="tag '+(PKC[r.plan_kind]||'')+'">'+esc(PK[r.plan_kind]||r.plan_kind)+'</span><div class="code">'+esc(r.plan_why||'')+'</div></td><td class="r num">'+(r.ecs_qty==null?'-':nf(r.ecs_qty))+'</td><td class="r num">'+(r.bid_qty==null?'-':nf(r.bid_qty)+'개<div class="code">'+usd(+r.bid_price)+(+r.bid_auto?' · 자동추종':'')+'</div>')+'</td><td class="r num">'+usd(r.follow_lowest==null?null:+r.follow_lowest)+'</td><td>'+last+'</td></tr>';
       }).join(''):'<tr><td colspan="6"><div class="empty">'+(A.kind||A.q?'조건에 맞는 SKU가 없어요.':'아직 자동 입찰 계획이 없어요. 서버에서 미리보기를 한 번 돌리면 채워져요.')+'</div></td></tr>';
     }).catch(function(e){ toast(e.message); });
   }
