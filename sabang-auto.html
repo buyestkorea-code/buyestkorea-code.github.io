@@ -971,7 +971,7 @@
       + (hidden > 0 ? `<button class="more-batches" data-act="moreBatches">이전 차수 ${hidden}개 더 보기 ▼</button>`
         : showAllBatches && all.length > LIST_STEP ? `<button class="more-batches" data-act="lessBatches">최근 ${LIST_STEP}개만 보기 ▲</button>` : '')
       + testToggle(nTest)
-      : testToggle(nTest) + `<div class="empty">${filter === 'all' ? '아직 올린 차수가 없습니다.<br>위의 <b>폴더로 새 차수 올리기</b>로 시작하세요.' : '이 단계의 차수가 없습니다.'}</div>`;
+      : `<div class="empty">${nTest && !showTests ? '진행 중인 실제 차수가 없습니다.<br>시험 차수는 아래 버튼으로 볼 수 있습니다.' : filter === 'all' ? '아직 올린 차수가 없습니다.<br>위의 <b>폴더로 새 차수 올리기</b>로 시작하세요.' : '이 단계의 차수가 없습니다.'}</div>` + testToggle(nTest);
   }
   function testToggle(n) {
     if (!n) return '';
