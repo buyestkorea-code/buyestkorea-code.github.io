@@ -1975,18 +1975,26 @@
         }),[36,18,18,12,14,14,11,10,9,10,24,34,14,30]);
     });
   });
-  // 5. 품절 관리 · 취소 기록 (서버가 최근 500건까지만 줌)
+  // 5. 품절 관리 · 취소 기록 — 500건씩 offset 으로 넘겨 전부(서버 12-11 offset 추가)
   $('cxLogXl').addEventListener('click',function(){
-    var btn=this;
-    xlLib().then(function(){ btn.disabled=true; return api({action:'ask_delete_log',status:CXL.status,q:CXL.q,limit:500}); }).then(function(j){
-      btn.disabled=false;
+    var btn=this, label=btn.textContent, all=[], seen={};
+    function next(){
+      return api({action:'ask_delete_log',status:CXL.status,q:CXL.q,limit:500,offset:all.length}).then(function(j){
+        var add=(j.rows||[]).filter(function(r){ if(seen[r.id]) return false; seen[r.id]=1; return true; });
+        all=all.concat(add);
+        if(j.total) btn.textContent='받는 중 '+Math.min(99,Math.floor(all.length*100/j.total))+'%';
+        if(all.length<j.total&&add.length) return next();
+        return j.total;
+      });
+    }
+    xlLib().then(function(){ btn.disabled=true; return next(); }).then(function(total){
+      btn.textContent=label; btn.disabled=false;
       var res=function(r){ return r.still_live?'아직 걸려 있음':({done:'취소 완료',failed:'취소 실패',unknown:'결과 확인 필요'}[r.status]||'처리 중'); };
       xlSave('취소 기록','크림_취소기록',['누른 시각','크림 상품명','크림 모델번호','크림 상품번호','크림 옵션','입찰가','입찰번호','누른 계정','결과','이 사이즈에 남은 입찰','오류'],
-        j.rows.map(function(r){ return [xlTime(r.requested_at),r.name_kr||'',r.style_code||'',xlNum(r.kream_product_id)||'',r.option_name||'',xlNum(r.price),'A-SN'+(+r.ask_id),r.requested_by||'',res(r),r.status==='done'?(+r.left_same_option||0):'',r.error||'']; }),[17,36,18,12,14,11,14,10,14,12,34]);
-      if(j.total>j.rows.length) toast('최근 '+nf(j.rows.length)+'건만 받았어요(전체 '+nf(j.total)+'건).');
-    }).catch(function(e){ btn.disabled=false; toast(e.message); });
+        all.map(function(r){ return [xlTime(r.requested_at),r.name_kr||'',r.style_code||'',xlNum(r.kream_product_id)||'',r.option_name||'',xlNum(r.price),'A-SN'+(+r.ask_id),r.requested_by||'',res(r),r.status==='done'?(+r.left_same_option||0):'',r.error||'']; }),[17,36,18,12,14,11,14,10,14,12,34]);
+      if(total>all.length) toast('받는 사이 새 기록이 생겨 '+nf(all.length)+'건만 받았어요(전체 '+nf(total)+'건). 다시 누르면 전부 받아요.');
+    }).catch(function(e){ btn.textContent=label; btn.disabled=false; toast(e.message); });
   });
-
   // 1. 자동 연결 · 연결 목록 엑셀(12-11)
   $('mpXl').addEventListener('click',function(){
     xlRun(this,function(p){ return {action:'list',status:M.status||'',q:M.q,page:p,per_page:100}; },function(rows){
