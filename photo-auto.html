@@ -1753,6 +1753,35 @@ function phCall(action,fields,file){
   if(file) fd.append('file',file,'f.jpg');
   return fetch(HIST_API,{method:'POST',body:fd});
 }
+/* 서버 트래픽 절감(12-12): 보관 사진·섬네일·결과 JPG는 이 브라우저 캐시에 한 번 받아 두고 다시 쓴다.
+   원본 사진은 key가 내용 기준이라 바뀌지 않고, 섬네일·JPG는 작업 수정시각(ver)을 키에 넣어 수정되면 새로 받는다. */
+var PH_CACHE='buyest-photo-hist-v1';
+function phCacheKey(kind,job,key,ver){ return 'https://ph-cache.local/'+kind+'/'+job+'/'+(key||'-')+'/'+(ver||0); }
+function phFileCached(kind,job,key,ver){
+  var fields={job:job,kind:kind}; if(key) fields.key=key;
+  var net=function(){ return phCall('file',fields).then(function(r){ return r.blob(); }); };
+  if(!window.caches) return net();
+  var ck=phCacheKey(kind,job,key,ver);
+  return caches.open(PH_CACHE).then(function(c){
+    return c.match(ck).then(function(hit){
+      if(hit) return hit.blob();
+      return net().then(function(b){
+        if(b && b.size && b.type.indexOf('image')===0) c.put(ck,new Response(b,{headers:{'Content-Type':b.type}})).catch(function(){});
+        return b;
+      });
+    });
+  }).catch(net);
+}
+/* 서버에서 지워진(30일 지난·삭제된) 작업의 캐시는 목록을 받을 때 같이 정리 */
+function phCachePrune(jobs){
+  if(!window.caches) return;
+  var live={}; jobs.forEach(function(it){ live[it.id]=it.updated; });
+  caches.open(PH_CACHE).then(function(c){ return c.keys().then(function(ks){ ks.forEach(function(rq){
+    var p=new URL(rq.url).pathname.split('/'); /* /kind/job/key/ver */
+    var kind=p[1], job=p[2], ver=p[4];
+    if(!(job in live) || (kind!=='photo' && String(live[job])!==ver)) c.delete(rq);
+  }); }); }).catch(function(){});
+}
 function phJson(action,fields,file){
   return phCall(action,fields,file).then(function(r){ return r.json(); }).then(function(j){ if(!j.ok) throw new Error(j.error||'서버 오류'); return j; });
 }
@@ -1793,7 +1822,12 @@ var HFOLD_KEY='buyest.photoauto.histFold.v1', HIST_SHOW=3;
 function hfGet(){ try{ return JSON.parse(localStorage.getItem(HFOLD_KEY)||'{}'); }catch(e){ return {}; } }
 function hfSet(o){ try{ localStorage.setItem(HFOLD_KEY,JSON.stringify(o)); }catch(e){} }
 /* 기본: 최근 3개만 보이고 나머지는 접힘. '목록 접기'를 누르면 목록 전체를 숨김(상태는 이 브라우저에 기억) */
+function loadVisibleThumbs(){
+  var box=$('histList'); if(box.style.display==='none') return;
+  [].forEach.call(box.querySelectorAll('.hrow'),function(r){ if(r._thumb && r.style.display!=='none') r._thumb(); });
+}
 function applyHistFold(){
+  setTimeout(loadVisibleThumbs,0);
   var box=$('histList'), rows=[].slice.call(box.querySelectorAll('.hrow')), st=hfGet(), allOpen=!!st.all, hidden=!!st.hide;
   var q=($('histQ').value||'').trim().toLowerCase().replace(/\s+/g,' '), terms=q?q.split(' '):[];
   var fb=$('histFold'); fb.textContent=hidden?'목록 펼치기 ▼':'목록 접기 ▲'; fb.setAttribute('aria-expanded',hidden?'false':'true');
@@ -1816,6 +1850,7 @@ function loadHistList(){
   phJson('list',{}).then(function(j){
     if(!j.jobs.length){ box.textContent='아직 보관된 작업이 없어요. 상세페이지를 만들면 자동으로 보관돼요.'; return; }
     if(j.ttl_hours) HIST_TTL_H=j.ttl_hours;
+    phCachePrune(j.jobs);
     box.innerHTML='';
     j.jobs.forEach(function(it){
       var d=document.createElement('div'); d.className='hrow';
@@ -1825,12 +1860,13 @@ function loadHistList(){
       d.dataset.q=[it.pname,it.code,it.actor,fmtTime(it.updated),(it.season?'시즌변경':'')].join(' ').toLowerCase();
       if(it.season){ var sb=document.createElement('em'); sb.className='hseason'; sb.textContent='시즌변경'; d.querySelector('b').insertBefore(sb,d.querySelector('b').firstChild); }
       d.querySelector('span').textContent=it.actor+' · '+fmtTime(it.updated)+' · 사진 '+it.photos+'장 · '+(it.bytes/1048576).toFixed(1)+'MB · '+fmtLeft(it.updated);
-      if(it.has_thumb) phCall('file',{job:it.id,kind:'thumb'}).then(function(r){return r.blob();}).then(function(b){ d.querySelector('img').src=URL.createObjectURL(b); });
+      /* 섬네일은 화면에 보이는 줄만 받는다(예전엔 접혀 있는 수백 줄까지 매번 전부 받았음) */
+      if(it.has_thumb) d._thumb=function(){ d._thumb=null; phFileCached('thumb',it.id,'',it.updated).then(function(b){ d.querySelector('img').src=URL.createObjectURL(b); }).catch(function(){}); };
       d.addEventListener('click',function(e){ var a=e.target.dataset&&e.target.dataset.a; if(!a) return;
         if(a==='load') loadJob(it.id);
         else if(a==='color') loadJobColor(it.id);
         else if(a==='del'){ if(confirm('이 작업을 서버에서 지울까요?\n'+(it.pname||''))) phJson('delete',{job:it.id}).then(function(){ if(state.job===it.id) state.job=''; loadHistList(); }).catch(function(er){ alert(er.message); }); }
-        else if(a==='jpg') phCall('file',{job:it.id,kind:'jpg'}).then(function(r){return r.blob();}).then(function(b){
+        else if(a==='jpg') phFileCached('jpg',it.id,'',it.updated).then(function(b){
           var u=URL.createObjectURL(b), l=document.createElement('a'); l.href=u; l.download=(it.code||'detail')+'_00.jpg'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){URL.revokeObjectURL(u);},3000); });
       });
       box.appendChild(d);
@@ -1852,7 +1888,7 @@ function loadJob(id){
     $('xName').textContent=(state.xl.brand||state.xl.origin||state.xl.material)?'✔ (보관된 작업) 브랜드 '+(state.xl.brand||'?')+' · 제조국 '+(state.xl.origin||'?')+' · 소재 '+(state.xl.material||'?'):'';
     state.photos=[]; var i=0, list=m.photos||[];
     function next(){ if(i>=list.length) return Promise.resolve(); var p=list[i++];
-      return phCall('file',{job:id,kind:'photo',key:p.key}).then(function(r){ return r.blob(); }).then(function(b){
+      return phFileCached('photo',id,p.key,0).then(function(b){
         if(b.type.indexOf('image')!==0) throw 0;
         var f=new File([b],p.name,{type:p.type||b.type,lastModified:p.lm||0}); var np={file:f,url:URL.createObjectURL(f),key:p.key,adj:p.adj||null,raw:!!p.raw}; state.photos.push(np); return isAdj(np.adj)?thumbOf(np,np.adj):null;
       }).catch(function(){ miss.push(p.name); }).then(next); }
