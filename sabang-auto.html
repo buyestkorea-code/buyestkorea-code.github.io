@@ -306,6 +306,47 @@
   #csvEd input.ce.changed { background:#fff8e1; border-color:var(--warn-line); }
   #csvEd tr.hit td { background:var(--bad-soft); }
   #csvEd footer { display:flex; gap:8px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); font-size:13px; }
+  /* 12-14 탭: 상품 등록 / 품절 */
+  .tabs { display:flex; gap:4px; margin:0 0 14px; border-bottom:2px solid var(--line); }
+  .tabs button { position:relative; bottom:-2px; padding:9px 18px 10px; border:0; border-bottom:2px solid transparent; background:none; color:var(--muted); font-size:15px; font-weight:800; }
+  .tabs button:hover { color:var(--ink); }
+  .tabs button[aria-selected=true] { color:var(--accent); border-bottom-color:var(--accent); }
+  .tabs .badge { display:inline-block; min-width:18px; margin-left:6px; padding:1px 6px; border-radius:999px; background:var(--warn); color:#fff; font-size:11px; font-weight:800; text-align:center; vertical-align:1px; }
+  body.tab-so #price, body.tab-so #extra, body.tab-so #app { display:none !important; }
+  body:not(.tab-so) #soView, #login:not(.hidden) ~ #soView, #login:not(.hidden) ~ .tabs { display:none; }
+  .so-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .so-headbtn { margin-left:auto; } .so-headbtn .btn { padding:6px 12px; font-size:12.5px; }
+  .so-rail { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; list-style:none; margin:0 0 14px; padding:0; }
+  .so-rail li { padding:8px 10px; border-radius:8px; background:#f1f4f2; border-top:3px solid var(--idle); font-size:12.5px; color:var(--muted); }
+  .so-rail li b { display:block; color:inherit; } .so-rail li span { font-size:11px; }
+  .so-rail li.on { border-top-color:var(--done); background:#f1faf3; color:var(--done); }
+  .so-rail li.now { border-top-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+  .so-alert { padding:11px 13px; border-radius:8px; background:var(--accent-soft); border:1px solid #b9dfd8; color:var(--ink); font-size:13.5px; line-height:1.6; margin:0 0 12px; }
+  .so-alert.bad { background:var(--bad-soft); border-color:var(--bad-line); color:var(--bad); }
+  .so-alert.ok { background:#f1faf3; border-color:#bfe3c9; }
+  .so-basis { margin:0 0 10px; font-size:12.5px; color:var(--muted); }
+  .so-group { border:1px solid var(--line); border-radius:10px; margin-bottom:8px; overflow:hidden; background:#fff; }
+  .so-ghead { display:flex; align-items:baseline; gap:10px; width:100%; padding:10px 13px; border:0; background:none; text-align:left; color:var(--ink); }
+  .so-ghead:disabled { cursor:default; color:var(--muted); }
+  .so-ghead b { font-size:14px; } .so-ghead i { margin-left:auto; font-style:normal; font-size:12px; font-weight:700; color:var(--muted); white-space:nowrap; }
+  .so-n { font-family:var(--mono); font-size:19px; font-weight:800; line-height:1; }
+  .so-note { font-size:12.5px; color:var(--muted); }
+  .so-group.go { border-color:#b9dfd8; } .so-group.go .so-n { color:var(--accent); }
+  .so-group.warn { border-color:var(--warn-line); } .so-group.warn .so-ghead:not(:disabled) { background:var(--warn-soft); } .so-group.warn .so-n { color:var(--warn); }
+  .so-wrap { max-height:420px; overflow:auto; border-top:1px solid var(--line); }
+  .so-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  .so-table th { position:sticky; top:0; background:#f6f8f6; text-align:left; padding:6px 10px; font-size:11.5px; color:var(--muted); white-space:nowrap; border-bottom:1px solid var(--line); }
+  .so-table td { padding:6px 10px; border-bottom:1px solid #eef2ef; vertical-align:top; }
+  .so-table .n { text-align:right; font-family:var(--mono); white-space:nowrap; }
+  .so-kind { display:inline-block; padding:1px 7px; border-radius:5px; background:#eef1f0; color:#4b5753; font-size:11px; font-weight:800; white-space:nowrap; }
+  .so-kind.out { background:var(--bad-soft); color:var(--bad); } .so-kind.all { background:var(--warn-soft); color:var(--warn); }
+  .so-actions { margin:12px 0 4px; }
+  .so-h3 { font-size:13px; margin:16px 0 6px; color:var(--muted); }
+  .so-files, .so-hist { list-style:none; margin:0; padding:0; font-size:12.5px; }
+  .so-files li { display:flex; gap:10px; align-items:baseline; padding:3px 0; }
+  .so-files button { border:0; background:none; padding:0; color:var(--accent); font-weight:700; text-align:left; word-break:break-all; } .so-files button:hover { text-decoration:underline; }
+  .so-hist li { display:flex; gap:8px; padding:3px 0; line-height:1.5; } .so-hist li span:first-child { font-family:var(--mono); color:var(--muted); white-space:nowrap; }
+  @media (max-width: 640px) { .so-rail { grid-template-columns:repeat(2,1fr); } }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 </style>
 </head>
@@ -330,6 +371,10 @@
   </div>
 </section>
 
+<div class="tabs" role="tablist" aria-label="사방넷 자동화 업무">
+  <button role="tab" id="tabReg" data-tab="reg" aria-selected="true" aria-controls="app">상품 등록</button>
+  <button role="tab" id="tabSo" data-tab="so" aria-selected="false" aria-controls="soView">품절<span class="badge hidden" id="soBadge"></span></button>
+</div>
 <section id="price" class="card price hidden" aria-labelledby="priceTitle"></section>
 <section id="extra" class="card price hidden" aria-labelledby="extraTitle"></section>
 
@@ -355,6 +400,8 @@
     <div class="empty">왼쪽에서 차수를 고르거나, <b>폴더로 새 차수 올리기</b>로 사진팀 차수 폴더를 통째로 올리세요.<br>폴더 이름이 그대로 차수 이름이 됩니다. (예: 6247차 막스마라 (269000))</div>
   </section>
 </div>
+
+<div id="soView" role="tabpanel" aria-labelledby="tabSo"></div>
 
 <dialog id="preview"><header><span id="pvName"></span><button class="btn" id="pvClose">닫기</button></header><div id="pvBody"></div></dialog>
 <dialog id="csvEd" aria-labelledby="ceTitle"><header><b id="ceTitle">사이트 파일 고치기</b><span class="muted small" id="ceFile"></span><button class="btn" id="ceClose">닫기</button></header>
@@ -441,6 +488,8 @@
     NOT_RUNNING:'미니PC가 처리 중인 차수가 아니라 멈출 것이 없습니다. 새로 불러오기를 눌러 주세요.',
     BAD_RULES:'규칙 값이 올바르지 않아 저장하지 않았습니다. 화면에 나온 확인할 곳을 고쳐 다시 올려 주세요.',
     STAFF_ONLY:'직원 로그인으로만 할 수 있습니다.',
+    WRONG_KIND:'품절 기록과 상품 등록 차수는 서로 다른 단계로 움직입니다. 화면을 새로고침(Ctrl+F5)해 주세요.',
+    NO_APPROVED_FILE:'승인할 반영 파일이 서버에 올라가지 않았습니다. 다시 「품절 승인」을 눌러 주세요.',
     NOT_EXTRA_SET:'몰별 설정을 마친 뒤 송신에서 막힌 차수만 「송신부터 다시」를 할 수 있습니다. 「몰별 설정부터 다시」를 눌러 주세요.',
     NO_EXTRA_RESULT:'몰별 설정 반영결과 파일이 없어 송신 단계로 갈 수 없습니다. 「몰별 설정부터 다시」를 눌러 주세요.',
     EXTRA_MISMATCH:'몰별 설정 반영결과에 사방넷 값과 다른 칸이 있어 송신 단계로 갈 수 없습니다. 「몰별 설정부터 다시」를 눌러 주세요.',
@@ -930,10 +979,37 @@
     if (ev === 'drop') onItemsFile(e.dataTransfer.files[0]);
   });
 
+  // ---- 12-14 탭: 상품 등록 / 품절 (품절 화면은 assets/sabang-soldout.js) ----
+  const SO_SRC = 'assets/sabang-soldout.js?v=20261214a', TAB_KEY = 'sabangAuto.tab';
+  let soBatches = [], soUi = null, soLoading = null;
+  function soSync() {
+    const n = soUi ? soUi.waiting() : soBatches.filter((b) => b.stage === 'so_fetched' || b.stage === 'needs_fix').length;
+    const bd = $('#soBadge'); bd.textContent = n || ''; bd.classList.toggle('hidden', !n); bd.title = n ? `사람 확인이 필요한 품절 기록 ${n}개` : '';
+    if (soUi) soUi.setList(soBatches);
+  }
+  function soOpen() {
+    if (soUi) return Promise.resolve();
+    return soLoading || (soLoading = loadLib(SO_SRC).then(() => {
+      soUi = window.SabangSoldout.mount($('#soView'), { api, say, esc, when, kb, loadLib, uploadId: UPLOAD_ID, pcInfo: () => pcInfo, reload: () => loadList() });
+      soSync();
+    }).catch((x) => { soLoading = null; say(x.message); }));
+  }
+  function setTab(t) {
+    const so = t === 'so';
+    document.body.classList.toggle('tab-so', so);
+    $('#tabReg').setAttribute('aria-selected', String(!so)); $('#tabSo').setAttribute('aria-selected', String(so));
+    try { localStorage.setItem(TAB_KEY, so ? 'so' : 'reg'); } catch (x) {}
+    if (so) soOpen();
+  }
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  try { if (localStorage.getItem(TAB_KEY) === 'so' || location.hash === '#so') setTab('so'); } catch (x) {}
+
   // ---- 목록 ----
   async function loadList() {
-    batches = (await (await api('/api/batches')).json()).batches;
-    drawList();
+    const all = (await (await api('/api/batches')).json()).batches;
+    batches = all.filter((b) => b.kind !== 'soldout');   // 12-14: 품절 기록은 「품절」 탭에만
+    soBatches = all.filter((b) => b.kind === 'soldout');
+    drawList(); soSync();
   }
   // 단계 이름 = '끝난 일'. 지금 진행 중인 칸은 그다음 칸 (업로드 중만 자기 칸)
   const nowIndex = (stage) => stage === 'needs_fix' ? 3 : stage === 'uploading' ? 0 : ORDER[stage] + 1;
