@@ -45,7 +45,8 @@ function leaves(list,out,path){
   });
   return out;
 }
-function textOf(l){ return l.text && typeof l.text.text==='string' ? l.text.text : ''; }
+/* \x03 = 포토샵의 Shift+Enter 줄바꿈. 그대로 두면 상품명에 └ 모양 글자로 남는다 */
+function textOf(l){ return l.text && typeof l.text.text==='string' ? l.text.text.replace(/\x03/g,'\n') : ''; }
 
 /* 값 글자 묶기: 툴킷이 저장한 PSD는 긴 값이 줄마다 다른 레이어다 — 왼쪽이 같고 위아래로 맞닿은 레이어를 한 덩어리로 본다
    (표의 서로 다른 줄은 간격이 떨어져 있어 묶이지 않는다) */
@@ -80,7 +81,7 @@ function readFields(texts){
     if(best && !out[x.k]){
       best.used=true; best.idx.forEach(function(i){ used[i]=1; });
       var v=best.idx.map(function(i){ return String(textOf(texts[i])).replace(/\r\n?|\n/g,'\n').trim(); }).join(x.k==='소재'?'\n':' ');
-      if(x.k==='상품명') v=v.replace(/\s*\n\s*/g,' ');
+      if(x.k!=='소재') v=v.replace(/\s*\n\s*/g,' ');
       out[x.k]=v.replace(/[ \t]+/g,' ').trim();
     }
   });
