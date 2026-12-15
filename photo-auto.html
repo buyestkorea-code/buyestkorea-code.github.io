@@ -1672,59 +1672,28 @@ function fullBleed(c){
   });
   return dark/n>=0.9;
 }
-function subjectCore(c,fr){
-  var w=c.width,h=c.height, k=Math.max(1,Math.max(w,h)/420), sw=Math.max(8,Math.round(w/k)), sh=Math.max(8,Math.round(h/k));
-  var t=document.createElement('canvas'); t.width=sw; t.height=sh; var tx=t.getContext('2d',{willReadFrequently:true}); tx.drawImage(c,0,0,sw,sh);
-  var d=tx.getImageData(0,0,sw,sh).data, m=new Uint8Array(sw*sh), n=0, x, y, i;
-  for(y=0;y<sh;y++) for(x=0;x<sw;x++){ i=y*sw+x;
-    if((299*(255-d[i*4])+587*(255-d[i*4+1])+114*(255-d[i*4+2]))/1000>13){ m[i]=1; n++; } }
-  if(!n||n>sw*sh*0.9) return null;
-  /* 체인·끈 같은 가는 부분을 지우고(열림 연산) 두툼한 본체(펜던트·참·로고판)만 남겨 그 상자를 구한다 */
-  var r=Math.max(2,Math.round(Math.max(sw,sh)*(fr||0.03))), W=2*r+1, S=new Int32Array((sw+1)*(sh+1)), E=new Uint8Array(sw*sh), S2=new Int32Array((sw+1)*(sh+1));
-  function box(A,x0,y0,x1,y1){ x0=Math.max(0,x0); y0=Math.max(0,y0); x1=Math.min(sw,x1); y1=Math.min(sh,y1); return A[y1*(sw+1)+x1]-A[y0*(sw+1)+x1]-A[y1*(sw+1)+x0]+A[y0*(sw+1)+x0]; }
-  for(y=0;y<sh;y++) for(x=0;x<sw;x++) S[(y+1)*(sw+1)+x+1]=m[y*sw+x]+S[y*(sw+1)+x+1]+S[(y+1)*(sw+1)+x]-S[y*(sw+1)+x];
-  for(y=r;y<sh-r;y++) for(x=r;x<sw-r;x++) if(box(S,x-r,y-r,x+r+1,y+r+1)===W*W) E[y*sw+x]=1;
-  for(y=0;y<sh;y++) for(x=0;x<sw;x++) S2[(y+1)*(sw+1)+x+1]=E[y*sw+x]+S2[y*(sw+1)+x+1]+S2[(y+1)*(sw+1)+x]-S2[y*(sw+1)+x];
-  var X0=sw,Y0=sh,X1=-1,Y1=-1;
-  for(y=0;y<sh;y++) for(x=0;x<sw;x++) if(box(S2,x-r,y-r,x+r+1,y+r+1)>0&&m[y*sw+x]){ if(x<X0)X0=x; if(x>X1)X1=x; if(y<Y0)Y0=y; if(y>Y1)Y1=y; }
-  if(X1<0) return null;
-  return [X0*w/sw, Y0*h/sh, (X1+1)*w/sw, (Y1+1)*h/sh];
+function fitWhole(c,cw,ch){ /* 사진 전체를 비율 그대로 캔버스에 맞춰(긴 변=캔버스) 한가운데에 놓는다. 자르지 않고, 남는 쪽은 흰 여백 */
+  var fk=Math.min(cw/c.width,ch/c.height), w=Math.max(1,Math.round(c.width*fk)), h=Math.max(1,Math.round(c.height*fk));
+  var o=document.createElement('canvas'); o.width=cw; o.height=ch; var x=o.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cw,ch);
+  x.imageSmoothingQuality='high'; x.drawImage(resizeFrom(c,0,0,c.width,c.height,w,h),Math.round((cw-w)/2),Math.round((ch-h)/2)); return o;
 }
 function cutCanvas(p,cw,ch,pid){
   var src=loadImg(p.url).then(function(im){ var c0=adjustCanvas(toWhiteCanvas(im),p.adj); return p.raw?{c:c0}:cleanBg(c0,p); });
   return src.then(function(rr){ var c=rr.c;
-    if(pid==='cutW2'){ /* _02: 추측 없이 고정 규칙 — 사진 전체를 비율 그대로 캔버스(1000×1000)에 꽉 맞춰(긴 변=1000) 한가운데에 놓는다. 자르지 않고, 남는 쪽은 흰 여백(12-15) */
-      var fk2=Math.min(cw/c.width,ch/c.height), w2=Math.max(1,Math.round(c.width*fk2)), h2=Math.max(1,Math.round(c.height*fk2));
-      var o2=document.createElement('canvas'); o2.width=cw; o2.height=ch; var x2=o2.getContext('2d'); x2.fillStyle='#fff'; x2.fillRect(0,0,cw,ch);
-      x2.imageSmoothingQuality='high'; x2.drawImage(resizeFrom(c,0,0,c.width,c.height,w2,h2),Math.round((cw-w2)/2),Math.round((ch-h2)/2)); return o2;
-    }
     if(fullBleed(c)){ /* 흰 배경 없이 화면을 꽉 채운 사진(확대컷 등): 여백 없이 캔버스를 꽉 채우고 넘치는 쪽만 가운데 기준으로 자른다 */
       var fk=Math.max(cw/c.width,ch/c.height), sw=Math.min(c.width,Math.round(cw/fk)), sh=Math.min(c.height,Math.round(ch/fk));
       return resizeFrom(c,Math.round((c.width-sw)/2),Math.round((c.height-sh)/2),sw,sh,cw,ch);
     }
-    var b=trimBox(c), bw=b[2]-b[0], bh=b[3]-b[1], pc=Math.max(50,Math.min(100,parseInt($(pid||'cutW').value,10)||90))/100;
+    var b=trimBox(c), bw=b[2]-b[0], bh=b[3]-b[1];
+    /* 상품이 사진 가장자리 두 변 이상에 닿아 있으면(체인·끈이 화면 밖으로 나간 주얼리, 가로로 꽉 찬 진주줄 등) 상품 상자로 가운데를 추측하지 않는다 —
+       사진 전체를 그대로 캔버스에 맞춰 가운데에 놓는다(12-15 사장님 확정). 흰 여백이 있는 일반 사진은 아래처럼 상품 가장자리를 잘라 맞춘다 */
+    var e2=Math.max(2,Math.round(Math.max(c.width,c.height)*0.005)), tch=(b[0]<=e2)+(b[1]<=e2)+(b[2]>=c.width-e2)+(b[3]>=c.height-e2);
+    if(tch>=2) return fitWhole(c,cw,ch);
+    var pc=Math.max(50,Math.min(100,parseInt($(pid||'cutW').value,10)||90))/100;
     var kBase=Math.min(1000*pc/bw,1000*pc/bh);                       /* 기준: 1000×1000 */
     var k=Math.min(kBase,cw*pc/bw,ch*pc/bh), w=Math.max(1,Math.round(bw*k)), h=Math.max(1,Math.round(bh*k));
     var r=resizeFrom(c,b[0],b[1],bw,bh,w,h), o=document.createElement('canvas'); o.width=cw; o.height=ch;
-    var x=o.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cw,ch);
-    var ox=Math.round((cw-w)/2), oy=Math.round((ch-h)/2);
-    /* 상품이 사진 가장자리에 닿아 잘린 경우(체인·끈이 화면 밖으로 나가는 주얼리 등)는 상자 가운데로는 쏠려 보인다.
-       체인·끈을 뺀 두툼한 본체(펜던트 등)의 상자를 캔버스 가운데에 맞추고, 체인 끝은 잘려도 둔다(12-15) */
-    var e2=Math.max(2,Math.round(Math.max(c.width,c.height)*0.005)), tch=(b[0]<=e2)+(b[1]<=e2)+(b[2]>=c.width-e2)+(b[3]>=c.height-e2);
-    if(tch>=2){   /* 상품이 사진 두 변 이상에 닿아 있다 = 체인·끈이 화면 밖으로 나간 사진: 상자 가운데는 의미가 없다 */
-      var cb=subjectCore(c,0.03)||subjectCore(c,0.02);
-      if(cb){
-        var cwid=Math.max(1,cb[2]-cb[0]), chei=Math.max(1,cb[3]-cb[1]), ccx=(cb[0]+cb[2])/2, ccy=(cb[1]+cb[3])/2;
-        /* 본체는 항상 캔버스 안에 들어오게, 체인 끝은 잘려도 된다. 또 체인이 캔버스 한가운데서 뚝 끊겨 보이지 않게,
-           본체를 가운데 둔 채 상품 상자가 캔버스 네 변까지 닿도록 키운다(최대 1.8배 — 그래도 모자라면 그 변은 흰 여백) */
-        var need=Math.max(cw/2/Math.max(1,ccx-b[0]), cw/2/Math.max(1,b[2]-ccx), ch/2/Math.max(1,ccy-b[1]), ch/2/Math.max(1,b[3]-ccy)),
-            ks=Math.min(cw*pc/cwid, ch*pc/chei, 1.8*k, Math.max(k,need));
-        w=Math.max(1,Math.round(c.width*ks)); h=Math.max(1,Math.round(c.height*ks));
-        r=resizeFrom(c,0,0,c.width,c.height,w,h);
-        ox=Math.round(cw/2-(cb[0]+cb[2])/2*ks); oy=Math.round(ch/2-(cb[1]+cb[3])/2*ks);
-      }
-    }
-    x.drawImage(r,ox,oy); return o;
+    var x=o.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cw,ch); x.drawImage(r,Math.round((cw-w)/2),Math.round((ch-h)/2)); return o;
   });
 }
 function saveBlob(b,name){ var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href);},4000); }
