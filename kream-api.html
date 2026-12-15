@@ -2375,7 +2375,7 @@
     return api({action:'link_info',kream_product_id:pid}).then(function(j){
       if(seq!==CX.lseq) return null;
       CX.link.info=j; var p=j.product;
-      $('cxdProd').innerHTML='<b>'+esc(p.name_kr||'')+'</b><br>크림 모델번호 <b>'+esc(p.style_code||'-')+'</b> · <a class="kid" href="https://kream.co.kr/products/'+(+pid)+'" target="_blank" rel="noopener">크림에서 보기</a>'
+      $('cxdProd').innerHTML='<b>'+esc(p.name_kr||'')+'</b><br>크림 모델번호 <b>'+esc(p.style_code||'-')+'</b> · 크림번호 <b>'+(+pid)+'</b> · <a class="kid" href="https://kream.co.kr/products/'+(+pid)+'" target="_blank" rel="noopener">크림에서 보기</a>'
         +'<div class="opts">'+j.options.map(function(o){ return '<span>'+kOptH(o.option_name)+' · 입찰 '+nf(o.asks)+'건</span>'; }).join('')+'</div>';
       $('cxdLinks').innerHTML=j.links.length?'<div class="cxd-h">지금 연결된 품번</div><p class="cxd-msg" style="margin:0 0 8px">여러 품번을 연결하면 재고를 <b>합쳐서</b> 비교해요. 잘못 연결한 품번은 해제해 주세요.</p>'+j.links.map(function(l){
         var done=l.status==='mapped'&&l.source==='manual';
@@ -2599,7 +2599,7 @@
   }
   function mtItem(p){
     var pid=+p.kream_product_id, usable=mtUsable(p);
-    var head='<div class="mt-head"><div><b class="nm">'+esc(p.name_kr||p.model||('크림 '+pid))+'</b><div class="why2">크림 모델번호 '+esc(p.model||'-')+' · <a class="kid" href="https://kream.co.kr/products/'+pid+'" target="_blank" rel="noopener">크림에서 사진 보기</a></div></div><div class="mt-bids">입찰 <b class="num">'+nf(p.bids)+'</b>건</div></div>'+mtSib(p)+mtAuxLinkBar(p);
+    var head='<div class="mt-head"><div><b class="nm">'+esc(p.name_kr||p.model||('크림 '+pid))+'</b><div class="why2">크림 모델번호 '+esc(p.model||'-')+' · 크림번호 <b>'+(+pid)+'</b> · <a class="kid" href="https://kream.co.kr/products/'+pid+'" target="_blank" rel="noopener">크림에서 사진 보기</a></div></div><div class="mt-bids">입찰 <b class="num">'+nf(p.bids)+'</b>건</div></div>'+mtSib(p)+mtAuxLinkBar(p);
     var d=MT.done[pid];
     if(d){
       var more=d.more&&mtUsable(d.more).length?'<p class="mt-warn">같은 상품이 <b>다른 품번에도</b> 있으면 여기서 합쳐 주세요. 합치지 않으면 재고가 있는데도 뺄 입찰로 보일 수 있어요. <b>다른 색상이면 누르지 마세요.</b></p>'+mtTable(d.more,true):'';
