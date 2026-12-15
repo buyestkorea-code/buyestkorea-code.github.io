@@ -1693,9 +1693,10 @@ function subjectCore(c,fr){
 function cutCanvas(p,cw,ch,pid){
   var src=loadImg(p.url).then(function(im){ var c0=adjustCanvas(toWhiteCanvas(im),p.adj); return p.raw?{c:c0}:cleanBg(c0,p); });
   return src.then(function(rr){ var c=rr.c;
-    if(pid==='cutW2'){ /* _02: 추측 없이 고정 규칙 — 원본 사진을 100% 크기 그대로 캔버스 한가운데에 놓는다(크면 가운데 기준으로 넘치는 부분만 잘리고, 작으면 흰 여백). 사장님 확정 12-15 */
+    if(pid==='cutW2'){ /* _02: 추측 없이 고정 규칙 — 사진 전체를 비율 그대로 캔버스(1000×1000)에 꽉 맞춰(긴 변=1000) 한가운데에 놓는다. 자르지 않고, 남는 쪽은 흰 여백(12-15) */
+      var fk2=Math.min(cw/c.width,ch/c.height), w2=Math.max(1,Math.round(c.width*fk2)), h2=Math.max(1,Math.round(c.height*fk2));
       var o2=document.createElement('canvas'); o2.width=cw; o2.height=ch; var x2=o2.getContext('2d'); x2.fillStyle='#fff'; x2.fillRect(0,0,cw,ch);
-      x2.drawImage(c,Math.round((cw-c.width)/2),Math.round((ch-c.height)/2)); return o2;
+      x2.imageSmoothingQuality='high'; x2.drawImage(resizeFrom(c,0,0,c.width,c.height,w2,h2),Math.round((cw-w2)/2),Math.round((ch-h2)/2)); return o2;
     }
     if(fullBleed(c)){ /* 흰 배경 없이 화면을 꽉 채운 사진(확대컷 등): 여백 없이 캔버스를 꽉 채우고 넘치는 쪽만 가운데 기준으로 자른다 */
       var fk=Math.max(cw/c.width,ch/c.height), sw=Math.min(c.width,Math.round(cw/fk)), sh=Math.min(c.height,Math.round(ch/fk));
