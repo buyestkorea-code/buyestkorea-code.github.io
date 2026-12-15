@@ -98,6 +98,8 @@
   .sum dt { font-size:12.5px; color:var(--mute); margin-top:12px; } .sum dd { margin:2px 0 0; font-weight:600; white-space:pre-wrap; word-break:break-word; }
 
   /* 폰 미리보기 */
+  .tplpv { margin-top:12px; } .tplpv .phone { position:static; max-width:340px; box-shadow:none; }
+  .tbtns { margin-top:8px; font-size:12.5px; color:var(--mute); line-height:1.6; word-break:break-all; }
   .phone { position:sticky; top:12px; background:#fff; border:1px solid var(--line); border-radius:26px; padding:14px 12px 16px; box-shadow:0 8px 30px rgba(23,32,46,.08); }
   .phone .cap { text-align:center; font-size:12px; color:var(--mute); margin-bottom:10px; font-weight:600; }
   .scene { background:var(--ig-bg); border-radius:16px; padding:12px; margin-bottom:10px; }
@@ -376,6 +378,7 @@ function viewNew(v) {
 }
 
 /* ---------- 템플릿 / 기록 ---------- */
+const tplBtnLines = t => { const a = parseBtns(t.buttons).filter(b => b.title || b.url); return a.length ? `<div class="tbtns">${a.map(b => `버튼 · <b>${esc(b.title)}</b> → ${esc(b.url)}`).join('<br>')}</div>` : ''; };
 function viewTpl(v) {
   if (S.tplEdit) { viewTplEdit(v); return; }
   if (!S.tpls) { v.insertAdjacentHTML('beforeend', '<p class="muted">불러오는 중이에요…</p>'); return; }
@@ -383,7 +386,11 @@ function viewTpl(v) {
   v.insertAdjacentHTML('beforeend', `<div class="top"><h2 style="margin:0">템플릿</h2><button class="btn brand" id="mkTpl">+ 새 템플릿 만들기</button></div>`);
   $('#mkTpl').onclick = mk;
   if (!S.tpls.length) { v.insertAdjacentHTML('beforeend', `<div class="card empty"><h3>저장한 템플릿이 없어요</h3><p class="muted">미리 문구를 만들어 두면 자동화를 만들 때 골라서 쓸 수 있어요.</p><button class="btn brand" id="mkTpl2">첫 템플릿 만들기</button></div>`); $('#mkTpl2').onclick = mk; return; }
-  v.insertAdjacentHTML('beforeend', `<div class="autos">${S.tpls.map(t => `<div class="card"><h3 style="margin:0 0 4px">${esc(t.name)}</h3><div class="muted" style="font-size:13px;white-space:pre-wrap">${esc(uiMsg(t.message))}</div><div class="chips"><span class="chip">${esc(matchLabel(t))}</span>${t.link_url ? `<span class="chip">링크 있음</span>` : ''}${t.reply_texts ? `<span class="chip">공개 답글 ${t.reply_texts.split('\n').length}가지</span>` : ''}</div><div class="row" style="margin-top:10px"><button class="btn ghost small" data-use="${t.id}">이 템플릿으로 만들기</button><button class="btn ghost small" data-rm="${t.id}">삭제</button></div></div>`).join('')}</div>`);
+  v.insertAdjacentHTML('beforeend', `<div class="autos">${S.tpls.map(t => `<div class="card"><h3 style="margin:0 0 4px">${esc(t.name)}</h3><div class="muted" style="font-size:13px;white-space:pre-wrap">${esc(uiMsg(t.message))}</div><div class="chips"><span class="chip">${esc(matchLabel(t))}</span>${t.link_url ? `<span class="chip">링크 있음</span>` : ''}${t.reply_texts ? `<span class="chip">공개 답글 ${t.reply_texts.split('\n').length}가지</span>` : ''}</div>${tplBtnLines(t)}<div class="row" style="margin-top:10px"><button class="btn ghost small" data-use="${t.id}">이 템플릿으로 만들기</button><button class="btn ghost small" data-pv="${t.id}" aria-expanded="false">미리보기</button><button class="btn ghost small" data-edit="${t.id}">수정</button><button class="btn ghost small" data-copy="${t.id}">복제</button><button class="btn ghost small" data-rm="${t.id}">삭제</button></div><div class="tplpv" id="pv${t.id}"></div></div>`).join('')}</div>`);
+  const tplToD = t => Object.assign(blank(), { id: t.id, name: t.name, match_mode: t.match_mode, keywords: t.keywords === '*' ? '' : (t.keywords || ''), message: uiMsg(t.message), link_url: t.link_url || '', reply_texts: t.reply_texts || '', buttons: parseBtns(t.buttons) });
+  v.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { const t = S.tpls.find(x => x.id === Number(b.dataset.pv)), box = $('#pv' + t.id); const open = b.getAttribute('aria-expanded') === 'true'; box.innerHTML = open ? '' : previewHTML(tplToD(t)); b.setAttribute('aria-expanded', open ? 'false' : 'true'); b.textContent = open ? '미리보기' : '미리보기 닫기'; });
+  v.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { S.tplEdit = tplToD(S.tpls.find(x => x.id === Number(b.dataset.edit))); render(); window.scrollTo(0, 0); });
+  v.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const d = tplToD(S.tpls.find(x => x.id === Number(b.dataset.copy))); d.id = null; d.name = (d.name + ' (복사)').slice(0, 40); S.tplEdit = d; render(); window.scrollTo(0, 0); });
   v.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { const t = S.tpls.find(x => x.id === Number(b.dataset.use)); S.d = Object.assign(blank(), { match_mode: t.match_mode, keywords: t.keywords === '*' ? '' : t.keywords, message: uiMsg(t.message), link_url: t.link_url || '', reply_texts: t.reply_texts || '', buttons: parseBtns(t.buttons) }); S.step = 1; go('new'); });
   v.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!confirm('이 템플릿을 삭제할까요?')) return; try { await api('tpl_delete', { id: Number(b.dataset.rm) }); toast('삭제했어요'); loadTpls(); } catch (e) { S.err = e.message; render(); } });
 }
@@ -392,7 +399,7 @@ function viewTpl(v) {
 function viewTplEdit(v) {
   const d = S.tplEdit;
   v.insertAdjacentHTML('beforeend', `<div class="wizard"><div><div class="card" id="tbox">
-    <h2 style="margin-bottom:10px">새 템플릿 만들기 <span class="muted" style="font-size:13px;font-weight:500">게시물은 나중에 자동화를 만들 때 고르면 돼요</span></h2>
+    <h2 style="margin-bottom:10px">${d.id ? '템플릿 수정' : '새 템플릿 만들기'} <span class="muted" style="font-size:13px;font-weight:500">${d.id ? '이미 켜 둔 자동화에는 영향이 없어요(만들 때 복사되기 때문)' : '게시물은 나중에 자동화를 만들 때 고르면 돼요'}</span></h2>
     <div class="field"><label for="tn">템플릿 이름</label><input type="text" id="tn" maxlength="40" value="${esc(d.name)}" placeholder="예: 신상 안내 기본 문구"></div>
     <div class="two"><div>
       <div class="field"><span class="lab">언제 DM을 보낼까요?</span><div class="seg" role="radiogroup" aria-label="DM 보내는 조건">
@@ -406,7 +413,7 @@ function viewTplEdit(v) {
       <div class="field"><label for="rep">댓글에 다는 공개 답글 <span class="muted" style="font-weight:500">(선택)</span></label><textarea id="rep" rows="5" style="min-height:104px" placeholder="한 줄에 문구 하나">${esc(d.reply_texts)}</textarea><div class="hint">한 줄에 하나씩, 번갈아 달려요. 비우면 답글을 달지 않아요.</div></div>
     </div></div>
     <div id="e2" class="err" role="alert"></div>
-    <div class="nav"><button class="btn ghost" id="cancel">취소</button><button class="btn brand" id="saveTpl">템플릿 저장</button></div>
+    <div class="nav"><button class="btn ghost" id="cancel">취소</button><button class="btn brand" id="saveTpl">${d.id ? '수정 내용 저장' : '템플릿 저장'}</button></div>
   </div></div>${previewHTML(d)}</div>`);
   const drawBtns = () => {
     $('#btns').innerHTML = d.buttons.map((b, i) => `<div class="brow"><input type="text" maxlength="20" placeholder="버튼 이름" aria-label="버튼 ${i + 1} 이름" data-bt="${i}" value="${esc(b.title)}"><input type="text" placeholder="https://… 링크" aria-label="버튼 ${i + 1} 링크" data-bu="${i}" value="${esc(b.url)}"><button class="xbtn" type="button" aria-label="버튼 ${i + 1} 지우기" data-bx="${i}">✕</button></div>`).join('');
@@ -436,8 +443,8 @@ function viewTplEdit(v) {
     if (textLimitInfo(d).over) { e2.textContent = bs.length ? '버튼이 있을 때는 DM 글이 640자까지예요. 조금 줄여 주세요.' : 'DM이 너무 길어요. 조금 줄여 주세요.'; return; }
     e2.textContent = ''; $('#saveTpl').disabled = true;
     try {
-      await api('tpl_save', { name: d.name.trim(), match_mode: d.match_mode, keywords: d.keywords, message: apiMsg(d.message), link_url: d.link_url, reply_texts: d.reply_texts, buttons: bs });
-      toast('템플릿을 저장했어요'); S.tplEdit = null; await loadTpls();
+      await api('tpl_save', { id: d.id || undefined, name: d.name.trim(), match_mode: d.match_mode, keywords: d.keywords, message: apiMsg(d.message), link_url: d.link_url, reply_texts: d.reply_texts, buttons: bs });
+      toast(d.id ? '템플릿을 수정했어요' : '템플릿을 저장했어요'); S.tplEdit = null; await loadTpls();
     } catch (e) { e2.textContent = e.message; $('#saveTpl').disabled = false; }
   };
   upd();
