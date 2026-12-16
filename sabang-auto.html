@@ -260,6 +260,7 @@
   .qc-items li { padding-left:0; }
   .qc-items .t { display:inline-block; font-size:11px; font-weight:800; padding:0 6px; border-radius:4px; margin-right:6px; }
   .qc-items .t.bad { background:var(--bad-soft); color:var(--bad); }
+  .qc-items .t.info { background:#eef2ef; color:var(--muted); }
   .qc-items .t.warn { background:var(--warn-soft); color:#7c4a03; }
   .qc-items .how { color:var(--muted); font-size:12px; }
   .qc-fix { display:flex; flex-direction:column; gap:5px; align-items:stretch; }
@@ -1393,7 +1394,7 @@
   }
   async function loadQc(b, editable) {
     const src = b.files.filter((f) => f.area === 'src');
-    const items = [], folderHint = new Map();
+    const items = [], folderHint = new Map(), hasStock = new Set();   // hasStock: 입고수량이 1개라도 있는 상품
     // 12-04 점검 #10: 이카운트 결과가 이번 1차 검수보다 오래됐으면 지난번 것 → 섞지 않음
     const outOf = (n) => b.files.find((f) => f.area === 'out' && f.path === n);
     const chk = outOf(QC_FILES[0]), stk = outOf(QC_FILES[1]);
@@ -1411,26 +1412,37 @@
           if (r[v] === '문제' || r[v] === '주의') items.push({ model: r[m], level: r[v], what: r[w], text: r[t], ref: r[s], src: 'check' });
         }
       } else {
-        const [m, o, v, t] = ['모델', '사이즈', '판정', '메모'].map(ix);
-        for (const r of rows) if (r[v] === '문제' || r[v] === '주의') items.push({ model: r[m], level: r[v], what: '이카운트 입고수량' + (r[o] ? ` (${r[o]})` : ''), text: r[t], src: 'stock', size: r[o] || '', zero: zeroQtyOf(r[t]) });
+        const [m, o, v, t, n, q] = ['모델', '사이즈', '판정', '메모', '입고수량', '이카운트재고'].map(ix);
+        for (const r of rows) if (Number(r[n]) > 0) hasStock.add(r[m]);
+        for (const r of rows) if ((r[v] === '문제' || r[v] === '주의') && !(/^판매 옵션에 없는 사이즈/.test(r[t]) && !(Number(r[q]) > 0))) items.push({ model: r[m], level: r[v], what: '이카운트 입고수량' + (r[o] ? ` (${r[o]})` : ''), text: r[t], src: 'stock', size: r[o] || '', zero: zeroQtyOf(r[t]) });
       }
     }
+    // 12-16 사장님: 재고가 있는 상품의 일부 사이즈만 없는 것은 정상(0개=품절 등록) → 「주의」가 아니라 안내 한 줄.
+    //   (이것까지 주의로 떠서 직원이 20개 상품 전체를 재고 0으로 지정해 206개가 빠짐)
+    const gone = new Map();
+    for (let i = items.length - 1; i >= 0; i--) {
+      const x = items[i];
+      if (x.src !== 'stock' || x.level !== '주의' || !hasStock.has(x.model) || !/^이카운트 (품목 없음|재고 0) → 입고 0/.test(x.text)) continue;
+      gone.set(x.model, [x.size, ...(gone.get(x.model) || [])]); items.splice(i, 1);
+    }
+    for (const [model, sizes] of gone) items.push({ model, level: '안내', what: '품절 사이즈 ' + sizes.join(', '), text: '이카운트에 재고가 없어 이 사이즈만 0개로 등록됩니다. 나머지 사이즈는 재고대로 등록됩니다. 할 일 없음.', src: 'soldout' });
     const by = new Map();
     for (const it of items) { if (!by.has(it.model)) by.set(it.model, []); by.get(it.model).push(it); }
-    const groups = [...by.entries()].map(([model, its]) => ({ model, its, bad: its.some((x) => x.level === '문제'), folders: model === '(차수 전체)' ? [] : (folderHint.has(model) && src.some((f) => f.path.startsWith(folderHint.get(model) + '/')) ? [folderHint.get(model)] : foldersOf(model, src)) }))
+    const groups = [...by.entries()].map(([model, its]) => ({ model, its, bad: its.some((x) => x.level === '문제'), info: its.every((x) => x.level === '안내'), folders: model === '(차수 전체)' ? [] : (folderHint.has(model) && src.some((f) => f.path.startsWith(folderHint.get(model) + '/')) ? [folderHint.get(model)] : foldersOf(model, src)) }))
       .sort((a, z) => (z.bad - a.bad) || a.model.localeCompare(z.model, 'ko'));
-    const nBad = groups.filter((g) => g.bad).length, nWarn = groups.length - nBad;
+    const nBad = groups.filter((g) => g.bad).length, nInfo = groups.filter((g) => g.info).length, nWarn = groups.length - nBad - nInfo;
     const csvs = src.filter((f) => /\.csv$/i.test(f.path) && !f.path.includes('/'));
     const sites = src.filter(isSiteFile);
     // 재고 직접 지정: 확인 필요·업로드 중·등록 승인 대기(다시 검수로 돌림) 단계, 사방넷 등록 전 차수만
     const canZero = (editable || b.stage === 'stocked') && !wasRegistered(b);
-    const pickable = (g) => canZero && g.model !== '(차수 전체)' && g.its.some((x) => x.src === 'stock');
+    // 재고 직접 지정은 이카운트 재고가 한 개도 없는 상품(또는 이미 지정한 상품)만 — 재고 있는 상품을 0으로 덮지 않게
+    const pickable = (g) => canZero && g.model !== '(차수 전체)' && g.its.some((x) => x.src === 'stock' && (x.zero != null || !hasStock.has(g.model)));
     const rowHtml = (g) => {
       const noFolder = !g.folders.length && g.model !== '(차수 전체)';
-      const needPhoto = g.its.some((x) => /대표 사진|등록용 사진|상품정보_.*없음|사이즈/.test(x.what + x.text));
+      const needPhoto = g.its.some((x) => x.src !== 'soldout' && /대표 사진|등록용 사진|상품정보_.*없음|사이즈/.test(x.what + x.text));
       const notInSite = g.its.some((x) => /등록 파일/.test(x.what));
       const fixes = [];
-      if (editable) {
+      if (editable && !g.info) {
         if (g.folders.length === 1 && needPhoto) fixes.push(`<button data-qc="files" data-folder="${esc(g.folders[0])}">이 상품 폴더에 파일 올리기</button>`);
         if (noFolder && !notInSite && g.its.some((x) => /대표 사진/.test(x.text))) {
           fixes.push(`<button data-qc="dir">상품 폴더 올리기</button>`);
@@ -1447,15 +1459,15 @@
       // 12-08 사장님: 이카운트 등록 전·매장 완판 등 → 왼쪽 체크 후 위에서 수량을 정해 일괄 지정 (이미 지정한 것도 다시 체크하면 수량 바꿈)
       const pick = pickable(g) ? `<input type="checkbox" class="qc-pick" data-zero="${esc(g.model)}" aria-label="${esc(g.model)} 재고 직접 지정"${(zeroPick.get(b.id) || new Set()).has(g.model) ? ' checked' : ''}>` : '';
       const where = g.folders.length ? `<small>📁 ${esc(g.folders.join(' / '))}</small>` : g.model === '(차수 전체)' ? '' : '<small>이 차수에 상품 폴더 없음</small>';
-      return `<div class="qc-row ${g.bad ? 'bad' : 'warn'}"><div class="qc-model">${pick}${esc(g.model)}${where}</div>
-        <ul class="qc-items">${g.its.map((x) => { const how = qcHow(x, g.folders.length > 0);
+      return `<div class="qc-row ${g.bad ? 'bad' : g.info ? '' : 'warn'}"><div class="qc-model">${pick}${esc(g.model)}${where}</div>
+        <ul class="qc-items">${g.its.map((x) => { const how = x.src === 'soldout' ? '' : qcHow(x, g.folders.length > 0);
           // 12-08 사장님: 사이즈마다 다른 수량 (예: 12A 0, 14A 1) — 칸을 비우면 위 일괄 수량
           // 이카운트에 품목이 없으면 「12A, 14A」처럼 한 줄에 묶여 옴 → 사이즈마다 칸을 따로
           const szIn = pickable(g) && x.src === 'stock' && x.size ? x.size.split(',').map((s) => s.trim()).filter(Boolean).map((sz) => ` <label class="qc-szq">${esc(sz)} <input type="number" min="0" max="999" step="1" data-zm="${esc(g.model)}" data-zs="${esc(sz)}" value="${esc(szVal.get(`${b.id}|${g.model}|${sz}`) ?? '')}" placeholder="${x.zero ?? '일괄'}" aria-label="${esc(g.model)} ${esc(sz)} 지정 수량">개</label>`).join('') : '';
-          return `<li><span class="t ${x.level === '문제' ? 'bad' : 'warn'}">${esc(x.level)}</span><b>${esc(x.what)}</b>${szIn} — ${esc(x.text)}${how ? `<br><span class="how">→ ${esc(how)}</span>` : ''}</li>`; }).join('')}</ul>
+          return `<li><span class="t ${x.level === '문제' ? 'bad' : x.level === '안내' ? 'info' : 'warn'}">${esc(x.level)}</span><b>${esc(x.what)}</b>${szIn} — ${esc(x.text)}${how ? `<br><span class="how">→ ${esc(how)}</span>` : ''}</li>`; }).join('')}</ul>
         <div class="qc-fix">${fixes.join('')}</div></div>`;
     };
-    const show = groups.filter((g) => g.bad).concat(qcShowWarn ? groups.filter((g) => !g.bad) : []);
+    const show = groups.filter((g) => g.bad).concat(qcShowWarn ? groups.filter((g) => !g.bad && !g.info) : [], qcShowInfo ? groups.filter((g) => g.info) : []);
     $('#qc').innerHTML = `<div class="qc-head"><b>검수 결과</b>
         <span class="pchip st-미확인" style="background:var(--bad-soft);border-color:var(--bad-line);color:var(--bad)">문제 ${nBad}개 상품</span>
         <span class="pchip st-미확인">주의 ${nWarn}개 상품</span>
@@ -1464,9 +1476,10 @@
           · 체크한 상품을 사이즈마다 <input type="number" id="zeroQty" min="0" max="999" step="1" value="${zeroQtyVal}" aria-label="지정 수량">개로 (사이즈 칸에 적은 것은 그 수량)
           <button class="btn" data-qc="zeroReg" style="padding:5px 12px;font-size:12.5px" title="이카운트 등록 전이거나 다 팔린 상품: 이카운트 재고를 무시하고 이 수량으로 사방넷에 등록, 입고전표도 같은 수량">일괄 지정</button></span>` : ''}</div>
       ${show.map(rowHtml).join('') || '<div class="qc-more muted">문제·주의 없음</div>'}
-      ${nWarn ? `<div class="qc-more"><button class="linkbtn" data-qc="toggleWarn">${qcShowWarn ? '주의 상품 접기' : `주의 ${nWarn}개 상품도 보기`}</button></div>` : ''}`;
+      ${nWarn ? `<div class="qc-more"><button class="linkbtn" data-qc="toggleWarn">${qcShowWarn ? '주의 상품 접기' : `주의 ${nWarn}개 상품도 보기`}</button></div>` : ''}
+      ${nInfo ? `<div class="qc-more"><button class="linkbtn" data-qc="toggleInfo">${qcShowInfo ? '품절 사이즈 안내 접기' : `품절 사이즈가 있는 상품 ${nInfo}개 보기 (정상, 할 일 없음)`}</button></div>` : ''}`;
   }
-  let qcShowWarn = false, qcTarget = '';
+  let qcShowWarn = false, qcShowInfo = false, qcTarget = '';
   // 체크한 상품은 30초 새로고침 때 화면이 다시 그려져도 유지 (차수별)
   const zeroPick = new Map();
   let zeroQtyVal = 0;
@@ -1681,6 +1694,7 @@
     e.stopPropagation();
     const k = t.dataset.qc, id = current.id;
     try {
+      if (k === 'toggleInfo') { qcShowInfo = !qcShowInfo; return loadQc(current, ['uploading', 'needs_fix'].includes(current.stage)); }
       if (k === 'toggleWarn') { qcShowWarn = !qcShowWarn; return loadQc(current, ['uploading', 'needs_fix'].includes(current.stage)); }
       if (k === 'files') { qcTarget = t.dataset.folder; qcBatch = id; return qcFilesIn.click(); }
       if (k === 'dir') { qcBatch = id; return qcDirIn.click(); }
