@@ -235,6 +235,7 @@
   .sr-n .ng { background:var(--bad-soft); color:var(--bad); }
   .sr-n .hold { background:var(--warn-soft); color:var(--warn); }
   .sr-head .btn { margin-left:auto; padding:7px 14px; font-size:13px; }
+  .sr-head .btn ~ .btn { margin-left:0; }
   .sr-wrap { max-height:420px; overflow:auto; }
   .sr table { width:100%; border-collapse:collapse; font-size:12.5px; }
   .sr th { position:sticky; top:0; background:#f3f6f4; text-align:left; padding:6px 10px; font-weight:700; color:var(--muted); border-bottom:1px solid var(--line); white-space:nowrap; }
@@ -1282,6 +1283,35 @@
     if (/배송비|공급가능수량|재고/.test(m)) return '몰 설정·재고 확인';
     return '비고 보고 확인';
   }
+  // 12-16 실패·보류 표를 엑셀로 (화면의 표와 같은 줄·같은 순서)
+  let sendBad = null;
+  async function sendResXlsx(t) {
+    const data = sendBad;
+    if (!data || !current || data.id !== current.id) return say('송신 결과를 다시 불러온 뒤 받아 주세요.');
+    t.disabled = true;
+    try {
+      await loadLib('assets/libs/exceljs-4.4.0.min.js');
+      const wb = new ExcelJS.Workbook();
+      const title = data.pre ? '송신전점검' : '실패보류';
+      const ws = wb.addWorksheet(title, { views: [{ state: 'frozen', ySplit: 1 }], pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '1:1' } });
+      const hasKind = data.rows.some((r) => r[4]);
+      const pick = (a) => (hasKind ? a : a.filter((_, i) => i !== 4));
+      ws.columns = pick([11, 14, 16, 14, 8, 30, 70]).map((width) => ({ width }));
+      ws.addRow(pick(['결과', '몰', '계정', '품번코드', '구분', '고칠 것', '사유 (미니PC 비고)']));
+      data.rows.forEach((r) => ws.addRow(pick(r)));
+      const line = { style: 'thin', color: { argb: 'FFD0D5D3' } };
+      ws.eachRow((row, n) => row.eachCell({ includeEmpty: true }, (c) => {
+        c.font = { name: '맑은 고딕', size: 12, bold: n === 1, color: { argb: n > 1 && c.col === 1 ? (/실패/.test(c.value) ? 'FFC0392B' : 'FFB26A00') : 'FF000000' } };
+        c.alignment = { vertical: 'top', wrapText: true };
+        c.border = { top: line, left: line, bottom: line, right: line };
+        if (n === 1) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEDF2F0' } };
+      }));
+      ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: ws.columnCount } };
+      const buf = await wb.xlsx.writeBuffer();
+      saveBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `송신_${title}_${data.id}.xlsx`);
+      say(`${data.rows.length}건을 엑셀로 받았습니다.`, 'ok');
+    } finally { t.disabled = false; }
+  }
   async function loadSendRes(b) {
     const f = sendResFile(b), box = $('#sr');
     const rows = parseCsv(await (await api(`/api/files/${encodeURIComponent(b.id)}/out/${encPath(f.path)}`)).text());
@@ -1297,8 +1327,10 @@
     const cls = { '성공':'ok', '보냄':'ok', '실패':'ng', '실패 예정':'ng', '보류':'hold', '보류 예정':'hold', '확인 필요':'hold' };
     const chips = (f.pre ? ['보냄', '보류 예정', '실패 예정', '확인 필요', '기존 연동', '제외'] : ['성공', '실패', '보류', '기존 연동', '제외']).filter((k) => cnt[k]).map((k) => `<span class="${cls[k] || ''}">${k} ${cnt[k]}</span>`).join('');
     const canRetry = !f.pre && b.stage === 'sent' && bad.length;
+    sendBad = { id: b.id, pre: !!f.pre, rows: bad.map((r) => [v(r, 'res'), v(r, 'mall'), v(r, 'acct'), v(r, 'code'), v(r, 'kind'), fixHint(v(r, 'memo')), v(r, 'memo')]) };
     const hasKind = ci.kind >= 0 && bad.some((r) => v(r, 'kind'));
     box.innerHTML = `<div class="sr-head"><b>${f.pre ? '송신 전 점검 — 이대로 승인하면' : '송신 결과'}</b><div class="sr-n">${chips}</div>
+        ${bad.length ? `<button class="btn" data-act="srXlsx">${f.pre ? '걸리는' : '실패·보류'} ${bad.length}건 엑셀 받기</button>` : ''}
         ${canRetry ? `<button class="btn primary" data-act="resend" data-n="${bad.length}">보류·실패 ${bad.length}건만 다시 송신</button>` : ''}</div>`
       + (bad.length ? `<div class="sr-wrap"><table><thead><tr><th>결과</th><th>몰</th><th>계정</th><th>품번코드</th>${hasKind ? '<th>구분</th>' : ''}<th>고칠 것</th><th>사유 (미니PC 비고)</th></tr></thead><tbody>`
           + bad.map((r) => `<tr><td class="${/실패/.test(v(r, 'res')) ? 'r-ng' : 'r-hold'}">${esc(v(r, 'res'))}</td><td>${esc(v(r, 'mall'))}</td><td>${esc(v(r, 'acct'))}</td><td>${esc(v(r, 'code'))}</td>${hasKind ? `<td>${esc(v(r, 'kind'))}</td>` : ''}<td class="fix">${esc(fixHint(v(r, 'memo')))}</td><td>${esc(v(r, 'memo'))}</td></tr>`).join('')
@@ -1768,6 +1800,7 @@
         say('파일을 지웠습니다.', 'ok'); return openBatch(current.id);
       }
       if (act === 'zipOut') return await zipOut(t);
+      if (act === 'srXlsx') return await sendResXlsx(t);
       if (act === 'resend') {
         if (!confirm(`「${current.id}」\n보류·실패 ${t.dataset.n}건을 다시 송신합니다.\n\n• 미니PC가 계정마다 기존 연동을 조회해서, 이미 몰에 올라간 상품은 건너뜁니다.\n• 표의 「고칠 것」을 사방넷에서 먼저 고치지 않았다면 같은 이유로 다시 보류·실패합니다.\n\n진행할까요?`)) return;
         await api(`/api/batches/${encodeURIComponent(current.id)}/stage`, { method:'POST', json:{ to:'approved_send', from: current.stage, uploader: UPLOAD_ID, note:'보류·실패만 다시 송신' } });
