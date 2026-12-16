@@ -282,6 +282,10 @@
   .mt-szform{display:grid;gap:10px;max-width:640px;} .mt-szform label.l{font-weight:600;} .mt-szform select.kin{max-width:320px;}
   .mt-szform .bt{display:flex;gap:10px;} .mt-szform .bt .kb.pri{background:var(--ink);border-color:var(--ink);color:#fff;} .mt-szform .bt .kb:disabled{opacity:.4;cursor:default;}
   .mt-szform .mt-bad{margin:0;font-weight:500;} .mt-szform .mt-ck{margin:0;}
+  .mt-bar{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 14px;} body.mtmode .mt-bar .chips{margin:0;}
+  .mt-bar .lnk{font-size:13px;}
+  .mt-headr{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:none;}
+  #mtHideDlg{width:min(640px,calc(100vw - 32px));max-height:86vh;} #mtHideDlg .cxd-row:first-child{border-top:0;} #mtHideDlg .cxd-row .mini{flex:none;} #mtHideBody .empty{padding:30px 10px;}
   .mt-only{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#f4f4f5;color:#27272a;}
   .mt-two dl{margin:0;line-height:1.6;} .mt-two dt{color:#71717a;font-size:12px;} .mt-two dd{margin:0 0 10px;}
   .cxd-how{margin:0 0 10px;padding-left:20px;color:#3f3f46;font-size:13px;line-height:1.7;}
@@ -714,7 +718,7 @@
   <div class="kcard">
     <div id="mtRecent"></div>
     <div class="mt-only" id="mtOnly" hidden></div>
-    <div class="chips" id="mtChips" role="tablist" aria-label="후보 있고 없음"></div>
+    <div class="mt-bar"><div class="chips" id="mtChips" role="tablist" aria-label="후보 있고 없음"></div><button type="button" class="lnk" id="mtHidBtn" hidden></button></div>
     <form class="cx-search" id="mtFilter"><input class="kin" type="search" id="mtQ" placeholder="상품명 · 크림 모델번호" aria-label="연결할 상품 검색"><button class="kb pri" type="submit">검색</button><button class="kb sm" type="button" id="mtXl" title="지금 고른 칸(추천 품번 있음·추천 없음·사이즈 맞추기·전체)과 검색어의 상품을 전부 엑셀로 받아요. 20개씩 읽어서 1~2분 걸려요">엑셀로 받기</button></form>
     <div id="mtBody"><div class="empty">불러오는 중이에요…</div></div>
     <nav class="mt-pager" id="mtPager" aria-label="수동 연결 페이지 이동" hidden></nav>
@@ -839,6 +843,12 @@
   <div class="dh"><h2 id="mtDlgT">이 품번으로 연결할까요?</h2><button class="x" data-close aria-label="닫기">×</button></div>
   <div class="db"><div id="mtDlgBody"></div><p class="cxd-msg err" id="mtDlgErr" role="alert"></p></div>
   <div class="df"><span class="sp"></span><button class="btn" data-close>닫기</button><button class="btn pri" type="button" id="mtDlgOk" disabled>연결하기</button></div>
+</dialog>
+
+<dialog class="modal" id="mtHideDlg" aria-labelledby="mtHideT">
+  <div class="dh"><h2 id="mtHideT">목록에서 뺀 상품</h2><button class="x" data-close aria-label="닫기">×</button></div>
+  <div class="db"><p class="finfo" style="margin:0 0 10px">뺀 날부터 30일이 지나면 수동 연결 목록에 저절로 다시 나와요. 크림에 걸린 입찰은 그대로예요.</p><div id="mtHideBody"></div><p class="cxd-msg err" id="mtHideErr" role="alert"></p></div>
+  <div class="df"><span class="sp"></span><button class="btn" data-close>닫기</button></div>
 </dialog>
 
 <dialog class="modal" id="bidDlg" aria-labelledby="bidDlgT">
@@ -1798,6 +1808,7 @@
     ['취소했는데 남은 입찰 가격이 바뀌었어요','크림 <b>입찰가 자동 조정</b>이 켜진 사이즈는 입찰 하나를 취소하면 남은 입찰 가격이 바뀔 수 있어요. 크림 판매자센터에서 확인하세요.'],
     ['팔린 상품은 어떻게 빠지나요?','크림에서 팔리면 <b>이카운트에 판매를 입력해야</b> 재고에서 빠져요. 입력이 빠지면 팔린 상품이 <b>유지</b>로 남고, 자동 입찰이 그 재고를 그대로 믿고 다시 입찰해요. 거래가 진행 중인 수량만큼은 잠깐 빼고 계산하지만, 거래가 끝난 뒤에는 이카운트 재고만 봐요.'],
     ['2. 수동 연결은 어떻게 쓰나요?','크림에 입찰이 걸려 있는데 우리 품번과 안 묶인 크림 상품을, 입찰이 많은 순서로 보여 줘요. <b>추천 품번 있음</b>: 비슷한 우리 품번을 찾아 둔 상품 · <b>추천 없음 · 직접 검색</b>: 직접 검색해서 연결 · <b>사이즈 맞추기</b>: 연결은 됐는데 크림 사이즈와 우리 사이즈 표기가 달라 짝을 지어야 하는 상품. <b>크림에서 사진 보기</b>로 상품과 색상이 같은지 확인한 뒤 <b>이 품번이 맞아요</b>를 누르고, 확인창에 표시한 다음 <b>연결하기</b>를 눌러요. 재고 숫자가 아니라 사진과 색상으로 판단해요. 칸의 숫자는 그 사이즈의 우리 재고이고, 빨간 칸은 연결하면 <b>5. 품절 관리</b>에 올라와요. 후보가 없으면 <b>다른 품번 직접 찾기</b>를 쓰세요.'],
+    ['수동 연결에 연결할 게 없는 상품이 계속 떠요','상품 카드의 <b>목록에서 빼기(30일)</b>를 누르면 그 크림 상품이 30일 동안 <b>2. 수동 연결</b>(모든 칸·숫자·검색·엑셀)에 안 나와요. 30일 뒤 저절로 다시 나와요. 크림에 걸린 입찰은 그대로이고 취소되지 않아요. <b>5. 품절 관리</b>에는 예전처럼 보여요. 먼저 되돌리려면 칩 옆 <b>뺀 상품 N개 보기 → 되돌리기</b>를 눌러요.'],
     ['같은 상품이 품번 여러 개면요?','시즌이나 재입고로 품번이 나뉜 같은 상품은 <b>모두 연결해야 재고가 합쳐져요.</b> 하나를 연결하면 바로 아래에서 <b>이 품번도 합치기</b>를 할 수 있어요. 하나만 연결하면 재고가 있는데도 뺄 입찰로 보일 수 있어요. 색상이 다르면 합치지 마세요. 합친 상품의 4. 입찰하기 기준가(사이트 판매가)는 <b>그중 높은 쪽</b>이고, 합치기 확인창에 품번별 판매가가 보여요. 그 화면을 벗어났으면 5. 품절 관리의 <b>연결 보기</b>에서 품번을 더 연결해요.'],
     ['크림 사이즈와 우리 사이즈 표기가 달라요(230 ↔ US 5)','<b>2. 수동 연결 → 사이즈 맞추기</b>에서 상품을 찾고(5. 품절 관리의 <b>사이즈 맞추기</b> 버튼으로도 가요), 못 맞춘 크림 옵션 옆 <b>사이즈 직접 맞추기</b>를 눌러 우리 사이즈를 고른 뒤 확인 칸에 표시하고 저장해요. 저장하면 그 상품이 바로 다시 비교돼요. 다른 크림 옵션이 이미 쓰는 사이즈를 고르면 경고가 나오고, 저장하면 재고를 함께 나눠요. 틀리게 맞추면 재고가 있는데 뺄 입찰이 되거나 반대가 되니, 크림 사이즈표와 우리 택 사이즈를 꼭 확인하세요. 잘못 맞췄으면 <b>해제</b>를 눌러요.'],
     ['크림 옵션이 \'US 6W\'로 보였는데 판매자센터에는 \'6W\'예요','크림 API 가 주는 옵션 원래 이름은 <b>US 6W</b>이고, 판매자센터는 앞의 US 를 빼고 <b>6W</b>로 보여 줘요. 같은 옵션이에요. 이 화면도 <b>6W</b>로 보여 주고, 마우스를 올리면 원래 이름이 보여요. 뒤의 W 는 여성 사이즈라는 뜻이고 발볼이 아니에요.'],
@@ -2474,7 +2485,7 @@
     else if(b.dataset.cxr!==undefined){ cxdChange({action:'requeue',style_norm:b.dataset.cxr,expect_pid:CX.link.pid},'이 상품과의 후보 연결을 지웠어요.'); }
   });
   /* 연결할 상품: 아직 비교 못 하는 크림 상품과 우리 품번 후보. 연결은 사람이 확인창에서 눌러야만 저장된다. */
-  var MT={tab:'cand',q:'',page:1,per:20,rows:[],total:0,counts:null,seq:0,pick:null,done:{},recent:[],tok:0,stock:null,pid:0,sz:null,szMsg:{}};
+  var MT={tab:'cand',q:'',page:1,per:20,rows:[],total:0,counts:null,seq:0,pick:null,done:{},recent:[],tok:0,stock:null,pid:0,sz:null,szMsg:{},hidden:null};
   var MTR={linked:'자동 찾기 후보',same:'품번 같음',token:'품번 앞부분 같음',part:'뒷번호 같음',maxmara:'막스마라 번호 일치',basecolor:'번호·색상 코드 일치',namecolor:'이름·색상번호 일치',longer:'앞부분 같음',shorter:'앞부분만 같음'};
   var MTC=[['cand','추천 품번 있음'],['none','추천 없음 · 직접 검색'],['linked','다른 상품에 연결됨'],['size','사이즈 맞추기'],['all','전체']];
   var MTIMG='https://buyest.co.kr/data/product/';
@@ -2502,7 +2513,7 @@
     function get(p,again){
       return mtApi(p).then(function(j){
         if(seq!==MT.seq) return;
-        MT.per=+j.per_page||MT.per; MT.total=j.total; mtCounts(j.counts); mtStock(j.stock);
+        MT.per=+j.per_page||MT.per; MT.total=j.total; mtHidCount(j.hidden); mtCounts(j.counts); mtStock(j.stock);
         var last=Math.max(1,Math.ceil(j.total/MT.per));
         if(!MT.pid&&p>last&&again) return get(last,false);
         MT.page=MT.pid?1:Math.min(p,last); MT.rows=j.rows; MT.done={}; MT.sz=null; mtRender();
@@ -2599,7 +2610,8 @@
   }
   function mtItem(p){
     var pid=+p.kream_product_id, usable=mtUsable(p);
-    var head='<div class="mt-head"><div><b class="nm">'+esc(p.name_kr||p.model||('크림 '+pid))+'</b><div class="why2">크림 모델번호 '+esc(p.model||'-')+' · 크림번호 <b>'+(+pid)+'</b> · <a class="kid" href="https://kream.co.kr/products/'+pid+'" target="_blank" rel="noopener">크림에서 사진 보기</a></div></div><div class="mt-bids">입찰 <b class="num">'+nf(p.bids)+'</b>건</div></div>'+mtSib(p)+mtAuxLinkBar(p);
+    var head='<div class="mt-head"><div><b class="nm">'+esc(p.name_kr||p.model||('크림 '+pid))+'</b><div class="why2">크림 모델번호 '+esc(p.model||'-')+' · 크림번호 <b>'+(+pid)+'</b> · <a class="kid" href="https://kream.co.kr/products/'+pid+'" target="_blank" rel="noopener">크림에서 사진 보기</a></div></div><div class="mt-headr"><div class="mt-bids">입찰 <b class="num">'+nf(p.bids)+'</b>건</div>'+(MT.hidden!==null&&!p.hidden_until&&!MT.done[pid]?'<button type="button" class="mini" data-mthide="'+pid+'" title="같은 상품이 없거나 연결할 게 없을 때: 30일 동안 수동 연결 목록에 안 나와요">목록에서 빼기(30일)</button>':'')+'</div></div>'
+      +(p.hidden_until?'<div class="mt-only" style="margin:10px 0 0"><span>수동 연결 목록에서 뺀 상품이에요. <b>'+mtDay(p.hidden_until)+'</b>에 다시 나와요.</span><button type="button" class="mini" data-mtunhide="'+pid+'">되돌리기</button></div>':'')+mtSib(p)+mtAuxLinkBar(p);
     var d=MT.done[pid];
     if(d){
       var more=d.more&&mtUsable(d.more).length?'<p class="mt-warn">같은 상품이 <b>다른 품번에도</b> 있으면 여기서 합쳐 주세요. 합치지 않으면 재고가 있는데도 뺄 입찰로 보일 수 있어요. <b>다른 색상이면 누르지 마세요.</b></p>'+mtTable(d.more,true):'';
@@ -2766,6 +2778,41 @@
     mtPager();
   }
   function mtRow(pid){ return MT.rows.filter(function(p){ return +p.kream_product_id===pid; })[0]; }
+  /* 12-16 목록에서 빼기(30일): 수동 연결 목록에서만 빠진다(우리 DB). 서버가 뺀 상품 수(hidden)를 주지 않으면 기능이 없는 것으로 보고 버튼을 감춘다. */
+  function mtDay(ts){ var d=new Date(ts*1000); return (d.getMonth()+1)+'월 '+d.getDate()+'일'; }
+  function mtHidCount(n){
+    MT.hidden=typeof n==='number'?n:null;
+    var b=$('mtHidBtn'); b.hidden=!MT.hidden; b.textContent=MT.hidden?'뺀 상품 '+nf(MT.hidden)+'개 보기':'';
+  }
+  function mtHide(btn){
+    var pid=+btn.dataset.mthide, p=mtRow(pid)||{};
+    if(!confirm('이 상품을 수동 연결 목록에서 30일 동안 뺄까요?\n\n상품명: '+(p.name_kr||p.model||'-')+'\n크림번호: '+pid+'\n\n30일 뒤 다시 나옵니다.\n걸려 있는 입찰은 그대로이고 취소되지 않습니다.')) return;
+    btn.disabled=true;
+    api({action:'match_hide',kream_product_id:pid}).then(function(j){
+      toast(j.already?'이미 빼 둔 상품이에요.':'목록에서 뺐어요. '+mtDay(j.until_at)+'에 다시 나와요.'); mtReload();
+    }).catch(function(e){ btn.disabled=false; toast(e.message); });
+  }
+  function mtUnhide(btn,pid){
+    btn.disabled=true; $('mtHideErr').textContent='';
+    api({action:'match_unhide',kream_product_id:pid}).then(function(){ toast('되돌렸어요. 목록에 다시 나와요.'); })
+      .catch(function(e){ btn.disabled=false; if(e.data&&e.data.changed) toast(e.message); else { if($('mtHideDlg').open) $('mtHideErr').textContent=e.message; else toast(e.message); return Promise.reject(e); } })
+      .then(function(){ mtReload(); if($('mtHideDlg').open) mtHidList(); }).catch(function(){});
+  }
+  function mtHidList(){
+    return api({action:'match_hidden'}).then(function(j){
+      $('mtHideBody').innerHTML=j.rows.length?j.rows.map(function(r){
+        var pid=+r.kream_product_id;
+        return '<div class="cxd-row"><div><b>'+esc(r.name_kr||r.style_code||('크림 '+pid))+'</b><div class="nm">크림 모델번호 '+esc(r.style_code||'-')+' · 크림번호 <a class="kid" href="https://kream.co.kr/products/'+pid+'" target="_blank" rel="noopener">'+pid+'</a></div>'
+          +'<div class="nm">'+esc(r.hidden_by||'-')+' · '+new Date(r.hidden_at*1000).toLocaleString('ko-KR')+'에 뺌 · <b>'+mtDay(r.until_at)+'</b>에 다시 나와요</div></div><button type="button" class="mini" data-mtunhide="'+pid+'">되돌리기</button></div>';
+      }).join(''):'<div class="empty">빼 둔 상품이 없어요.</div>';
+    }).catch(function(e){ $('mtHideBody').innerHTML=''; $('mtHideErr').textContent=e.message; });
+  }
+  $('mtHidBtn').addEventListener('click',function(){ $('mtHideErr').textContent=''; $('mtHideBody').innerHTML='<div class="empty">불러오는 중이에요…</div>'; $('mtHideDlg').showModal(); mtHidList(); });
+  $('mtHideBody').addEventListener('click',function(e){ var b=e.target.closest('[data-mtunhide]'); if(b) mtUnhide(b,+b.dataset.mtunhide); });
+  $('mtBody').addEventListener('click',function(e){
+    var h=e.target.closest('[data-mthide]'); if(h){ mtHide(h); return; }
+    var u=e.target.closest('[data-mtunhide]'); if(u) mtUnhide(u,+u.dataset.mtunhide);
+  });
   function mtSwap(pid){ var el=$('mtBody').querySelector('[data-pid="'+pid+'"]'), p=mtRow(pid); if(el&&p) el.outerHTML=mtItem(p); }
   /* 12-15 보조로 연결: 확인창에서 '사진으로 같은 상품인 것을 확인했다' 칸을 눌러야만 저장된다(저장은 우리 DB 만, 크림에는 아무것도 보내지 않아요). */
   function mtAux(pid,i){
