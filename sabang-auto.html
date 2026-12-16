@@ -814,7 +814,7 @@
       ['몰규칙 › 브랜드 안 붙이는 브랜드', '여기 적은 사방넷 브랜드는 {영문브랜드}·{국문브랜드}를 비움. 쉼표로 구분'],
       ['몰규칙 › 상품명 최대 글자수', '그 몰 상품명이 이 글자수(띄어쓰기 포함)를 넘을 때만 줄인 상품명을 넣음. 순서: 꾸밈 낱말(와펜→패치→고글→로고→자수) 빼기 → 나머지 설명 낱말 빼기 → 영문 스타일명 빼기 → 앞 시즌(26FW) 빼기. 끝의 품번은 자르지 않음 (GS shop·필웨이 50)'],
       ['몰규칙 › 인증번호', '대상인 상품에만 인증번호 칸(사방넷 수정파일 R열 = 대량등록 K열)에 값을 넣음'],
-      ['브랜드', '사방넷 브랜드명(상품 엑셀의 브랜드명과 똑같이) · 영문 표기 · 국문 표기 (대괄호 포함 그대로)'],
+      ['브랜드', '사방넷 브랜드명(상품 엑셀의 브랜드명과 똑같이) · 영문 표기 · 국문 표기 (대괄호 포함 그대로) · 상품명 앞 문구(모든 몰 상품명 맨 앞, 예: [공식]) · 바이마 앞 문구(예: [公式])'],
       ['바이마분류', '사방넷 상품분류(예: 여성 > 의류 > 여성상의 > 패딩) · 바이마 분류(한글) · 일본어. 일본어가 BUYMA 상품명에 들어감']]
       .forEach((r) => info.addRow(r));
     info.getRow(1).font = { bold: true, size: 13 };
@@ -824,8 +824,8 @@
     const last = rules.malls.length + 60;
     list(ms, 2, ['Y', 'N'], last); list(ms, 4, Object.values(E.ROUNDS), last);
     const conds = Object.values(E.CONDS).filter((x) => x !== '없음'); list(ms, 6, conds, last); list(ms, 10, conds, last);
-    const bs = wb.addWorksheet('브랜드'); head(bs, E.BRAND_COLS, [24, 30, 30]);
-    rules.brands.forEach((b) => bs.addRow([b.name, b.en, b.ko]));
+    const bs = wb.addWorksheet('브랜드'); head(bs, E.BRAND_COLS, [24, 30, 30, 18, 18]);
+    rules.brands.forEach((b) => bs.addRow([b.name, b.en, b.ko, b.pre || '', b.preJa || '']));
     const cs = wb.addWorksheet('바이마분류'); head(cs, E.CAT_COLS, [40, 22, 32]);
     rules.buymaCats.forEach((c) => cs.addRow([c.sb, c.buyma, c.ja]));
     for (const ws of [ms, bs, cs]) ws.eachRow((row, i) => { if (i > 1) row.eachCell((c) => { c.numFmt = '@'; }); });
@@ -847,7 +847,7 @@
       return out;
     };
     const malls = sheet('몰규칙', E.MALL_COLS).map(({ i, v }) => E.rowToMall(v, `몰규칙 ${i}행(${v[0] || '이름 없음'})`, errs)).filter(Boolean);
-    const brands = sheet('브랜드', E.BRAND_COLS).map(({ v }) => ({ name: v[0], en: v[1], ko: v[2] }));
+    const brands = sheet('브랜드', E.BRAND_COLS).map(({ v }) => ({ name: v[0], en: v[1], ko: v[2], ...(v[3] ? { pre: v[3] } : {}), ...(v[4] ? { preJa: v[4] } : {}) }));
     const buymaCats = sheet('바이마분류', E.CAT_COLS).map(({ v }) => ({ sb: v[0].replace(/\s+/g, ' '), buyma: v[1], ja: v[2] }));
     const rules = { malls, brands, buymaCats };
     for (const x of E.checkRules(rules)) if (!errs.includes(x)) errs.push(x);

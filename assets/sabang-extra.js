@@ -141,10 +141,14 @@
   /** 상품 1개 → { malls: {몰: {판매가, 상품명, 인증번호}}, warns: [] } */
   function buildOne(p, rules, idx, today) {
     const res = {}, warns = [];
-    const name = String(p.상품명 || '').trim();
+    const rawName = String(p.상품명 || '').trim();
     const brandName = String(p.브랜드명 || '').trim();
     const base = toNum(p.판매가);
     const b = idx.brands.get(brandName);
+    // 12-16 사장님: 브랜드별 「상품명 앞 문구」(예: 드래곤 디퓨전 [공식], 바이마 [公式]) — 모든 몰에서 맨 앞. 아래 계산은 문구를 뗀 이름으로 함
+    const pre = String((b && b.pre) || '').trim();
+    const hasPre = !!pre && rawName.startsWith(pre);
+    const name = hasPre ? rawName.slice(pre.length).trim() : rawName;
     const model = String(p.모델명 || '').trim();
     const seasonM = model.match(SEASON_RE);
     const catKey = String(p.상품분류 || '').replace(/\s+/g, ' ').trim();
@@ -187,9 +191,15 @@
           cell['상품명'] = t.replace(/\s+/g, ' ').trim();
         }
       }
+      if (pre) {
+        // 상품명 규칙이 있는 몰은 그 결과 앞에, 없는 몰은 사방넷 상품명에 문구가 아직 없을 때만 넣음
+        const tag = /_일본어/.test(r.nameTpl || '') && cell['상품명'] != null ? String(b.preJa || pre).trim() : pre;
+        if (cell['상품명'] != null) cell['상품명'] = `${tag} ${cell['상품명']}`;
+        else if (!hasPre) cell['상품명'] = `${pre} ${name}`;
+      }
       if (r.maxLen) {
         // 상품명을 따로 안 넣는 몰은 사방넷 상품명 그대로가 나가므로, 길 때만 줄인 상품명을 넣음
-        const cur = cell['상품명'] != null ? cell['상품명'] : name;
+        const cur = cell['상품명'] != null ? cell['상품명'] : rawName;
         if (cur.length > r.maxLen) {
           const s = shortenName(cur, r.maxLen);
           cell['상품명'] = s.text;
@@ -265,8 +275,8 @@
 
   // ---- 규칙 ↔ 엑셀 행 ----
   const MALL_COLS = ['쇼핑몰(사방넷 이름)', '사용', '판매가 배수', '끝자리', '판매가 하한', '상품명 대상', '상품명 형식', '바꿀 말', '브랜드 안 붙이는 브랜드', '인증번호 대상', '인증번호 값', '메모', '상품명 최대 글자수'];
-  const OPTIONAL_COLS = ['상품명 최대 글자수']; // 12-10 추가: 옛 규칙 엑셀에는 없어도 됨
-  const BRAND_COLS = ['사방넷 브랜드명', '영문 표기', '국문 표기'];
+  const OPTIONAL_COLS = ['상품명 최대 글자수', '상품명 앞 문구', '바이마 앞 문구']; // 12-10 추가: 옛 규칙 엑셀에는 없어도 됨
+  const BRAND_COLS = ['사방넷 브랜드명', '영문 표기', '국문 표기', '상품명 앞 문구', '바이마 앞 문구'];
   const CAT_COLS = ['사방넷 상품분류', '바이마 분류', '바이마 분류(일본어)'];
   const keyOf = (obj, label) => { for (const [k, v] of Object.entries(obj)) if (v === label) return k; return null; };
   function mallToRow(m) {
