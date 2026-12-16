@@ -419,7 +419,7 @@
     </tr></thead>
     <tbody id="tb"></tbody>
   </table>
-  <button class="btn more" id="more" hidden></button>
+  <nav class="mt-pager" id="more" aria-label="상품 페이지 이동" hidden></nav>
 </main>
 
 <div class="bulk" id="bulk" role="region" aria-label="선택한 상품 일괄 작업">
@@ -567,7 +567,7 @@
         <thead><tr><th><input type="checkbox" id="stkAll" aria-label="이 페이지의 줄 모두 선택"></th><th>상품</th><th>옵션 (사이즈)</th><th class="r">지금 걸린 입찰</th><th class="r">우리 재고</th><th class="r">크림 최저가</th><th class="r">새 입찰가</th><th class="r">하한 ~ 상한</th><th>상태</th></tr></thead>
         <tbody id="stkBody"></tbody>
       </table>
-      <button class="btn more" type="button" id="stkMore" hidden>더 보기</button>
+      <nav class="mt-pager" id="stkMore" aria-label="재고 목록 페이지 이동" hidden></nav>
     </div>
   </div>
   <div id="stkOutView" hidden>
@@ -582,7 +582,7 @@
         <thead><tr><th><input type="checkbox" id="obAll" aria-label="이 페이지의 줄 모두 선택"></th><th>상품</th><th>옵션</th><th class="r">지금 입찰가</th><th class="r">새 입찰가</th><th>종류</th><th></th></tr></thead>
         <tbody id="oxBody"></tbody>
       </table>
-      <button class="btn more" type="button" id="obMore" hidden>더 보기</button>
+      <nav class="mt-pager" id="obMore" aria-label="송신 대기함 페이지 이동" hidden></nav>
     </div>
   </div>
   <div id="stkOpsView" hidden>
@@ -663,7 +663,7 @@
       <thead><tr><th class="ck"><input type="checkbox" id="cxAll" aria-label="취소 필요 입찰 모두 선택"></th><th>상품</th><th>크림 옵션</th><th class="r">입찰가</th><th>우리 사이즈</th><th class="r">우리 재고</th><th class="r">같은 사이즈 입찰</th><th>판정</th></tr></thead>
       <tbody id="cxBody"></tbody>
     </table></div>
-    <button class="btn more" type="button" id="cxMore" hidden></button>
+    <nav class="mt-pager" id="cxMore" aria-label="품절 관리 페이지 이동" hidden></nav>
     <details class="cx-help"><summary>판정이 무슨 뜻인가요?</summary>
     <dl class="cx-legend">
       <dt><span class="st bad">취소 필요</span></dt><dd>재고가 0이거나, 재고 3개에 입찰 3건처럼 목표 입찰 수(재고 1~5개 → 1건, 6개 이상 → 3건)보다 많이 걸린 것</dd>
@@ -683,7 +683,7 @@
       <thead><tr><th>누른 시각</th><th>상품</th><th>크림 옵션</th><th class="r">입찰가</th><th>입찰번호</th><th>누른 계정</th><th>결과</th></tr></thead>
       <tbody id="cxLogBody"><tr><td colspan="7"><div class="empty">불러오는 중이에요…</div></td></tr></tbody>
     </table></div>
-    <button class="btn more" type="button" id="cxLogMore" hidden></button>
+    <nav class="mt-pager" id="cxLogMore" aria-label="취소 기록 페이지 이동" hidden></nav>
   </div>
 </section>
 
@@ -796,7 +796,7 @@
       <thead><tr><th>우리 품번</th><th>크림 상품</th><th>상태</th><th>마지막 확인</th><th class="r">작업</th></tr></thead>
       <tbody id="mpBody"></tbody>
     </table>
-    <button class="btn more" type="button" id="mpMore" hidden>더 보기</button>
+    <nav class="mt-pager" id="mpMore" aria-label="매핑 목록 페이지 이동" hidden></nav>
   </div>
 </section>
 
@@ -860,6 +860,28 @@
 <div id="toast" aria-live="polite"></div>
 
 <script>
+  /* 숫자 페이지 (모든 목록 공통): 이전 · 1 2 3 … · 다음 */
+  function pgNums(cur,last){
+    var a=[],i; for(i=1;i<=last;i++) if(i===1||i===last||Math.abs(i-cur)<=2||(cur<=4&&i<=6)||(cur>=last-3&&i>=last-5)) a.push(i);
+    var out=[],prev=0; a.forEach(function(n){ if(prev&&n-prev>1) out.push(0); out.push(n); prev=n; }); return out;
+  }
+  function pgDraw(id,total,per,page,unit){
+    var el=document.getElementById(id), last=Math.max(1,Math.ceil(total/per)), cur=Math.max(1,Math.min(page,last)), n3=function(n){ return n.toLocaleString('ko-KR'); };
+    if(last<=1){ el.hidden=true; el.innerHTML=''; return; }
+    el.hidden=false;
+    el.innerHTML='<button type="button" data-pg="'+(cur-1)+'"'+(cur<=1?' disabled':'')+' aria-label="이전 페이지">이전</button>'
+      +pgNums(cur,last).map(function(n){ return n?'<button type="button" data-pg="'+n+'"'+(n===cur?' aria-current="page"':'')+' aria-label="'+n+'페이지">'+n+'</button>':'<span class="gap" aria-hidden="true">…</span>'; }).join('')
+      +'<button type="button" data-pg="'+(cur+1)+'"'+(cur>=last?' disabled':'')+' aria-label="다음 페이지">다음</button><span class="of">'+n3(total)+(unit||'개')+' 중 '+n3((cur-1)*per+1)+'–'+n3(Math.min(cur*per,total))+'번째</span>';
+  }
+  /* 번호를 누르면 go(n). 목록이 바뀌면 그 목록 맨 위로 올린다 */
+  function pgBind(id,go){
+    document.getElementById(id).addEventListener('click',function(e){
+      var b=e.target.closest('[data-pg]'); if(!b||b.disabled||b.hasAttribute('aria-current')) return;
+      var box=this.parentNode; go(+b.dataset.pg); if(box&&box.scrollIntoView) box.scrollIntoView({block:'start'});
+    });
+  }
+</script>
+<script>
 (function(){
   'use strict';
   /* 데이터 원본: 지금은 시험 파일. 서버 API가 준비되면 이 주소만 바꾼다(형식 동일). */
@@ -868,7 +890,7 @@
   var MIN_PRICE = 20000;
   var $ = function(id){ return document.getElementById(id); };
   var S = { items:[], view:'all', q:'', brand:'', sort:'gap', stockOnly:true, sel:new Set(), open:new Set(),
-            staged:{}, limit:60, pol:{max:10, under:0, below:'review'}, demo:false, shown:[] };
+            staged:{}, limit:60, page:1, pol:{max:10, under:0, below:'review'}, demo:false, shown:[] };
   var undoSnap = null;
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -1007,7 +1029,8 @@
   function render(){
     calcAll(); renderViews();
     var list=visible(); S.shown=list;
-    var rows=list.slice(0,S.limit), h='';
+    S.page=Math.max(1,Math.min(S.page,Math.ceil(list.length/S.limit)||1));
+    var rows=pageRows(list), h='';
     rows.forEach(function(p){
       h+=rowP(p);
       if(S.open.has(p.id)&&p.map==='mapped') p.sizes.forEach(function(d,i){ h+=rowS(p,d,i===p.sizes.length-1); });
@@ -1015,11 +1038,12 @@
     if(!list.length) h='<tr><td colspan="9"><div class="empty">'+emptyMsg()+'</div></td></tr>';
     $('tb').innerHTML=h;
     $('total').textContent=list.length.toLocaleString()+'개 상품';
-    var more=$('more'); more.hidden=list.length<=S.limit; more.textContent='더 보기 ('+(list.length-S.limit).toLocaleString()+'개 남음)';
+    pgDraw('more',list.length,S.limit,S.page);
     renderNote(); renderBulk(); renderOutCnt(); renderFresh();
     var vis=rows.filter(function(p){return p.map==='mapped';});
     $('selAll').checked = vis.length>0 && vis.every(function(p){return S.sel.has(p.id);});
   }
+  function pageRows(list){ return list.slice((S.page-1)*S.limit,S.page*S.limit); }
   function emptyMsg(){
     if(S.view==='rv') return '확인할 상품이 없습니다.<br>최저가가 허용선 아래로 내려가면 여기에 모입니다.';
     if(S.view==='adj') return '손볼 입찰가가 없습니다.<br>담아 둔 가격은 오른쪽 위 <b>송신 대기함</b>에서 확인하고 보내세요.';
@@ -1153,7 +1177,7 @@
   /* ---------- 이벤트 ---------- */
   document.addEventListener('click',function(e){
     var t=e.target, c=t.closest('[data-close]'); if(c){ c.closest('dialog').close(); return; }
-    var v=t.closest('[data-v]'); if(v){ S.view=v.dataset.v; S.limit=60; render(); window.scrollTo({top:0}); return; }
+    var v=t.closest('[data-v]'); if(v){ S.view=v.dataset.v; S.page=1; render(); window.scrollTo({top:0}); return; }
     var bb=t.closest('[data-b]'); if(bb){ var k=bb.dataset.b; if(k==='off'){ S.sel.clear(); render(); } else bulk(k); return; }
     var rm=t.closest('[data-rm]'); if(rm){ var a=rm.dataset.rm.split('|'); delete S.staged[a[0]+'|'+a.slice(1).join('|')]; saveStaged(); renderOutbox(); render(); return; }
     var ac=t.closest('[data-act]');
@@ -1188,13 +1212,13 @@
   });
   $('tb').addEventListener('keydown',function(e){ if(e.key==='Enter'&&e.target.tagName==='INPUT') e.target.blur(); });
   $('selAll').addEventListener('change',function(e){
-    S.shown.slice(0,S.limit).forEach(function(p){ if(p.map==='mapped') e.target.checked?S.sel.add(p.id):S.sel.delete(p.id); }); render();
+    pageRows(S.shown).forEach(function(p){ if(p.map==='mapped') e.target.checked?S.sel.add(p.id):S.sel.delete(p.id); }); render();
   });
-  var qt; $('q').addEventListener('input',function(e){ clearTimeout(qt); qt=setTimeout(function(){ S.q=e.target.value.trim().toLowerCase(); S.limit=60; render(); },150); });
-  $('brand').addEventListener('change',function(e){ S.brand=e.target.value; S.limit=60; render(); });
+  var qt; $('q').addEventListener('input',function(e){ clearTimeout(qt); qt=setTimeout(function(){ S.q=e.target.value.trim().toLowerCase(); S.page=1; render(); },150); });
+  $('brand').addEventListener('change',function(e){ S.brand=e.target.value; S.page=1; render(); });
   $('sort').addEventListener('change',function(e){ S.sort=e.target.value; render(); });
-  $('stockOnly').addEventListener('change',function(e){ S.stockOnly=e.target.checked; S.limit=60; render(); });
-  $('more').addEventListener('click',function(){ S.limit+=100; render(); });
+  $('stockOnly').addEventListener('change',function(e){ S.stockOnly=e.target.checked; S.page=1; render(); });
+  pgBind('more',function(n){ S.page=n; render(); });
   $('btnOutbox').addEventListener('click',openOutbox);
   $('btnPolicy').addEventListener('click',openPolicy);
   ['pMax','pUnder'].forEach(function(i){ $(i).addEventListener('input',polPrev); });
@@ -1205,7 +1229,7 @@
     fakeMap(mapTarget); mapTarget.kid=+v; $('mapdlg').close(); render(); toast('크림 상품 '+v+'번에 연결했습니다.');
   });
   $('btnRefresh').addEventListener('click',function(){
-    var n=0; S.shown.slice(0,S.limit).forEach(function(p){ p.sizes.forEach(function(d){ if(d.low!=null&&!d.mine){ d.low=Math.max(MIN_PRICE,d.low+(Math.random()<.3?(Math.random()<.5?-1000:1000)*Math.ceil(Math.random()*3):0)); } if(d.low!=null) d.at=0; }); n++; });
+    var n=0; pageRows(S.shown).forEach(function(p){ p.sizes.forEach(function(d){ if(d.low!=null&&!d.mine){ d.low=Math.max(MIN_PRICE,d.low+(Math.random()<.3?(Math.random()<.5?-1000:1000)*Math.ceil(Math.random()*3):0)); } if(d.low!=null) d.at=0; }); n++; });
     render(); toast('보이는 '+n+'개 상품의 시세를 갱신했습니다.');
   });
 
@@ -1320,13 +1344,12 @@
       return '<tr data-n="'+esc(r.style_norm)+'"><td><div class="brand">'+esc(r.brand||'')+'</div><span class="big" style="font-size:14.5px">'+esc(r.style_raw)+'</span>'+(r.name?'<div class="nm">'+esc(r.name)+'</div>':'')+'</td><td>'+kreamCell(r)+'</td><td>'+stateCell(r)+'</td><td class="sub2">'+ago(r.last_try)+(r.tries>0?' · '+r.tries+'회':'')+'</td><td>'+actions(r)+'</td></tr>';
     }).join('');
     $('mpTotal').textContent=M.total.toLocaleString('ko-KR')+'개';
-    $('mpMore').hidden=M.rows.length>=M.total;
-    if(!$('mpMore').hidden) $('mpMore').textContent='더 보기 ('+(M.total-M.rows.length).toLocaleString('ko-KR')+'개 남음)';
+    pgDraw('mpMore',M.total,PER,M.page);
   }
   function loadSummary(){ return api({action:'summary'}).then(function(j){ M.counts=j; renderChips(); note(); }); }
-  function loadList(append){
+  function loadList(){
     return api({action:'list',status:M.status||'',q:M.q,page:M.page,per_page:PER}).then(function(j){
-      M.rows=append?M.rows.concat(j.rows):j.rows; M.total=j.total; renderRows();
+      M.total=j.total; var last=Math.ceil(j.total/PER)||1; if(M.page>last){ M.page=last; return loadList(); } M.rows=j.rows; renderRows();
     });
   }
   function fail(e){ $('mpBody').innerHTML='<tr><td colspan="5"><div class="empty">매핑 목록을 불러오지 못했습니다.<br>'+esc(e.message)+'</div></td></tr>'; $('mpMore').hidden=true; }
@@ -1420,7 +1443,7 @@
     var c=e.target.closest('#mpChips [data-st]'); if(c){ M.status=c.dataset.st; M.page=1; renderChips(); loadList(false).catch(fail); return; }
     var b=e.target.closest('[data-ma]'); if(b){ act(b.dataset.ma,b.dataset.n,b); return; }
   });
-  $('mpMore').addEventListener('click',function(){ M.page++; loadList(true).catch(function(e){ M.page--; toast(e.message); }); });
+  pgBind('mpMore',function(n){ var was=M.page; M.page=n; loadList().catch(function(e){ M.page=was; toast(e.message); }); });
   $('mpReload').addEventListener('click',function(){ reload().then(function(){ toast('목록을 새로 불러왔습니다.'); }); });
   function mpSearch(){ M.q=$('mpQ').value.trim(); M.page=1; return loadList(false).catch(fail); }
   $('mpFilter').addEventListener('submit',function(e){ e.preventDefault(); mpSearch(); });
@@ -1504,8 +1527,7 @@
       return '<tr class="'+(first?'':'cont')+'"><td class="ck">'+chk+'</td><td class="pc">'+prod+'</td><td>'+opt+'</td><td class="r">'+pr+'</td><td class="r">'+qty+'</td><td class="r">'+skLow(r)+'</td><td class="r">'+skNew(r)+'</td><td class="r">'+skRange(r)+'</td><td>'+skState(r)+((r.state==='keep'||(r.state==='new'&&r.option_name!==''))?'<div style="margin-top:4px"><button class="kb sm" type="button" data-ckk="'+esc(k)+'">점검</button></div>':'')+'</td></tr>';
     }).join(''); }
     $('stkTotal').textContent=SK.total.toLocaleString('ko-KR')+'줄';
-    $('stkMore').hidden=SK.rows.length>=SK.total;
-    if(!$('stkMore').hidden) $('stkMore').textContent='더 보기 ('+(SK.total-SK.rows.length).toLocaleString('ko-KR')+'줄 남음)';
+    pgDraw('stkMore',SK.total,PER,SK.page,'줄');
     skSelBar();
   }
   function skSelBar(){
@@ -1524,8 +1546,8 @@
         return '<option value="'+esc(b.brand)+'" label="'+b.n.toLocaleString('ko-KR')+'줄"></option>'; }).join('');
     }).catch(function(){});
   }
-  function skList(append){
-    return api({action:'stock_list',filter:SK.filter,q:SK.q,brand:SK.brand,dup:SK.dup,page:SK.page,per_page:PER}).then(function(j){ SK.rows=append?SK.rows.concat(j.rows):j.rows; SK.total=j.total; skRows(); if(!append) skBrands(); });
+  function skList(){
+    return api({action:'stock_list',filter:SK.filter,q:SK.q,brand:SK.brand,dup:SK.dup,page:SK.page,per_page:PER}).then(function(j){ SK.total=j.total; var last=Math.ceil(j.total/PER)||1; if(SK.page>last){ SK.page=last; return skList(); } SK.rows=j.rows; skRows(); skBrands(); });
   }
   function skFail(e){ $('stkBody').innerHTML='<tr><td colspan="9"><div class="empty">재고별 목록을 불러오지 못했습니다.<br>'+esc(e.message)+'</div></td></tr>'; $('stkMore').hidden=true; }
   function skBoot(){ SK.loaded=true; bidState(); skSummary().then(function(){ return skList(false); }).then(function(){ fdPoll(); }).catch(function(e){ SK.loaded=false; skFail(e); }); }
@@ -1544,12 +1566,12 @@
     }).join('');
     $('obTotal').textContent=SK.ob.total.toLocaleString('ko-KR')+'줄';
     $('obCnt').textContent=SK.ob.total.toLocaleString('ko-KR'); bidGuide();
-    $('obMore').hidden=SK.ob.rows.length>=SK.ob.total;
+    pgDraw('obMore',SK.ob.total,PER,SK.ob.page,'줄');
     var have={}; SK.ob.rows.forEach(function(r){ have[r.style_norm+'|'+r.option_key]=true; }); Object.keys(BID.sel).forEach(function(k){ if(!have[k]) delete BID.sel[k]; });   // 대기함에서 빠진 줄은 선택에서도 뺀다
     bidSelBar();
   }
-  function obLoad(append){
-    return api({action:'outbox_list',page:SK.ob.page,per_page:PER}).then(function(j){ SK.ob.rows=append?SK.ob.rows.concat(j.rows):j.rows; SK.ob.total=j.total; obRows(); });
+  function obLoad(){
+    return api({action:'outbox_list',page:SK.ob.page,per_page:PER}).then(function(j){ SK.ob.total=j.total; var last=Math.ceil(j.total/PER)||1; if(SK.ob.page>last){ SK.ob.page=last; return obLoad(); } SK.ob.rows=j.rows; var all=$('obAll'); if(all) all.checked=false; obRows(); });
   }
 
   /* ---------- 12-04 선택 입찰 보내기(POST /asks·PATCH /asks/{id}) ----------
@@ -1795,7 +1817,7 @@
   var HELP=[
     ['[12/11 새로 바뀜] 확인 필요인데 크림에 없는 상품은? → [크림에 없음]','<b style="color:#b42318">1. 자동 연결 → 확인 필요</b> 줄마다 <b>[크림에 없음]</b> 버튼이 생겼어요.<br>가. 크림에서 <b>직접 찾아봐도 없는 상품</b>만 눌러요. 누르면 <b>크림에 없음</b> 칸으로 옮겨지고, 그 칸에 <b>직원이 확인함(아이디)</b>이 표시돼요.<br>나. 확실하지 않으면 누르지 마세요. 맞는 크림 상품이 있으면 <b>이 상품으로 확정</b> 또는 <b>직접 연결</b>을 써요.<br>다. 직원이 뺀 상품은 나중에 다시 찾을 때 <b>품번이 정확히 같은 크림 상품이 새로 올라온 경우에만</b> 자동으로 연결돼요. 비슷한 후보만 나오면 <b>확인 필요로 다시 오지 않아요.</b><br>라. 잘못 뺐으면 <b>크림에 없음</b> 칸에서 그 줄의 <b>다시 찾기</b> 또는 <b>직접 연결</b>을 눌러요.',1],
     ['[12/11 새로 바뀜] 크림에 없음 상품은 다시 찾나요? → 매주 일요일 새벽 자동','<b style="color:#b42318">네. 매주 일요일 새벽 0시 30분</b>에 서버가 <b>전체 자동 찾기</b>를 저절로 해요(약 1~2시간, 크림에서 조회만 해요).<br>가. 대상: 새로 생긴 재고 품번 + <b>크림에 없음</b> 중 마지막으로 찾은 지 <b>1주가 지난 것</b>.<br>나. 크림에 새로 올라온 상품은 그때 자동으로 연결되고, 비슷한 후보가 생긴 상품은 <b>확인 필요</b>로 올라와요. <b>월요일 아침에 확인 필요 숫자를 한 번 봐 주세요.</b><br>다. 급하면 1. 자동 연결의 <b>[전체 자동 찾기]</b>를 직접 눌러도 같은 일을 해요(1주 지난 크림에 없음도 함께 찾음). 최근 5일 안에 누군가 눌렀으면 일요일 자동 실행은 건너뛰어요.<br>라. 찾는 동안에는 5. 품절 관리의 <b>지금 다시 확인</b>처럼 크림을 읽는 다른 작업이 잠깐 기다려요.',1],
-    ['[12/11 새로 바뀜] 목록을 엑셀로 받으려면? → [엑셀로 받기]','목록 오른쪽 위 <b>[엑셀로 받기]</b>를 누르면 <b>지금 고른 칸·검색어 그대로 전부</b>(더 보기 안 눌러도) 엑셀(.xlsx)로 받아요. 받는 동안 버튼에 %가 보여요.<br>가. <b>1. 자동 연결</b> 연결 목록 · <b>2. 수동 연결</b>(크림 상품 × 후보 품번 한 줄씩, 1~2분) · <b>4. 입찰하기</b> 재고 목록(약 40초) · <b>5. 품절 관리</b> 입찰 목록·취소 기록.<br>나. 서버에서 읽기만 해요. 크림에는 아무것도 보내지 않아요.',1],
+    ['[12/11 새로 바뀜] 목록을 엑셀로 받으려면? → [엑셀로 받기]','목록 오른쪽 위 <b>[엑셀로 받기]</b>를 누르면 <b>지금 고른 칸·검색어 그대로 전부</b>(쪽을 넘기지 않아도) 엑셀(.xlsx)로 받아요. 받는 동안 버튼에 %가 보여요.<br>가. <b>1. 자동 연결</b> 연결 목록 · <b>2. 수동 연결</b>(크림 상품 × 후보 품번 한 줄씩, 1~2분) · <b>4. 입찰하기</b> 재고 목록(약 40초) · <b>5. 품절 관리</b> 입찰 목록·취소 기록.<br>나. 서버에서 읽기만 해요. 크림에는 아무것도 보내지 않아요.',1],
     ['이 화면은 크림으로 무언가를 보내나요?','직원이 누른 <b>입찰 취소</b>와 <b>선택 입찰 보내기</b>, 그리고 4. 입찰하기의 <b>자동 입찰</b>이 켜져 있을 때 서버가 하는 입찰 등록·가격 수정·취소를 보내요. 자동 입찰이 꺼져 있으면 서버가 스스로 보내는 것은 없어요'],
     ['자동 입찰은 무엇인가요?','4. 입찰하기 맨 위 <b>자동 입찰</b>을 켜면 서버가 1분마다 알아서 해요.<br>가. 연결된 상품·사이즈마다 <b>목표 입찰 수</b>를 맞춰요: 재고 0 → 0건, 1~5개 → 1건, 6개 이상 → 3건. 모자라면 새로 걸고, 많으면 비싼 것부터 취소해요.<br>나. 가격은 <b>가격 기준</b>의 하한~상한 안에서 크림 최저가보다 내림 금액만큼 낮게 걸고, 시세가 바뀌면 <b>우리가 건 입찰만</b> 가격을 고쳐요. 판매자센터에서 미리 올린 입찰은 수량만 맞추고 가격은 그대로 둬요.<br>다. 팔리면 <b>그날 이카운트 재고</b>에 남아 있는 만큼 다시 목표 수까지 채워요. 크림에서 팔린 수량은 그날 이카운트에 꼭 입력해 주세요.<br>사람이 할 일은 <b>연결(1·2번)</b>과 <b>상품정보고시 등록(3번)</b>, 그리고 <b>켜기</b>뿐이에요. 켜고 끄기·브랜드 고르기·보류 풀기는 입찰 권한 계정만 할 수 있어요.'],
     ['자동 입찰을 브랜드별로 넓히려면?','상품 찾기에서 브랜드별로 돌릴 필요는 없어요. 연결은 평소처럼(자동 찾기·직접 연결) 해 두고, 자동 입찰 카드의 <b>브랜드 고르기</b>에서 적용할 브랜드만 체크해 저장하세요. 처음에는 연결·고시가 잘 된 브랜드 2~3개로 시작하고, <b>확인 필요</b> 목록이 줄어든 브랜드부터 하나씩 더해요. 아무것도 고르지 않으면 전체 브랜드예요.'],
@@ -2030,7 +2052,7 @@
         rows.map(function(r){ return [r.brand||'',r.style_raw||r.style_norm,r.name||'',xlNum(r.kream_product_id)||'',r.product_code||'',(ST[r.status]||[r.status])[0],r.status==='mapped'?(r.source==='manual'?'직접 연결':'자동 연결'):'',r.reason||'',xlTime(r.last_try),+r.tries||0]; }),[14,18,36,12,18,12,10,30,17,9]);
     });
   });
-  $('obMore').addEventListener('click',function(){ SK.ob.page++; obLoad(true).catch(function(e){ SK.ob.page--; toast(e.message); }); });
+  pgBind('obMore',function(n){ var was=SK.ob.page; SK.ob.page=n; obLoad().catch(function(e){ SK.ob.page=was; toast(e.message); }); });
   $('obClear').addEventListener('click',function(){
     if(!SK.ob.total) return;
     if(!confirm('송신 대기함에 담긴 '+SK.ob.total.toLocaleString('ko-KR')+'줄을 모두 비울까요? 크림에는 영향이 없어요.')) return;
@@ -2087,7 +2109,7 @@
   });
 
   $('stkReload').addEventListener('click',function(){ skReload().then(function(){ toast('목록을 새로 불러왔습니다.'); }); });
-  $('stkMore').addEventListener('click',function(){ SK.page++; skList(true).catch(function(e){ SK.page--; toast(e.message); }); });
+  pgBind('stkMore',function(n){ var was=SK.page; SK.page=n; skList().catch(function(e){ SK.page=was; toast(e.message); }); });
   function skSearch(){
     SK.q=$('stkQ').value.trim(); SK.brand=$('stkBrand').value.trim();
     var r=document.querySelector('input[name=stkdup]:checked'); SK.dup=r?r.value:''; SK.page=1;
@@ -2106,8 +2128,8 @@
   var CX={verdict:null,reason:'',q:'',page:1,rows:[],total:0,sum:null,job:null,timer:null,seq:0,link:null,lseq:0,
     sel:{},pick:[],watch:{},res:{done:0,failed:0,unknown:0},dtimer:null,dsince:0,dbusy:false,grp:true,groups:[],gtotal:0,gbids:0};
   var CXMAX=100;
-  /* 취소 기록: 읽기만 한다. 처음 5줄, 더 보기로 50줄씩(최대 500). */
-  var CXL={status:'',q:'',limit:5,seq:0};
+  /* 취소 기록: 읽기만 한다. 한 쪽 10건. */
+  var CXL={status:'',q:'',page:1,per:10,seq:0};
   var CXLC=[['','전체','all'],['done','취소 완료','done'],['problem','실패·확인 필요','problem'],['pending','처리 중','pending']];
   function cxlTime(ts){ var d=new Date((+ts||0)*1000), p=function(x){ return (x<10?'0':'')+x; }; return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()); }
   function cxlResult(r){
@@ -2120,8 +2142,9 @@
   }
   function cxLogLoad(){
     var seq=++CXL.seq;
-    return api({action:'ask_delete_log',status:CXL.status,q:CXL.q,limit:CXL.limit}).then(function(j){
+    return api({action:'ask_delete_log',status:CXL.status,q:CXL.q,limit:CXL.per,offset:(CXL.page-1)*CXL.per}).then(function(j){
       if(seq!==CXL.seq) return;
+      var last=Math.ceil(j.total/CXL.per)||1; if(CXL.page>last){ CXL.page=last; return cxLogLoad(); }
       $('cxLogChips').innerHTML=CXLC.map(function(x){ return '<button type="button" role="tab" data-cxlg="'+x[0]+'" aria-selected="'+(CXL.status===x[0])+'">'+x[1]+'<span>'+nf(j.counts[x[2]])+'</span></button>'; }).join('');
       $('cxLogTotal').textContent=nf(j.counts.all)+'건';
       $('cxLogBody').innerHTML=j.rows.length?j.rows.map(function(r){
@@ -2131,8 +2154,7 @@
           +'<td>'+esc(r.option_name)+'</td><td class="r"><span class="pr">'+(r.price===null?'-':nf(r.price)+'원')+'</span></td>'
           +'<td class="cxl-no">A-SN'+(+r.ask_id)+'</td><td>'+esc(r.requested_by)+'</td><td>'+cxlResult(r)+'</td></tr>';
       }).join(''):'<tr><td colspan="7"><div class="empty">'+(j.counts.all?'찾는 기록이 없어요.<br>검색어나 위의 결과 칸을 바꿔 보세요.':'아직 취소한 기록이 없어요.<br>위 목록에서 입찰 취소를 누르면 여기에 남아요.')+'</div></td></tr>';
-      var rest=Math.min(j.total,500)-j.rows.length;
-      $('cxLogMore').hidden=rest<=0; if(rest>0) $('cxLogMore').textContent='더 보기 ('+nf(j.total-j.rows.length)+'건 남음)';
+      pgDraw('cxLogMore',j.total,CXL.per,CXL.page,'건');
     }).catch(function(e){ if(seq!==CXL.seq) return; $('cxLogBody').innerHTML='<tr><td colspan="7"><div class="empty">기록을 불러오지 못했어요.<br>'+esc(e.message)+'</div></td></tr>'; $('cxLogMore').hidden=true; });
   }
   var CXV={zero:['취소 필요 · 재고 0','bad'],excess:['취소 필요 · 목표 수보다 많음','bad'],keep:['유지 · 재고 있음','ok'],review:['아직 비교 못 함','warn'],inventory:['보관판매 · 취소 대상 아님','gray']};
@@ -2170,36 +2192,30 @@
     $('cxSub').hidden=CX.verdict!=='review';
     $('cxReason').innerHTML='<option value="">전체</option>'+Object.keys(CXR).map(function(k){ return '<option value="'+k+'"'+(CX.reason===k?' selected':'')+'>'+CXR[k][0]+' ('+nf(r[k])+')</option>'; }).join('');
   }
-  function cxQuery(page){ return {action:'cancel_list',verdict:CX.verdict==='all'?'':CX.verdict,reason:CX.verdict==='review'?CX.reason:'',q:CX.q,page:page,per_page:cxTargetView()?100:PER}; }
+  function cxQuery(page){ return {action:'cancel_list',verdict:CX.verdict==='all'?'':CX.verdict,reason:CX.verdict==='review'?CX.reason:'',q:CX.q,page:page,per_page:cxPer()}; }
+  function cxPer(){ return cxTargetView()?100:PER; }
   function cxTargetView(){ return CX.verdict==='target'||CX.verdict==='zero'||CX.verdict==='excess'; }
-  /* 요약과 지금 펼쳐 둔 쪽까지를 다시 읽는다. 아직 취소할 수 있는 선택은 남긴다. */
+  /* 요약과 지금 보고 있는 쪽을 다시 읽는다. 아직 취소할 수 있는 선택은 남긴다. */
   function cxRefresh(){
-    if(cxGrouped()) return cxSummary().then(function(){ var pages=CX.page; CX.page=1;
-      return cxGList(false).then(function loop(){ if(CX.page<pages&&CX.groups.length<CX.gtotal){ CX.page++; return cxGList(true).then(loop); } }); }).catch(cxFail);
-    return cxSummary().then(function(){
-      var seq=++CX.seq, pages=CX.page, all=[];
-      function get(p){
-        return api(cxQuery(p)).then(function(j){
-          if(seq!==CX.seq) return;
-          all=all.concat(j.rows);
-          if(p<pages&&all.length<j.total) return get(p+1);
-          var was={}; CX.rows.forEach(function(r){ if(cxNeeded(r)) was[+r.ask_id]=true; });
-          var keep={}; all.forEach(function(r){ var id=+r.ask_id; if(CX.sel[id]&&cxPickable(r)&&!(was[id]&&!cxNeeded(r))) keep[id]=true; });   // 그사이 '취소 필요'가 아니게 된 선택은 뺀다
-          CX.page=p; CX.rows=all; CX.total=j.total; CX.sel=keep; cxRows();
-        });
-      }
-      return get(1);
-    }).catch(cxFail);
+    return cxSummary().then(function(){ return cxList(true); }).catch(cxFail);
+  }
+  /* 새로 읽은 줄에 맞춰 선택을 정리한다. keep=false(쪽·조건 이동)면 모두 푼다. */
+  function cxKeepSel(rows,keep){
+    var was={}, out={}; if(keep){ CX.rows.forEach(function(r){ if(cxNeeded(r)) was[+r.ask_id]=true; });
+      rows.forEach(function(r){ var id=+r.ask_id; if(CX.sel[id]&&cxPickable(r)&&!(was[id]&&!cxNeeded(r))) out[id]=true; }); }   // 그사이 '취소 필요'가 아니게 된 선택은 뺀다
+    CX.sel=out;
   }
   /* 12-11 '아직 비교 못 함'은 크림 상품별로 묶어 본다: 같은 상품이 사이즈·입찰마다 여러 줄로 나뉘지 않게. 연결은 상품 단위라 한 번이면 된다. */
   function cxGrouped(){ return CX.verdict==='review'&&CX.grp; }
-  function cxGList(append){
+  function cxGList(keep){
     var seq=++CX.seq;
     return api({action:'cancel_groups',verdict:'review',reason:CX.reason,q:CX.q,page:CX.page,per_page:30}).then(function(j){
       if(seq!==CX.seq) return;
-      CX.groups=append?CX.groups.concat(j.groups):j.groups; CX.gtotal=j.products; CX.gbids=j.bids;
-      CX.rows=[]; CX.groups.forEach(function(g){ CX.rows=CX.rows.concat(g.rows); }); CX.total=CX.rows.length;
-      if(!append) CX.sel={}; cxRows();
+      var last=Math.ceil(j.products/30)||1; if(CX.page>last){ CX.page=last; return cxGList(keep); }
+      var rows=[]; j.groups.forEach(function(g){ rows=rows.concat(g.rows); }); cxKeepSel(rows,keep);
+      CX.groups=j.groups; CX.gtotal=j.products; CX.gbids=j.bids;
+      CX.rows=rows; CX.total=rows.length;
+      cxRows();
     });
   }
   function cxGRows(){
@@ -2221,18 +2237,18 @@
         +'<td><span class="st warn">아직 비교 못 함</span>'+(why?'<div class="why2">'+esc(why)+'</div>':'')+st+(link||del?'<div class="cx-act">'+link+del+'</div>':'')+'</td></tr>';
     }).join('');
     $('cxTotal').textContent=CX.sum&&CX.sum.scanned_at?'상품 '+nf(CX.gtotal)+'개 · 입찰 '+nf(CX.gbids)+'건':'';
-    $('cxMore').hidden=CX.groups.length>=CX.gtotal;
-    if(!$('cxMore').hidden) $('cxMore').textContent='상품 더 보기 ('+nf(CX.gtotal-CX.groups.length)+'개 남음)';
+    pgDraw('cxMore',CX.gtotal,30,CX.page);
     cxSelRender();
     var waiting=false; CX.rows.forEach(function(r){ if(cxBusy(r)){ CX.watch[+r.ask_id]=true; waiting=true; } });
     if(waiting) cxDelWatch();
   }
-  function cxList(append){
-    if(cxGrouped()) return cxGList(append);
+  function cxList(keep){
+    if(cxGrouped()) return cxGList(keep);
     var seq=++CX.seq;
     return api(cxQuery(CX.page)).then(function(j){
       if(seq!==CX.seq) return;                        // 늦게 온 이전 조건의 답은 버린다
-      CX.rows=append?CX.rows.concat(j.rows):j.rows; CX.total=j.total; if(!append) CX.sel={}; cxRows();
+      var last=Math.ceil(j.total/cxPer())||1; if(CX.page>last){ CX.page=last; return cxList(keep); }
+      cxKeepSel(j.rows,keep); CX.rows=j.rows; CX.total=j.total; cxRows();
     });
   }
   function cxWhy(r){
@@ -2274,8 +2290,7 @@
         +cxDelState(r)+(link||del?'<div class="cx-act">'+link+del+'</div>':'')+'</td></tr>';
     }).join('');
     $('cxTotal').textContent=CX.sum&&CX.sum.scanned_at?nf(CX.total)+'건':'';
-    $('cxMore').hidden=CX.rows.length>=CX.total;
-    if(!$('cxMore').hidden) $('cxMore').textContent='더 보기 ('+nf(CX.total-CX.rows.length)+'건 남음)';
+    pgDraw('cxMore',CX.total,cxPer(),CX.page,'건');
     cxSelRender();
     var waiting=false; CX.rows.forEach(function(r){ if(cxBusy(r)){ CX.watch[+r.ask_id]=true; waiting=true; } });
     if(waiting) cxDelWatch();                      // 다른 사람이 요청했거나 새로 열었을 때도 진행을 따라간다
@@ -2378,7 +2393,7 @@
   $('cxGrp').addEventListener('change',function(){ CX.grp=this.checked; CX.page=1; cxList(false).catch(cxFail); });
   $('cxReason').addEventListener('change',function(){ CX.reason=this.value; CX.page=1; cxList(false).catch(cxFail); });
   $('cxFilter').addEventListener('submit',function(e){ e.preventDefault(); CX.q=$('cxQ').value.trim(); CX.page=1; cxList(false).catch(cxFail); });
-  $('cxMore').addEventListener('click',function(){ CX.page++; cxList(true).catch(function(e){ CX.page--; toast(e.message); }); });
+  pgBind('cxMore',function(n){ var was=CX.page; CX.page=n; cxList(false).catch(function(e){ CX.page=was; toast(e.message); }); });
   /* 우리 품번 연결 창: 크림 상품 하나에 우리 품번을 사람이 고른다(자동으로 고르지 않는다). */
   function cxdMsg(t,bad){ $('cxdMsg').textContent=t||''; $('cxdMsg').className='cxd-msg'+(bad?' err':''); }
   function cxdInfo(){
@@ -2473,9 +2488,9 @@
   $('cxSelClr').addEventListener('click',function(){ CX.sel={}; cxRows(); });
   $('cxSelGo').addEventListener('click',function(){ cxdelOpen(CX.rows.filter(function(r){ return CX.sel[+r.ask_id]&&cxPickable(r); })); });
   $('cxdelOk').addEventListener('click',cxdelSend);
-  $('cxLogChips').addEventListener('click',function(e){ var c=e.target.closest('[data-cxlg]'); if(!c) return; CXL.status=c.dataset.cxlg; CXL.limit=5; cxLogLoad(); });
-  $('cxLogForm').addEventListener('submit',function(e){ e.preventDefault(); CXL.q=$('cxLogQ').value.trim(); CXL.limit=5; cxLogLoad(); });
-  $('cxLogMore').addEventListener('click',function(){ CXL.limit=Math.min(500,CXL.limit+50); cxLogLoad(); });
+  $('cxLogChips').addEventListener('click',function(e){ var c=e.target.closest('[data-cxlg]'); if(!c) return; CXL.status=c.dataset.cxlg; CXL.page=1; cxLogLoad(); });
+  $('cxLogForm').addEventListener('submit',function(e){ e.preventDefault(); CXL.q=$('cxLogQ').value.trim(); CXL.page=1; cxLogLoad(); });
+  pgBind('cxLogMore',function(n){ CXL.page=n; cxLogLoad(); });
   $('cxLogReload').addEventListener('click',cxLogLoad);
   $('cxDlg').addEventListener('click',function(e){
     var b=e.target.closest('button'); if(!b||!CX.link) return;
@@ -2522,18 +2537,7 @@
     return get(MT.page,true).catch(function(e){ if(seq!==MT.seq) return; $('mtBody').innerHTML='<div class="empty">목록을 불러오지 못했어요.<br>'+esc(e.message)+'</div>'; $('mtPager').hidden=true; });
   }
   /* 숫자 페이지 이동: 이전 · 1 2 3 … · 다음. 현재 쪽은 진하게. */
-  function mtPages(cur,last){
-    var a=[],i; for(i=1;i<=last;i++) if(i===1||i===last||Math.abs(i-cur)<=2||(cur<=4&&i<=6)||(cur>=last-3&&i>=last-5)) a.push(i);
-    var out=[],prev=0; a.forEach(function(n){ if(prev&&n-prev>1) out.push(0); out.push(n); prev=n; }); return out;
-  }
-  function mtPager(){
-    var el=$('mtPager'), last=Math.max(1,Math.ceil(MT.total/MT.per)), cur=Math.min(MT.page,last);
-    if(MT.pid||last<=1){ el.hidden=true; el.innerHTML=''; return; }
-    el.hidden=false;
-    el.innerHTML='<button type="button" data-mtpg="'+(cur-1)+'"'+(cur<=1?' disabled':'')+' aria-label="이전 페이지">이전</button>'
-      +mtPages(cur,last).map(function(n){ return n?'<button type="button" data-mtpg="'+n+'"'+(n===cur?' aria-current="page"':'')+' aria-label="'+n+'페이지">'+n+'</button>':'<span class="gap" aria-hidden="true">…</span>'; }).join('')
-      +'<button type="button" data-mtpg="'+(cur+1)+'"'+(cur>=last?' disabled':'')+' aria-label="다음 페이지">다음</button><span class="of">'+nf(MT.total)+'개 중 '+nf((cur-1)*MT.per+1)+'–'+nf(Math.min(cur*MT.per,MT.total))+'번째</span>';
-  }
+  function mtPager(){ pgDraw('mtPager',MT.pid?0:MT.total,MT.per,MT.page); }
   function mtGo(n){
     var last=Math.max(1,Math.ceil(MT.total/MT.per)); n=Math.max(1,Math.min(last,n)); if(n===MT.page&&MT.rows.length) return;
     MT.page=n; MT.done={}; MT.sz=null; MT.recentKeep=true;
@@ -2922,7 +2926,7 @@
   });
   $('mtChips').addEventListener('click',function(e){ var c=e.target.closest('[data-mtt]'); if(!c) return; MT.tab=c.dataset.mtt; MT.pid=0; MT.page=1; if(MT.counts) mtCounts(MT.counts); $('mtBody').innerHTML='<div class="empty">불러오는 중이에요…</div>'; mtReload(); });
   $('mtFilter').addEventListener('submit',function(e){ e.preventDefault(); MT.pid=0; MT.q=$('mtQ').value.trim(); MT.page=1; $('mtBody').innerHTML='<div class="empty">찾는 중이에요…</div>'; mtReload(); });
-  $('mtPager').addEventListener('click',function(e){ var b=e.target.closest('[data-mtpg]'); if(!b||b.disabled) return; mtGo(+b.dataset.mtpg); });
+  $('mtPager').addEventListener('click',function(e){ var b=e.target.closest('[data-pg]'); if(!b||b.disabled) return; mtGo(+b.dataset.pg); });
   /* kflow: 업무 설명을 접었는지 이 브라우저에만 기억한다(저장이 안 돼도 화면은 그대로). */
   (function(){
     var f=$('kflow'); if(!f) return;
