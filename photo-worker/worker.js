@@ -33,7 +33,7 @@ const blockedHost = (h) => !h || BLOCK_EXACT.has(h) || /\.kr$/.test(h) || BLOCK_
 function corsFor(req) {
   const o = req.headers.get('Origin') || '';
   if (!(ALLOWED_ORIGINS.includes(o) || LOCAL_ORIGIN.test(o))) return null;
-  return { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' };
+  return { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Access-Key', Vary: 'Origin' };
 }
 const json = (o, status, cors) => new Response(JSON.stringify(o), { status: status || 200, headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors } });
 
@@ -44,8 +44,10 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     const url = new URL(req.url);
     try {
-      if (url.pathname === '/health') return json({ ok: true, serper: !!env.SERPER_KEY, v: 2 }, 200, cors);
+      if (url.pathname === '/health') return json({ ok: true, serper: !!env.SERPER_KEY, needKey: !!env.ACCESS_KEY, v: 3 }, 200, cors);
       if (url.pathname === '/img') return await proxyImage(url.searchParams.get('u'), cors);
+      // 접속 코드(선택): ACCESS_KEY를 설정한 경우에만 검사. Origin 표시는 흉내 낼 수 있어 검색 크레딧을 지키지 못한다
+      if (url.pathname === '/find' && env.ACCESS_KEY && req.headers.get('X-Access-Key') !== env.ACCESS_KEY) return json({ error: 'access key' }, 401, cors);
       if (url.pathname === '/find') return json(await find(url.searchParams.get('code') || '', url.searchParams.get('color') || '', env, url.searchParams.get('stage') || '', url.searchParams.get('debug') === '1'), 200, cors);
       return json({ error: 'not found' }, 404, cors);
     } catch (e) {
@@ -266,6 +268,12 @@ async function stage1(ctx, p) {
 }
 
 /* ---------- 2차: 구글 검색(Serper) ---------- */
+async function serperReason(r) {
+  let msg = '';
+  try { msg = String((await r.json()).message || '').slice(0, 120); } catch { /* 본문 없음 */ }
+  if (/credit/i.test(msg)) return 'Serper 크레딧 부족 (serper.dev에서 충전 필요)';
+  return 'Serper ' + r.status + (msg ? ': ' + msg : '');
+}
 async function stage2(ctx, p) {
   const key = ctx.env.SERPER_KEY;
   if (!key) return { error: 'SERPER_KEY 미설정' };
@@ -279,7 +287,7 @@ async function stage2(ctx, p) {
   for (const q of queries) {
     if (qn >= 4) break; qn++;
     const r = await ctx.fetch('https://google.serper.dev/search', { method: 'POST', headers: { 'X-API-KEY': key, 'Content-Type': 'application/json' }, body: JSON.stringify({ q, num: 10, gl: 'us', hl: 'en' }) });
-    if (!r.ok) return { error: 'Serper ' + r.status };
+    if (!r.ok) return { error: await serperReason(r) };
     const d = await r.json();
     for (const it of d.organic || []) {
       const h = hostOf(it.link);
@@ -334,7 +342,7 @@ async function find(code, color, env, stage, debug) {
     const need2 = stage !== '1' && (!s1.hit || s1.hit.lowres);
     if (need2) s2 = await stage2(ctx, p);
   } catch (e) { return { status: 'error', reason: String((e && e.message) || e) }; }
-  if (s2.error && !s1.hit) return { status: 'error', reason: s2.error };
+  if (s2.error && !s1.hit) return { status: 'error', reason: s2.error, serperDown: true };
 
   const list = [];
   for (const f of s2.found || []) list.push({ ...f, stage: 2 });
@@ -346,7 +354,7 @@ async function find(code, color, env, stage, debug) {
   const best = list[0];
   let status = best.match === 'exact' ? 'exact' : 'color';
   if (isWeak(p) && status === 'exact') status = 'verify';
-  return { ...out, status, best, others: list.slice(1, 3), partials, calls: ctx.n };
+  return { ...out, status, best, others: list.slice(1, 3), partials, calls: ctx.n, ...(s2.error ? { serperError: s2.error } : {}) };
 }
 
 /* ---------- 이미지 중계 ---------- */
