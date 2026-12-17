@@ -2011,7 +2011,7 @@ async function downloadDailyDetail(){
 
 /* ============================================================
    리포트 — 하루(또는 전체 기간)의 판매 총계를 한 장으로 요약.
-   매출 = 판매 + 수기판매 + 주문택배(취소 제외). 반품은 금액이 0으로 기록돼 있어 매출에서 빼지 않고 수량만 보여준다.
+   매출 = 판매 + 수기판매 + 주문택배 - 반품(취소 제외). 반품금액은 12-17부터 서버가 실제 금액으로 기록하며 총매출에서 차감한다.
    브랜드 비중 · 인기품목 · 시간대(전체 기간은 날짜별) 흐름 · 엑셀/텍스트 복사/인쇄.
    ============================================================ */
 const REPORT_COLORS = ['#0f766e','#1d4ed8','#b45309','#7c3aed','#be123c','#0369a1','#4d7c0f'];
@@ -2056,8 +2056,9 @@ async function loadReport(){
 
 function reportCompute(txns, isAll){
   const valid = txns.filter(t => !t.voided);
-  const sales = valid.filter(t => t.type === 'sale' || t.type === 'manual_sale' || t.type === 'courier');
-  const grp = {sale:{qty:0,list:0,final:0}, manual_sale:{qty:0,list:0,final:0}, courier:{qty:0,list:0,final:0}};
+  /* 2026-12-17: 반품(교환의 반품 포함)은 금액을 음수로 더해 총매출·브랜드·품목·시간대 매출에서 차감한다(수량도 같이 뺌) */
+  const sales = valid.filter(t => t.type === 'sale' || t.type === 'manual_sale' || t.type === 'courier' || t.type === 'return');
+  const grp = {sale:{qty:0,list:0,final:0}, manual_sale:{qty:0,list:0,final:0}, courier:{qty:0,list:0,final:0}, return:{qty:0,list:0,final:0}};
   const tot = {qty:0, list:0, final:0, discCnt:0};
   const brands = {}, products = {}, buckets = {};
   // 수기 입력(재고 연결 없음)이라도 택의 품번이 재고파일 품번과 같으면 브랜드/품목명은 재고파일 것으로 집계한다
@@ -2066,11 +2067,12 @@ function reportCompute(txns, isAll){
   const styleInfo = {};
   (state.items || []).forEach(it => { const k = styleKey(it.style_code || it.item_name); if (k && !styleInfo[k]) styleInfo[k] = it; });
   sales.forEach(t => {
-    const q = Math.abs(t.qty_delta) || 1;
-    const list = t.price * q, fin = t.final_amount;
+    const sg = t.type === 'return' ? -1 : 1;
+    const q = (Math.abs(t.qty_delta) || 1) * sg;
+    const list = t.price * q, fin = t.final_amount * sg;
     const g = grp[t.type]; g.qty += q; g.list += list; g.final += fin;
     tot.qty += q; tot.list += list; tot.final += fin;
-    if (t.discount_type && t.discount_type !== 'none' && list > fin) tot.discCnt += 1;
+    if (sg > 0 && t.discount_type && t.discount_type !== 'none' && list > fin) tot.discCnt += 1;
     const hit = t.item_id ? null : (styleInfo[styleKey(t.barcode)] || styleInfo[styleKey(t.manual_name)] || null);
     const brand = t.item_id ? (t.item_brand || '(브랜드 없음)') : (t.manual_brand || (hit && hit.brand) || '(브랜드 미지정)');
     const b = brands[brand] = brands[brand] || {name: brand, qty: 0, final: 0}; b.qty += q; b.final += fin;
@@ -2078,7 +2080,7 @@ function reportCompute(txns, isAll){
       : (hit && !t.manual_brand ? [hit.brand, hit.item_name].filter(Boolean).join(' ')
          : [t.manual_brand, (hit ? hit.item_name : t.manual_name) || t.barcode].filter(Boolean).join(' '));
     const p = products[pname] = products[pname] || {name: pname, qty: 0, final: 0, sizes: {}}; p.qty += q; p.final += fin;
-    const sz = txnDisplaySize(t) || '-'; p.sizes[sz] = (p.sizes[sz] || 0) + q;
+    const sz = txnDisplaySize(t) || '-'; p.sizes[sz] = (p.sizes[sz] || 0) + q;  /* 반품은 사이즈별 수량에서도 -1 */
     const key = isAll ? fmtYMD(t.created_at) : String(new Date(t.created_at*1000).getHours()).padStart(2,'0') + '시';
     const k = buckets[key] = buckets[key] || {label: key, qty: 0, final: 0}; k.qty += q; k.final += fin;
   });
@@ -2138,14 +2140,14 @@ function reportRender(){
       <div class="stat">평균 판매단가(원)<b>${t.qty ? money(Math.round(t.final / t.qty)) : '-'}</b></div>
       <div class="stat">할인 합계(원)<b>${money(d.discAmt)}</b><span style="font-size:11px;">정가 대비 ${pct1(d.discAmt, t.list)} · ${t.discCnt}건</span></div>
     </div>
-    <div class="hint" style="margin:-4px 0 12px;">반품 ${d.returnCnt}건 · 교환 ${d.exchangeCnt}건 · 회수 ${d.recallCnt}건${d.voidCnt ? ` · 취소 ${d.voidCnt}건(집계 제외)` : ''}. 반품은 금액이 0으로 기록돼 총매출에서 빼지 않았어요.</div>
+    <div class="hint" style="margin:-4px 0 12px;">반품 ${d.returnCnt}건 · 교환 ${d.exchangeCnt}건 · 회수 ${d.recallCnt}건${d.voidCnt ? ` · 취소 ${d.voidCnt}건(집계 제외)` : ''}. 반품금액은 총매출·브랜드·품목·시간대 매출에서 차감했어요(교환의 반품 포함, 수량도 함께 차감).</div>
 
     <div class="card">
       <h2>구분별</h2>
       <div class="tbl-wrap" style="max-height:none;"><table>
         <thead><tr><th>구분</th><th>수량</th><th>정가 합계</th><th>할인</th><th>매출</th></tr></thead>
         <tbody>
-          ${grpRow('판매', d.grp.sale, 'c-sale')}${grpRow('수기판매', d.grp.manual_sale, 'c-manual')}${grpRow('주문택배', d.grp.courier, 'c-courier')}
+          ${grpRow('판매', d.grp.sale, 'c-sale')}${grpRow('수기판매', d.grp.manual_sale, 'c-manual')}${grpRow('주문택배', d.grp.courier, 'c-courier')}${grpRow('반품(차감)', d.grp.return, 'c-return')}
           <tr style="font-weight:700;background:#f9fafb;"><td>합계</td><td>${t.qty}</td><td>${money(t.list)}</td><td>${money(d.discAmt)}</td><td>${money(t.final)}</td></tr>
         </tbody>
       </table></div>
@@ -2155,7 +2157,7 @@ function reportRender(){
       <h2>브랜드별 매출 비중</h2>
       ${t.final > 0 ? `
       <div style="display:flex;height:22px;border-radius:6px;overflow:hidden;margin-bottom:10px;background:#f3f4f6;">
-        ${brandRows.map(b => `<div title="${esc(b.name)} ${pct1(b.final, t.final)}" style="width:${b.final / t.final * 100}%;background:${b.color};"></div>`).join('')}
+        ${brandRows.map(b => `<div title="${esc(b.name)} ${pct1(b.final, t.final)}" style="width:${Math.max(0, b.final) / t.final * 100}%;background:${b.color};"></div>`).join('')}
       </div>` : ''}
       <div class="tbl-wrap" style="max-height:none;"><table>
         <thead><tr><th>브랜드</th><th>수량</th><th>매출</th><th>매출 비중</th><th>수량 비중</th></tr></thead>
@@ -2179,7 +2181,7 @@ function reportRender(){
       ${d.buckets.map(b => `
         <div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px;">
           <span style="width:${d.isAll ? 84 : 36}px;color:var(--sub);">${esc(b.label)}</span>
-          <div style="flex:1;background:#f3f4f6;border-radius:4px;height:16px;"><div style="width:${b.final / maxBucket * 100}%;height:100%;background:var(--pri);border-radius:4px;"></div></div>
+          <div style="flex:1;background:#f3f4f6;border-radius:4px;height:16px;"><div style="width:${Math.max(0, b.final) / maxBucket * 100}%;height:100%;background:var(--pri);border-radius:4px;"></div></div>
           <span style="width:150px;text-align:right;">${money(b.final)}원 · ${b.qty}개</span>
         </div>`).join('') || '<div class="hint">판매 내역이 없어요.</div>'}
     </div>`;
@@ -2189,7 +2191,7 @@ function reportSummaryText(){
   const d = reportState.data, t = d.tot;
   const lines = [
     `[${state.event.name}] ${reportLabel()} 판매 리포트`,
-    `총매출 ${money(t.final)}원 · ${t.qty}개 (판매 ${d.grp.sale.qty} · 수기 ${d.grp.manual_sale.qty} · 주문택배 ${d.grp.courier.qty})`,
+    `총매출 ${money(t.final)}원 · ${t.qty}개 (판매 ${d.grp.sale.qty} · 수기 ${d.grp.manual_sale.qty} · 주문택배 ${d.grp.courier.qty} · 반품 ${d.grp.return.qty}, ${money(d.grp.return.final)}원 차감)`,
     `평균단가 ${t.qty ? money(Math.round(t.final / t.qty)) : '-'}원 · 할인 ${money(d.discAmt)}원`,
     `반품 ${d.returnCnt} · 교환 ${d.exchangeCnt} · 회수 ${d.recallCnt}`,
     '',
@@ -2219,9 +2221,10 @@ function reportDownload(){
     ['구분', '수량', '정가 합계', '할인', '매출'],
     ['판매', d.grp.sale.qty, d.grp.sale.list, d.grp.sale.list - d.grp.sale.final, d.grp.sale.final],
     ['수기판매', d.grp.manual_sale.qty, d.grp.manual_sale.list, d.grp.manual_sale.list - d.grp.manual_sale.final, d.grp.manual_sale.final],
-    ['주문택배', d.grp.courier.qty, d.grp.courier.list, d.grp.courier.list - d.grp.courier.final, d.grp.courier.final], [],
+    ['주문택배', d.grp.courier.qty, d.grp.courier.list, d.grp.courier.list - d.grp.courier.final, d.grp.courier.final],
+    ['반품(차감)', d.grp.return.qty, d.grp.return.list, d.grp.return.list - d.grp.return.final, d.grp.return.final], [],
     ['반품 건수(교환 제외)', d.returnCnt], ['교환 건수', d.exchangeCnt], ['회수 건수', d.recallCnt], ['취소 건수(집계 제외)', d.voidCnt],
-    [], ['※ 반품은 금액 0으로 기록돼 총매출에서 차감하지 않음'],
+    [], ['※ 총매출 = 판매+수기판매+주문택배 - 반품(교환의 반품 포함). 2026-12-17 이전 반품은 그날 소급 보정한 금액'],
   ];
   const brandRows = d.brands.map(b => ({'브랜드': b.name, '수량': b.qty, '매출': b.final, '매출 비중': pct1(b.final, t.final), '수량 비중': pct1(b.qty, t.qty)}));
   const prodRows = d.products.map((p, i) => ({'순위': i+1, '품목': p.name, '수량': p.qty, '매출': p.final, '사이즈별': reportSizesText(p)}));
