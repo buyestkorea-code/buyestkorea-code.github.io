@@ -1915,19 +1915,20 @@ async function renderDailyScreen(){
   const sum = k => res.days.reduce((n,d)=>n+(Number(d[k])||0),0);
   body.innerHTML = `
     <div class="tbl-wrap"><table>
-      <thead><tr><th>날짜</th><th>판매</th><th>수기판매</th><th>반품</th><th>주문택배</th><th>회수</th><th>판매금액<br><span style="font-weight:400;font-size:11px;">(주문택배 포함)</span></th><th>└ 주문택배금액</th><th>반품금액</th><th></th></tr></thead>
+      <thead><tr><th>날짜</th><th>판매</th><th>수기판매</th><th>반품</th><th>주문택배</th><th>회수</th><th>판매금액<br><span style="font-weight:400;font-size:11px;">(주문택배 포함)</span></th><th>└ 주문택배금액</th><th>반품금액</th><th>최종금액<br><span style="font-weight:400;font-size:11px;">(판매금액 − 반품금액)</span></th><th></th></tr></thead>
       <tbody>${res.days.map(d => `
         <tr>
           <td>${esc(d.d)}</td><td>${d.sale_cnt}</td><td>${d.manual_cnt}</td><td>${d.return_cnt}</td>
           <td>${d.courier_cnt||0}</td><td>${d.recall_cnt||0}</td>
           <td>${money(d.sale_amount)}</td><td>${money(d.courier_amount||0)}</td><td>${money(d.return_amount)}</td>
+          <td><b>${money(d.sale_amount - d.return_amount)}</b></td>
           <td><button class="btn btn-outline" id="ddbtn-${d.d}" style="padding:3px 10px;font-size:12px;" onclick="toggleDayDetail('${d.d}')">더보기</button></td>
         </tr>
-        <tr id="dd-${d.d}" style="display:none;"><td colspan="10" style="background:#fafafa;"></td></tr>
+        <tr id="dd-${d.d}" style="display:none;"><td colspan="11" style="background:#fafafa;"></td></tr>
       `).join('')}</tbody>
       <tfoot><tr style="font-weight:700;background:#f3f3f3;border-top:2px solid #999;">
         <td>합계</td><td>${sum('sale_cnt')}</td><td>${sum('manual_cnt')}</td><td>${sum('return_cnt')}</td><td>${sum('courier_cnt')}</td><td>${sum('recall_cnt')}</td>
-        <td>${money(sum('sale_amount'))}</td><td>${money(sum('courier_amount'))}</td><td>${money(sum('return_amount'))}</td><td></td>
+        <td>${money(sum('sale_amount'))}</td><td>${money(sum('courier_amount'))}</td><td>${money(sum('return_amount'))}</td><td>${money(sum('sale_amount') - sum('return_amount'))}</td><td></td>
       </tr></tfoot>
     </table></div>`;
 }
@@ -1991,7 +1992,7 @@ async function downloadDailyDetail(){
       '시간': '', '품명': '', '사이즈': '', '바코드': '', '수량': '', '금액': '', '비고': '',
       '판매건수': d.sale_cnt, '수기판매건수': d.manual_cnt, '반품건수': d.return_cnt,
       '주문택배건수': d.courier_cnt||0, '회수건수': d.recall_cnt||0,
-      '판매금액합계(주문택배 포함)': d.sale_amount, '그중 주문택배금액': d.courier_amount||0, '반품금액합계': d.return_amount,
+      '판매금액합계(주문택배 포함)': d.sale_amount, '그중 주문택배금액': d.courier_amount||0, '반품금액합계': d.return_amount, '최종금액(판매-반품)': d.sale_amount - d.return_amount,
     });
     const dayTxns = (byDate[d.d] || []).slice().sort((a,b)=>a.created_at-b.created_at);
     dayTxns.forEach(t => {
@@ -1999,7 +2000,7 @@ async function downloadDailyDetail(){
         '날짜': '', '구분': TYPE_LABEL_KO[t.type] + (t.exchange_group?'(교환)':'') + (t.voided?' [취소됨]':''),
         '시간': fmtTime(t.created_at), '품명': txnDisplayName(t), '사이즈': txnDisplaySize(t),
         '바코드': t.barcode || '(바코드 없음)', '수량': t.qty_delta, '금액': t.type==='recall' ? '' : t.final_amount, '비고': t.note || '',
-        '판매건수': '', '수기판매건수': '', '반품건수': '', '주문택배건수': '', '회수건수': '', '판매금액합계(주문택배 포함)': '', '그중 주문택배금액': '', '반품금액합계': '',
+        '판매건수': '', '수기판매건수': '', '반품건수': '', '주문택배건수': '', '회수건수': '', '판매금액합계(주문택배 포함)': '', '그중 주문택배금액': '', '반품금액합계': '', '최종금액(판매-반품)': '',
       });
     });
   });
