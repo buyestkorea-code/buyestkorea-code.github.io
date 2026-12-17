@@ -128,7 +128,13 @@ function readTableAt(texts, skip, hd){
     raw.forEach(function(line){
       line=line.replace(/^\s+|\s+$/g,''); if(!line) return;
       var c=line.split(/\s{2,}/); if(c.length<2) c=line.split(/\s+/);
-      out.push(c.map(function(x){ return x.trim(); }));
+      c=c.map(function(x){ return x.trim(); });
+      /* '사이즈 (IT)'·'SIZE (US)' 처럼 괄호 붙은 머리글은 한 칸이다 — 공백으로 쪼개면 '(IT)' 가 가짜 열이 되어 MM 열을 못 찾는다 */
+      c=c.reduce(function(a,x){
+        if(a.length && /^[\(（].*[\)）]$/.test(x) && /^(사이즈|SIZE)$/i.test(a[a.length-1])) a[a.length-1]+=' '+x; else a.push(x);
+        return a;
+      },[]);
+      out.push(c);
     });
     return out;
   }
