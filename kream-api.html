@@ -2506,7 +2506,7 @@
   var MTC=[['cand','추천 품번 있음'],['none','추천 없음 · 직접 검색'],['linked','다른 상품에 연결됨'],['size','사이즈 맞추기'],['all','전체']];
   var MTIMG='https://buyest.co.kr/data/product/';
   /* 크림 옵션 이름: API 원래 이름은 'US 6W', 판매자센터는 'US' 없이 '6W' 로 보인다. 화면은 판매자센터처럼, 원래 이름은 마우스를 올리면 보인다. */
-  function kOpt(n){ return String(n==null?'':n).replace(/^US\s+/i,''); }
+  function kOpt(n){ return String(n==null?'':n); }      /* 12-17 사장님: 'US 6W' 도 'US' 를 떼지 않고 그대로 보인다 */
   function kOptH(n,pid){ var d=kOpt(n), core=d===String(n)?esc(d):'<span title="크림 원래 이름: '+esc(n)+'">'+esc(d)+'</span>'; return pid?kDispWrap(core,n,pid):core; }
   /* 크림 API 옵션명과 크림 화면(판매자센터) 사이즈가 다른 것: API '38' = 화면 'M' 이면 "38 (M)" 으로 보인다. 서버 option_display 가 이름이 다른 것만 준다. */
   var KD={map:null,busy:false,at:0};
