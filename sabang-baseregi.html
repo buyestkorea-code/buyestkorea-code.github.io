@@ -201,7 +201,8 @@ function buildConverter(ref) {
   function originName(D) {
     if (!D) return { value: '', matched: true };
     const t = D.replace(/적출국\s*/g, '').trim();
-    const first = (t.split(',')[0] || '').trim();
+    // 12-18 사장님: 원산지가 여러 개(쉼표·슬래시·가운뎃점 등으로 구분)면 맨 앞 하나만 대표로 쓴다 (예: 베트남 / 캄보디아 / 중국 → 베트남)
+    const first = (t.split(/[,\/·ㆍ、;|]/)[0] || '').trim();
     const mapped = originSwitchLower[first.toLowerCase()];
     return mapped !== undefined ? { value: mapped, matched: true } : { value: first, matched: false };
   }
