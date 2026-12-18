@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 업무 대시보드</title>
+<link rel="stylesheet" href="my-dashboard.css">
+</head>
+<body>
+<main class="pd">
+  <header class="head">
+    <div><h1 id="title">내 업무 대시보드</h1><p id="sub" class="sub"></p></div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="today" class="on">오늘</button>
+      <button data-tab="memo">메모</button>
+      <button data-tab="trash">휴지통</button>
+      <button id="editBtn" class="edit">화면 편집</button>
+    </nav>
+  </header>
+  <p id="status" class="status" role="status"></p>
+  <div id="editBar" class="editbar" hidden></div>
+  <div id="nums" class="nums"></div>
+  <div id="grid" class="grid"></div>
+</main>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<script src="my-dashboard-core.js"></script>
+<script src="my-dashboard.js"></script>
+</body>
+</html>
