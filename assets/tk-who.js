@@ -18,3 +18,30 @@ function tkWhoHeaders() {
   } catch (e) {}
   return h;
 }
+
+
+/* ── 잠금 대상 API 자동 첨부 ─────────────────────────────────────────────
+   아래 목록의 buyest.co.kr/*_api.php 로 가는 fetch 에 로그인 정보 헤더를 자동으로 붙인다.
+   (바코드 4종과, 이미 본문으로 로그인을 확인하는 API 는 목록에 없으므로 건드리지 않는다.)
+   로그인 안 돼 있으면 아무것도 붙이지 않는다. */
+(function () {
+  if (window.__tkFetchShim || typeof window.fetch !== 'function') return;
+  window.__tkFetchShim = true;
+  var RX = /^https:\/\/buyest\.co\.kr\/(buyest_stock_snapshot|product_card|stock_add_convert|sync_status)_api\.php(\?|$)/;
+  var orig = window.fetch;
+  window.fetch = function (input, init) {
+    try {
+      if (typeof input === 'string' && RX.test(input)) {
+        var h = tkWhoHeaders();
+        if (h['X-TK-User']) {
+          init = init ? Object.assign({}, init) : {};
+          var hd = new Headers(init.headers || {});
+          hd.set('X-TK-User', h['X-TK-User']);
+          hd.set('X-TK-Pass', h['X-TK-Pass']);
+          init.headers = hd;
+        }
+      }
+    } catch (e) {}
+    return orig.call(this, input, init);
+  };
+})();
