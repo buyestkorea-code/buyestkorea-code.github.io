@@ -158,6 +158,7 @@
   .chips button.alert:not([aria-selected=true]) span{color:var(--red);font-weight:700;}
   .chips.grp button{height:30px;font-size:13px;border-radius:6px;} .chips.grp button[aria-selected=true]{background:#173a9e;border-color:#173a9e;}
   .chips.sub button{height:26px;font-size:12.5px;padding:0 10px;border-radius:5px;} .chips.sub button[aria-selected=true]{background:#e4eaff;border-color:#173a9e;color:#173a9e;} .chips.sub button[aria-selected=true] span{color:#173a9e;}
+  .mt-grphd{margin:14px 0 6px;padding:8px 12px;border-top:2px solid #173a9e;background:#eef1f8;color:#173a9e;font-weight:700;} .mt-grphd span{font-weight:500;color:var(--sub);margin-left:8px;}
   tr.grphd td{background:#eef1f8;color:#173a9e;font-weight:700;padding:9px 14px;border-top:2px solid #173a9e;} tr.grphd td span{font-weight:500;color:var(--sub);margin-left:8px;}
   .mp .note{margin:0 0 14px;}
   table.mpt thead th{top:var(--topH);}
@@ -725,6 +726,8 @@
     <div id="mtRecent"></div>
     <div class="mt-only" id="mtOnly" hidden></div>
     <div class="mt-bar"><div class="chips" id="mtChips" role="tablist" aria-label="후보 있고 없음"></div><button type="button" class="lnk" id="mtHidBtn" hidden></button></div>
+    <div class="chips grp" id="mtGrps" role="tablist" aria-label="카테고리" style="margin:8px 0 0"></div>
+    <div class="chips sub" id="mtSubs" role="tablist" aria-label="세부 분류" style="margin:6px 0 0" hidden></div>
     <form class="cx-search" id="mtFilter"><input class="kin" type="search" id="mtQ" placeholder="상품명 · 크림 모델번호" aria-label="연결할 상품 검색"><button class="kb pri" type="submit">검색</button><button class="kb sm" type="button" id="mtXl" title="지금 고른 칸(추천 품번 있음·추천 없음·사이즈 맞추기·전체)과 검색어의 상품을 전부 엑셀로 받아요. 20개씩 읽어서 1~2분 걸려요">엑셀로 받기</button></form>
     <div id="mtBody"><div class="empty">불러오는 중이에요…</div></div>
     <nav class="mt-pager" id="mtPager" aria-label="수동 연결 페이지 이동" hidden></nav>
@@ -2523,7 +2526,7 @@
     else if(b.dataset.cxr!==undefined){ cxdChange({action:'requeue',style_norm:b.dataset.cxr,expect_pid:CX.link.pid},'이 상품과의 후보 연결을 지웠어요.'); }
   });
   /* 연결할 상품: 아직 비교 못 하는 크림 상품과 우리 품번 후보. 연결은 사람이 확인창에서 눌러야만 저장된다. */
-  var MT={tab:'cand',q:'',page:1,per:20,rows:[],total:0,counts:null,seq:0,pick:null,done:{},recent:[],tok:0,stock:null,pid:0,sz:null,szMsg:{},hidden:null};
+  var MT={tab:'cand',grp:'',sub:'',grps:null,q:'',page:1,per:20,rows:[],total:0,counts:null,seq:0,pick:null,done:{},recent:[],tok:0,stock:null,pid:0,sz:null,szMsg:{},hidden:null};
   var MTR={linked:'자동 찾기 후보',same:'품번 같음',token:'품번 앞부분 같음',part:'뒷번호 같음',maxmara:'막스마라 번호 일치',basecolor:'번호·색상 코드 일치',namecolor:'이름·색상번호 일치',longer:'앞부분 같음',shorter:'앞부분만 같음'};
   var MTC=[['cand','추천 품번 있음'],['none','추천 없음 · 직접 검색'],['linked','다른 상품에 연결됨'],['size','사이즈 맞추기'],['all','전체']];
   var MTIMG='https://buyest.co.kr/data/product/';
@@ -2549,7 +2552,7 @@
   function mtColors(name){ var t=String(name||'').replace(/모카신|블루종/g,' '), g=[], w=[]; MTCOL.forEach(function(words,i){ words.forEach(function(x){ if(t.indexOf(x)>=0){ if(g.indexOf(i)<0) g.push(i); w.push(x); } }); }); return {g:g,w:w}; }
   function mtColorBad(p,c){ var a=mtColors(p.name_kr), b=mtColors(c.name); if(!a.g.length||!b.g.length||a.g.some(function(i){ return b.g.indexOf(i)>=0; })) return ''; return '색상 이름이 달라요: 크림 '+a.w.join('·')+' / 우리 '+b.w.join('·'); }
   function pageReload(){ return document.body.classList.contains('mtmode')?mtReload():cxReload(); }
-  function mtApi(page){ return MT.pid?api({action:'match_list',pid:MT.pid}):api({action:'match_list',tab:MT.tab,q:MT.q,page:page}); }
+  function mtApi(page){ return MT.pid?api({action:'match_list',pid:MT.pid}):api({action:'match_list',tab:MT.tab,grp:MT.grp,sub:MT.sub,q:MT.q,page:page}); }
   function mtCounts(c){
     $('mtOnly').hidden=!MT.pid; $('mtOnly').innerHTML=MT.pid?'<span>크림 <b>'+MT.pid+'</b> 상품만 보고 있어요.</span><button type="button" class="mini" data-mtall>사이즈 맞추기 목록 보기</button>':'';
     if(MT.pid){ c=MT.counts; if(!c){ $('mtChips').innerHTML=''; return; } }        // 한 상품만 볼 때의 숫자는 그 상품 기준이라 쓰지 않는다
@@ -2557,13 +2560,25 @@
     $('mtBig').textContent=nf(c.all.products)+'개'; $('mtBadge').textContent=c.all.products?nf(c.all.products):'';
     $('mtChips').innerHTML=MTC.filter(function(x){ return c[x[0]]; }).map(function(x){ return '<button type="button" role="tab" data-mtt="'+x[0]+'" aria-selected="'+(!MT.pid&&MT.tab===x[0])+'">'+x[1]+'<span>'+nf(c[x[0]].products)+'개</span></button>'; }).join('');
   }
+  /* 12-21 카테고리 칩(신발·의류·가방…): 지금 탭·검색어에 맞는 상품 수예요. 세부 분류는 크림 상품정보 카테고리 기준이에요. */
+  function mtGrpChips(){
+    var g=MT.grps||[], tot=g.reduce(function(a,x){ return a+x.n; },0);
+    $('mtGrps').hidden=!!MT.pid; if(MT.pid){ $('mtSubs').hidden=true; return; }
+    $('mtGrps').innerHTML='<button type="button" role="tab" data-mtg="" aria-selected="'+(MT.grp==='')+'">전체 카테고리<span>'+nf(tot)+'개</span></button>'+g.filter(function(x){ return x.n>0||MT.grp===x.grp; }).map(function(x){
+      return '<button type="button" role="tab" data-mtg="'+esc(x.grp)+'" aria-selected="'+(MT.grp===x.grp)+'">'+esc(x.grp)+'<span>'+nf(x.n)+'개</span></button>'; }).join('');
+    var cur=g.filter(function(x){ return x.grp===MT.grp; })[0], sb=(cur&&cur.subs||[]).filter(function(s){ return s.sub!==''; });
+    $('mtSubs').hidden=!(MT.grp&&sb.length>1);
+    $('mtSubs').innerHTML=MT.grp&&sb.length>1?'<button type="button" role="tab" data-mts="" aria-selected="'+(MT.sub==='')+'">'+esc(MT.grp)+' 전체<span>'+nf(cur.n)+'개</span></button>'+sb.map(function(s){
+      return '<button type="button" role="tab" data-mts="'+esc(s.sub)+'" aria-selected="'+(MT.sub===s.sub)+'">'+esc(s.sub)+'<span>'+nf(s.n)+'개</span></button>'; }).join(''):'';
+  }
+  function mtGrpGo(){ MT.pid=0; MT.page=1; $('mtBody').innerHTML='<div class="empty">불러오는 중이에요…</div>'; mtReload(); }
   /* 지금 보고 있는 쪽만 다시 읽는다(12-15 숫자 페이지 이동). 연결로 목록이 줄어 이 쪽이 없어졌으면 마지막 쪽으로 간다. */
   function mtReload(){
     var seq=++MT.seq;
     function get(p,again){
       return mtApi(p).then(function(j){
         if(seq!==MT.seq) return;
-        MT.per=+j.per_page||MT.per; MT.total=j.total; mtHidCount(j.hidden); mtCounts(j.counts); mtStock(j.stock);
+        MT.per=+j.per_page||MT.per; MT.total=j.total; mtHidCount(j.hidden); mtCounts(j.counts); mtStock(j.stock); if(!MT.pid&&j.grps){ MT.grps=j.grps; mtGrpChips(); }
         var last=Math.max(1,Math.ceil(j.total/MT.per));
         if(!MT.pid&&p>last&&again) return get(last,false);
         MT.page=MT.pid?1:Math.min(p,last); MT.rows=j.rows; MT.done={}; MT.sz=null; mtRender();
@@ -2817,7 +2832,9 @@
     if(!MT.rows.length){
       var msg=MT.q?'검색 결과가 없어요.<br>상품명이나 모델번호를 다르게 입력해 보세요.':(MT.tab==='size'?'사이즈를 맞춰야 하는 상품이 없어요.':MT.tab==='cand'?'추천 품번이 있는 상품이 없어요.<br><b>추천 없음 · 직접 검색</b>에서 직접 찾아 연결할 수 있어요.':MT.tab==='linked'?'다른 상품에 연결된 품번이 후보인 상품이 없어요.':'연결할 상품이 없어요.');
       $('mtBody').innerHTML='<div class="empty">'+msg+'</div>';
-    } else $('mtBody').innerHTML=MT.rows.map(mtItem).join('');
+    } else { var pg=''; $('mtBody').innerHTML=MT.rows.map(function(p){
+      var k=(p.grp||'')+'|'+(p.sub||''), h=''; if(p.grp&&k!==pg){ pg=k; h='<div class="mt-grphd">'+esc(p.grp)+(p.sub?'<span>'+esc(p.sub)+'</span>':'')+'</div>'; }
+      return h+mtItem(p); }).join(''); }
     mtPager();
   }
   function mtRow(pid){ return MT.rows.filter(function(p){ return +p.kream_product_id===pid; })[0]; }
@@ -2945,7 +2962,7 @@
   // 12-11 2. 수동 연결 엑셀: 크림 상품 × 후보 우리 품번 한 줄씩(후보 없으면 상품만 한 줄). 서버가 20개씩만 줘서 1~2분 걸린다.
   $('mtXl').addEventListener('click',function(){
     var tab=MT.tab||'cand', TN={cand:'추천있음',none:'추천없음',linked:'다른상품에연결됨',size:'사이즈맞추기',all:'전체'};
-    xlRun(this,function(p){ return {action:'match_list',tab:tab,q:MT.q,page:p}; },function(rows){
+    xlRun(this,function(p){ return {action:'match_list',tab:tab,grp:MT.grp,sub:MT.sub,q:MT.q,page:p}; },function(rows){
       var out=[];
       rows.forEach(function(p){
         var opts=(p.options||[]).map(function(o){ return o.option_name+'('+o.asks+')'; }).join(', ');
@@ -2964,6 +2981,8 @@
     });
   });
   $('mtChips').addEventListener('click',function(e){ var c=e.target.closest('[data-mtt]'); if(!c) return; MT.tab=c.dataset.mtt; MT.pid=0; MT.page=1; if(MT.counts) mtCounts(MT.counts); $('mtBody').innerHTML='<div class="empty">불러오는 중이에요…</div>'; mtReload(); });
+  $('mtGrps').addEventListener('click',function(e){ var c=e.target.closest('[data-mtg]'); if(!c) return; MT.grp=c.dataset.mtg; MT.sub=''; mtGrpGo(); });
+  $('mtSubs').addEventListener('click',function(e){ var c=e.target.closest('[data-mts]'); if(!c) return; MT.sub=c.dataset.mts; mtGrpGo(); });
   $('mtFilter').addEventListener('submit',function(e){ e.preventDefault(); MT.pid=0; MT.q=$('mtQ').value.trim(); MT.page=1; $('mtBody').innerHTML='<div class="empty">찾는 중이에요…</div>'; mtReload(); });
   $('mtPager').addEventListener('click',function(e){ var b=e.target.closest('[data-pg]'); if(!b||b.disabled) return; mtGo(+b.dataset.pg); });
   /* kflow: 업무 설명을 접었는지 이 브라우저에만 기억한다(저장이 안 돼도 화면은 그대로). */
