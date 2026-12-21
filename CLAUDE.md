@@ -21,6 +21,9 @@
 - claude-seo: /seo audit <url>
 - kordoc: 한글(HWP/HWPX) 문서 읽기와 양식 채우기
 - cinematic-skill: 조사한 내용을 대본·음성·장면으로 만들어 다큐/브랜드 영상(코드로 렌더링)을 제작. 별도로 pip 패키지와 ffmpeg 필요
+- youtube-agent: /yt-script, /yt-package, /yt-retention 등 11개. 유튜브 대본·제목·분석만 하고 직접 올리지 않음
+- animation-skills: /ps2, /sims, /vox, /minecraft 등 16가지 그림체의 세로 애니메이션 (macOS·Linux 기준, ffmpeg·Node·Python 필요)
+- lemo-opuscar: 영화 스타일 99개로 단편 영화를 코드로 제작 (Node 20+, ffmpeg 7+, Python 3.11+ 필요)
 - hookify, commit-commands, claude-code-setup (공식 플러그인)
 - 프로젝트 스킬: reel-to-obsidian(영상 분석 → OneDrive 옵시디언노트), find-skills(스킬 검색)
 - 문서 변환: `markitdown 파일.xlsx -o 파일.md` (`pip install 'markitdown[all]'` 필요)

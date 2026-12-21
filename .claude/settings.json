@@ -7,7 +7,10 @@
     "hookify@claude-plugins-official": true,
     "commit-commands@claude-plugins-official": true,
     "claude-code-setup@claude-plugins-official": true,
-    "cinematic-skill@cinematic-skill": true
+    "cinematic-skill@cinematic-skill": true,
+    "youtube-agent@youtube-agent-skill": true,
+    "animation-skills@claude-animation-skills": true,
+    "lemo-opuscar@lemolab": true
   },
   "extraKnownMarketplaces": {
     "obsidian-skills": {
@@ -38,6 +41,24 @@
       "source": {
         "source": "github",
         "repo": "Moh4696/cinematic-skill"
+      }
+    },
+    "youtube-agent-skill": {
+      "source": {
+        "source": "github",
+        "repo": "Jakeschincariol/youtube-agent-skill"
+      }
+    },
+    "claude-animation-skills": {
+      "source": {
+        "source": "github",
+        "repo": "artemnovitckii/claude-animation-skills"
+      }
+    },
+    "lemolab": {
+      "source": {
+        "source": "github",
+        "repo": "lemomo-ai/lemo-opuscar"
       }
     },
     "claude-plugins-official": {
