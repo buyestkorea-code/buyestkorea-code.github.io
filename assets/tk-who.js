@@ -7,3 +7,14 @@ function tkWho(body) {
   } catch (e) {}
   return body;
 }
+
+/* GET·폼·gzip 업로드처럼 JSON 본문에 못 싣는 요청은 헤더로 보낸다(서버가 X-TK-User / X-TK-Pass 를 읽는다).
+   한글 아이디·비밀번호도 안전하게 가도록 인코딩한다. 로그인 안 돼 있으면 빈 객체. */
+function tkWhoHeaders() {
+  var h = {};
+  try {
+    var a = JSON.parse(localStorage.getItem('buyest.dash.auth') || 'null');
+    if (a && a.id && a.pass) { h['X-TK-User'] = encodeURIComponent(a.id); h['X-TK-Pass'] = encodeURIComponent(a.pass); }
+  } catch (e) {}
+  return h;
+}

@@ -80,6 +80,7 @@
   <div id="fixPop" class="fixpop" style="display:none;"></div>
   <div id="toast"></div>
 
+<script src="assets/tk-who.js"></script>
 <script src="assets/libs/xlsx.full-0.20.2.min.js"></script>
 <script src="assets/xlsx-async.js"></script>
 <script src="assets/libs/exceljs-4.4.0.min.js"></script>
@@ -101,7 +102,7 @@ if (!AUTH) document.getElementById('loginNote').style.display = 'block';
 /* ---------------- 참조표 로딩 ---------------- */
 let REF = null;
 async function loadRef() {
-  const res = await fetch(API_URL + '?action=get_tables');
+  const res = await fetch(API_URL + '?action=get_tables', { headers: tkWhoHeaders() });
   const data = await res.json();
   if (!data.ok) throw new Error(data.error || '참조표 로딩 실패');
   REF = {
@@ -579,7 +580,7 @@ async function askFilway(site, quiet) {
     if (fw < site && !confirm(`필웨이가 ${fw.toLocaleString('ko-KR')}원이 사이트가보다 낮아요. 그대로 저장할까요?`)) continue;
     try {
       const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'save_filway', actor: AUTH.id, site_price: site, filway_price: fw }) });
+        body: JSON.stringify(tkWho({ action: 'save_filway', actor: AUTH.id, site_price: site, filway_price: fw })) });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || '저장 실패');
       FW_EXTRA[site] = fw;
@@ -749,7 +750,7 @@ async function saveFix(idx, kind) {
       payload = { action: 'save_color', actor: AUTH.id, before_color: before, after_color: after };
       applied = { kind, before, after };
     }
-    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(tkWho(payload)) });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || '저장 실패');
 

@@ -127,6 +127,7 @@
 <div id="toast" role="status"></div>
 <div id="app"></div>
 
+<script src="assets/tk-who.js"></script>
 <script src="assets/libs/xlsx.full-0.20.2.min.js"></script>
 <script>
 'use strict';
@@ -342,7 +343,7 @@ function setMsg(m, warn){ S.msg = m; S.msgWarn = !!warn; const e = $('qmsg'); if
 async function fetchHtml(q, force, onWait){
   for (let tries = 0; tries < 8; tries++) {
     if (S.paused) { const e = new Error('일시정지'); e.paused = true; throw e; }
-    const res = await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'fetch', actor: AUTH.id, q, force: !!force }) });
+    const res = await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(tkWho({ action:'fetch', actor: AUTH.id, q, force: !!force })) });
     const j = await res.json();
     if (j.ok) return j;
     if (j.busy) { onWait && onWait('다른 조회가 진행 중이에요. 잠시 기다립니다…'); await sleep((j.retry_after || 6) * 1000); continue; }

@@ -97,6 +97,7 @@
 
 <div id="app"></div>
 
+<script src="assets/tk-who.js"></script>
 <script src="assets/libs/xlsx.full-0.20.2.min.js"></script>
 <script src="assets/libs/html5-qrcode-2.3.8.min.js"></script>
 <script src="assets/camera-scan.js"></script>
@@ -165,7 +166,7 @@ function toast(msg, type){
 async function apiGet(action, params){
   try {
     const q = new URLSearchParams({action, ...params});
-    const res = await fetch(REPORT_API + '?' + q.toString());
+    const res = await fetch(REPORT_API + '?' + q.toString(), { headers: tkWhoHeaders() });
     if (!res.ok) return {ok:false, error:`서버 오류 (HTTP ${res.status})`};
     return await res.json();
   } catch (e) {
@@ -176,7 +177,7 @@ async function apiPost(action, body){
   try {
     const res = await fetch(EXECUTE_API, {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({action, ...body})
+      body: JSON.stringify(tkWho({action, ...body}))
     });
     if (!res.ok) return {ok:false, error:`서버 오류 (HTTP ${res.status})`};
     return await res.json();

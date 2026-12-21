@@ -397,6 +397,7 @@
   </div>
 </div></div>
 
+<script src="assets/tk-who.js"></script>
 <script src="assets/libs/xlsx.full-0.20.2.min.js"></script>
 <script src="assets/libs/jszip-3.10.1.min.js"></script>
 <script src="assets/libs/jpeg-encoder-0.4.4.js"></script>
@@ -1763,6 +1764,7 @@ function newId(){ var a=new Uint8Array(8); window.crypto.getRandomValues(a); ret
 function keyOf(f){ var s=f.name+'|'+f.size+'|'+f.lastModified, h=5381; for(var i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))>>>0; return 'k'+h.toString(36)+f.size.toString(36); }
 function phCall(action,fields,file){
   var fd=new FormData(); fd.append('action',action); fd.append('actor',actorId());
+  var w=tkWho({}); if(w.tk_user){ fd.append('tk_user',w.tk_user); fd.append('tk_pass',w.tk_pass); }
   Object.keys(fields||{}).forEach(function(k){ fd.append(k,fields[k]); });
   if(file) fd.append('file',file,'f.jpg');
   return fetch(HIST_API,{method:'POST',body:fd});
