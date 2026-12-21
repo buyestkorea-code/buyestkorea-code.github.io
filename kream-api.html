@@ -2678,7 +2678,8 @@
   function mtSzFix(o,s){ return !s.block&&!o.pair&&!!o.our_size&&o.state!=='inventory'&&!mtSzNeed(o,s); }
   function mtSize(p){
     var s=p.size, pid=+p.kream_product_id; if(!s) return '';
-    var h='<div class="mt-size"><div class="mt-szh"><b>사이즈 맞추기</b><span>'+(s.need?'자동으로 못 맞춘 크림 옵션 <b>'+nf(s.need)+'개</b> · 옆의 <b>사이즈 직접 맞추기</b>로 우리 사이즈를 골라 주세요':'자동으로 못 맞춘 옵션이 없어요')+'</span></div>';
+    var nb=(s.options||[]).filter(function(o){ return o.nobid&&mtSzNeed(o,s); }).length;
+    var h='<div class="mt-size"><div class="mt-szh"><b>사이즈 맞추기</b><span>'+(s.need?'자동으로 못 맞춘 크림 옵션 <b>'+nf(s.need)+'개</b> · 옆의 <b>사이즈 직접 맞추기</b>로 우리 사이즈를 골라 주세요':'자동으로 못 맞춘 옵션이 없어요')+(nb?'<span class="sub" style="display:block">아직 입찰이 없는 옵션 <b>'+nf(nb)+'개</b>도 아래에 같이 보여요. 여기서 맞춰 두면 신규 입찰 후보로 올라가요.</span>':'')+'</span></div>';
     if(s.block) h+='<p class="mt-warn">'+esc((CXR[s.block]||['',s.block])[1])+'. 이 문제를 먼저 풀어야 사이즈를 맞춰도 비교돼요.</p>';
     if(MT.szMsg[pid]) h+='<div class="mt-szmsg" role="status">'+MT.szMsg[pid]+'</div>';
     var rows=s.options.map(function(o,i){
@@ -2691,7 +2692,7 @@
       if(sg) ours+='<span class="sx-sug">추천: 우리 '+esc(sg.our_size)+' (크림 변환 '+esc(sg.input)+' → '+kOptH(sg.kream_option)+')</span>';
       var act=o.pair?'<button type="button" class="mini" data-szclr="'+pid+'" data-i="'+i+'">해제</button>'+(o.pair.ok?'':' <button type="button" class="mini pri" data-szopen="'+pid+'" data-i="'+i+'">다시 맞추기</button>')
         :(need&&!open?'<button type="button" class="mini pri" data-szopen="'+pid+'" data-i="'+i+'">'+(sg?'추천 확인하고 맞추기':'사이즈 직접 맞추기')+'</button>':(fix&&!open?'<button type="button" class="mini" data-szopen="'+pid+'" data-i="'+i+'">사이즈 수정</button>':''));
-      var tr='<tr class="'+(need?'need':'')+'"><td class="opt">'+kOptH(o.option_name,pid)+'</td><td class="n">'+nf(o.asks)+'건</td><td>'+ours+'</td><td>'+state+'</td><td class="a">'+act+'</td></tr>';
+      var tr='<tr class="'+(need?'need':'')+'"><td class="opt">'+kOptH(o.option_name,pid)+'</td><td class="n">'+(o.nobid?'<span class="sub" style="display:inline">입찰 없음</span>':nf(o.asks)+'건')+'</td><td>'+ours+'</td><td>'+state+'</td><td class="a">'+act+'</td></tr>';
       if(open){
         var sgHit=sg&&s.sizes.some(function(z){ return z.size===sg.our_size; });
         var opts=s.sizes.map(function(z){ var u=mtSzUsers(z,o.option_name); return '<option value="'+esc(z.size)+'" data-used="'+esc(u.join(', '))+'"'+(sgHit&&z.size===sg.our_size?' selected':'')+'>'+esc(z.size)+' · 재고 '+nf(z.qty)+'개'+(sgHit&&z.size===sg.our_size?' · 추천':'')+(u.length?' · 이미 크림 '+esc(u.join(', '))+' 옵션이 이 사이즈를 써요(재고를 함께 나눠요)':'')+'</option>'; }).join('');
