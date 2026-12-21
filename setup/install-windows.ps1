@@ -20,9 +20,9 @@ else { Write-Host "Python이 없습니다: winget install Python.Python.3.12  (�
 Step "4. Claude Code 플러그인"
 if (Has claude) {
   # 저장소의 .claude/settings.json에 등록된 플러그인을 이 PC에도 설치한다
-  $mk = "obsidianmd/obsidian-skills","Jakeschincariol/instagram-agent-skill","AgriciDaniel/claude-seo","chrisryugj/kordoc","anthropics/claude-plugins-official"
+  $mk = "obsidianmd/obsidian-skills","Jakeschincariol/instagram-agent-skill","AgriciDaniel/claude-seo","chrisryugj/kordoc","Moh4696/cinematic-skill","anthropics/claude-plugins-official"
   foreach ($m in $mk) { claude plugin marketplace add $m --scope project }
-  $pl = "obsidian@obsidian-skills","instagram-agent@instagram-agent-skill","claude-seo@agricidaniel-claude-seo","kordoc@kordoc","hookify@claude-plugins-official","commit-commands@claude-plugins-official","claude-code-setup@claude-plugins-official"
+  $pl = "obsidian@obsidian-skills","instagram-agent@instagram-agent-skill","claude-seo@agricidaniel-claude-seo","kordoc@kordoc","hookify@claude-plugins-official","commit-commands@claude-plugins-official","claude-code-setup@claude-plugins-official","cinematic-skill@cinematic-skill"
   foreach ($p in $pl) { claude plugin install $p --scope project }
 } else { Write-Host "Claude Code가 없습니다: irm https://claude.ai/install.ps1 | iex" -ForegroundColor Yellow }
 

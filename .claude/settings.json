@@ -6,7 +6,8 @@
     "kordoc@kordoc": true,
     "hookify@claude-plugins-official": true,
     "commit-commands@claude-plugins-official": true,
-    "claude-code-setup@claude-plugins-official": true
+    "claude-code-setup@claude-plugins-official": true,
+    "cinematic-skill@cinematic-skill": true
   },
   "extraKnownMarketplaces": {
     "obsidian-skills": {
@@ -31,6 +32,12 @@
       "source": {
         "source": "github",
         "repo": "chrisryugj/kordoc"
+      }
+    },
+    "cinematic-skill": {
+      "source": {
+        "source": "github",
+        "repo": "Moh4696/cinematic-skill"
       }
     },
     "claude-plugins-official": {
