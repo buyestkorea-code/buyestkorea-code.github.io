@@ -32,16 +32,18 @@
   };
   const SEASON_RE = /^(?:\d{2}(?:SS|FW)|\d+주년)/;
 
-  // 상품명 글자수 제한 (12-10 사장님: GS shop·필웨이 50자). 넘을 때만 아래 순서로 줄임 — 품번(끝 영문·숫자)·앞 [브랜드]·키즈/키즈 여성은 안 건드림
+  // 상품명 50바이트 제한 (12-22 사장님: GS shop·필웨이. 한글 2·영문 1). 넘을 때만 아래 순서로 줄임 — 품번(끝 영문·숫자)·앞 [브랜드]·키즈/키즈 여성은 안 건드림
   //  ① 꾸밈 낱말 빼기: 와펜 → 패치 → 고글 → 로고 → 자수 순 (「로고패치」처럼 붙은 것도)
   //  ② 나머지 설명 낱말 빼기: 앞에서 둘째 것부터 (상품 종류·색상 = 끝 두 낱말은 남김, 첫 낱말은 맨 나중에)
   //  ③ 영문 스타일명(대문자 낱말, 예: ELIZAVETA) 빼기 → ④ 앞 시즌(26FW)·N주년 빼기 → ⑤ 그래도 길면 끝을 자르고 경고
   const NAME_FILLERS = ['와펜', '패치', '고글', '로고', '자수']; // 12-10 사장님이 정한 순서
   const FILLER_ONLY = new RegExp('^(?:' + NAME_FILLERS.join('|') + ')+$');
   const isStyle = (w) => /^[A-Z][A-Z'&.\-]*$/.test(w);
+  const nameBytes = (s) => Array.from(s).reduce((a, ch) => a + (ch.codePointAt(0) < 128 ? 1 : 2), 0);
+  const cutBytes = (s, max) => { while (nameBytes(s) > max) s = s.slice(0, -1); return s.trim(); };
   function shortenName(name, max) {
     const src = String(name || '').replace(/\s+/g, ' ').trim();
-    if (!max || src.length <= max) return { text: src, steps: [] };
+    if (!max || nameBytes(src) <= max) return { text: src, steps: [] };
     const head = (src.match(/^(?:\[[^\]]*\]\s*)+/) || [''])[0].trim(); // 앞의 [브랜드] 는 그대로 둠
     const t = src.slice(head.length).trim().split(' '), steps = [], pre = head ? [head] : [];
     while (t.length && (t[0] === '키즈' || (t[0] === '여성' && pre[pre.length - 1] === '키즈'))) pre.push(t.shift());
@@ -53,7 +55,7 @@
     if (desc.length && /^(?:\d{2}(?:SS|FW)|\d+주년)$/.test(desc[0])) seas = [desc.shift()];
     const gen = desc.length && desc[0] === '여성' ? [desc.shift()] : [];   // 12-10 남여공용 여성 상품(26FW 여성 …): 「여성」은 안 뺌
     const join = () => pre.concat(seas, gen, desc, model).join(' ');
-    const long = () => join().length > max;
+    const long = () => nameBytes(join()) > max;
     // ① 꾸밈 낱말
     const gone = [];
     for (const f of NAME_FILLERS) {
@@ -79,7 +81,11 @@
     }
     // ④ 시즌
     if (seas.length && long()) { seas = []; steps.push('시즌 뺌'); }
-    if (long()) { steps.push('끝을 자름'); return { text: join().slice(0, max).trim(), steps, cut: true }; }
+    // 품번이 잘리지 않게, 남은 설명 낱말을 앞에서부터 마저 뺌
+    let more = 0;
+    while (model.length && desc.length && long()) { desc.shift(); more++; }
+    if (more) steps.push(`남은 설명 ${more}낱말 뺌`);
+    if (long()) { steps.push('끝을 자름'); return { text: cutBytes(join(), max), steps, cut: true }; }
     return { text: join(), steps };
   }
   const SEASON_START = { SS: 3, FW: 9 }; // 시즌 시작월
@@ -200,10 +206,10 @@
       if (r.maxLen) {
         // 상품명을 따로 안 넣는 몰은 사방넷 상품명 그대로가 나가므로, 길 때만 줄인 상품명을 넣음
         const cur = cell['상품명'] != null ? cell['상품명'] : rawName;
-        if (cur.length > r.maxLen) {
+        if (nameBytes(cur) > r.maxLen) {
           const s = shortenName(cur, r.maxLen);
           cell['상품명'] = s.text;
-          if (s.cut) warns.push(`${r.mall}: 상품명이 ${r.maxLen}자를 넘어 줄여도 안 들어가 끝을 잘랐음(${cur.length}자) → 승인 전에 확인`);
+          if (s.cut) warns.push(`${r.mall}: 상품명이 ${r.maxLen}바이트를 넘어 줄여도 안 들어가 끝을 잘랐음(${nameBytes(cur)}바이트) → 승인 전에 확인`);
         }
       }
       if (r.certVal && condOk(r.certCond, name, today)) cell['인증번호'] = r.certVal;
