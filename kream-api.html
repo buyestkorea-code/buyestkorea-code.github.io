@@ -2535,8 +2535,7 @@
   function kOptH(n,pid){ var d=kOpt(n), core=d===String(n)?esc(d):'<span title="크림 원래 이름: '+esc(n)+'">'+esc(d)+'</span>'; return pid?kDispWrap(core,n,pid):core; }
   /* 크림 API 옵션명과 크림 화면(판매자센터) 사이즈가 다른 것: API '38' = 화면 'M' 이면 "38 (M)" 으로 보인다. 서버 option_display 가 이름이 다른 것만 준다. */
   var KD={map:null,busy:false,at:0};
-  function kDispOf(n,pid){ var m=KD.map&&KD.map[+pid]; if(m&&Object.prototype.hasOwnProperty.call(m,String(n))) return m[String(n)];
-    var u=/^US\s+(\S.*)$/.exec(String(n==null?'':n)); return u?u[1]:''; }      /* 12-22 판매자센터 화면은 'US ' 없이 '6' 으로 보인다 → 'US 6 (6)' 처럼 화면 표기를 덧붙인다(옵션 이름은 그대로) */
+  function kDispOf(n,pid){ var m=KD.map&&KD.map[+pid]; return m&&Object.prototype.hasOwnProperty.call(m,String(n))?m[String(n)]:''; }      /* 12-22 크림 화면(어드민) 이름은 서버가 크림 API 의 노출명으로 준다. 'US ' 를 추측해서 떼지 않는다(상품마다 달라요) */
   function kDispH(d){ return ' <span class="kdisp" title="크림 화면(판매자센터)에 보이는 사이즈예요">('+esc(d)+')</span>'; }
   function kDispWrap(core,n,pid){
     if(!KD.busy&&(KD.map===null||Date.now()-KD.at>600000)) kDispLoad();        /* 처음·10분 지나면 한 번 읽는다(화면은 기다리지 않고, 도착하면 아래에서 채운다) */
