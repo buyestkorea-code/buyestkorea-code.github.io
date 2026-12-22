@@ -42,6 +42,11 @@
   .szt{border-collapse:collapse;font-size:13px;} .szt td,.szt th{padding:2px;} .szt input{width:84px;padding:6px 7px;border:1px solid var(--line);border-radius:6px;font:13px var(--font);text-align:center;}
   .szt input.hd{background:#f5f5f5;font-weight:600;} .szt input.emp{border-color:var(--bad);background:var(--badbg);}
   .szt .x{border:0;background:none;color:var(--sub);cursor:pointer;font-size:14px;padding:0 4px;}
+  .szt .mv{border:0;background:none;color:var(--sub);cursor:grab;font-size:14px;line-height:1;padding:3px 6px;border-radius:5px;touch-action:none;user-select:none;-webkit-user-select:none;}
+  .szt .mv:hover{background:#eef3ff;color:#1d4ed8;} .szt .mv:focus-visible{outline:2px solid #1d4ed8;} .szt tr:first-child td{text-align:center;white-space:nowrap;} .szt tr>td:first-child{white-space:nowrap;}
+  .szt td.mv-src{background:#dbe6ff;}
+  .szt td.mv-l{box-shadow:inset 3px 0 0 #1d4ed8;} .szt td.mv-r{box-shadow:inset -3px 0 0 #1d4ed8;}
+  .szt td.mv-t{box-shadow:inset 0 3px 0 #1d4ed8;} .szt td.mv-b{box-shadow:inset 0 -3px 0 #1d4ed8;}
   .adjbg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:none;align-items:center;justify-content:center;padding:12px;}
   .adjbg.on{display:flex;}
   .adjbox{background:#fff;border-radius:14px;max-width:880px;width:100%;max-height:calc(var(--vh,100vh)*.94);overflow:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;}
@@ -997,11 +1002,13 @@ function gridDraw(){
   var nc=grid[0].length;
   var hr=document.createElement('tr'); hr.appendChild(document.createElement('td'));
   for(var c=0;c<nc;c++){ var th=document.createElement('td');
+    if(c>0&&nc>2) th.appendChild(mvHandle('c',c));
     if(c>0&&nc>2){ var xb=document.createElement('button'); xb.type='button'; xb.className='x'; xb.textContent='✕'; xb.title='이 항목 칸 삭제'; xb.setAttribute('data-delc',c); th.appendChild(xb); }
     hr.appendChild(th); }
   tb.appendChild(hr);
   grid.forEach(function(row,r){
     var tr=document.createElement('tr'), td0=document.createElement('td');
+    if(r>0&&grid.length>2) td0.appendChild(mvHandle('r',r));
     if(r>0&&grid.length>2){ var rb=document.createElement('button'); rb.type='button'; rb.className='x'; rb.textContent='✕'; rb.title='이 줄 삭제'; rb.setAttribute('data-delr',r); td0.appendChild(rb); }
     tr.appendChild(td0);
     row.forEach(function(v,c){
@@ -1012,14 +1019,66 @@ function gridDraw(){
   });
   box.appendChild(tb); refreshOptHint();
 }
+/* 실측표 순서 바꾸기: 손잡이를 끌거나(마우스·터치), 손잡이를 고른 뒤 화살표 키. 항목 칸은 좌우, 사이즈 줄은 위아래. 맨 윗줄(항목 이름)과 첫 칸(사이즈)은 자리 고정 */
+function mvHandle(kind,i){
+  var b=document.createElement('button'); b.type='button'; b.className='mv'; b.setAttribute('data-mv',kind); b.setAttribute('data-i',i);
+  b.textContent=kind==='c'?'⇔':'⇕'; b.title=kind==='c'?'끌어서 항목 칸 옮기기 (◀ ▶ 키도 가능)':'끌어서 사이즈 줄 옮기기 (▲ ▼ 키도 가능)'; b.setAttribute('aria-label',b.title);
+  return b;
+}
+function mvCount(kind){ return kind==='c'?grid[0].length:grid.length; }
+function gridMove(kind,from,to){
+  if(from===to||from<1||to<1||from>=mvCount(kind)||to>=mvCount(kind)) return false;
+  (kind==='c'?grid:[grid]).forEach(function(a){ a.splice(to,0,a.splice(from,1)[0]); });
+  gridSave(); gridDraw(); gridChanged(true); if(window.PhotoRegister) PhotoRegister.invalidate();
+  return true;
+}
+/* 옮기는 줄·칸의 모든 셀 (i번째) */
+function mvCells(kind,i){
+  var rows=[].slice.call($('szGrid').querySelectorAll('tr'));
+  if(kind==='c') return rows.map(function(tr){ return tr.children[i+1]; });
+  return [].slice.call(rows[i+1].children);
+}
+$('szGrid').addEventListener('keydown',function(e){
+  var h=e.target, kind=h.getAttribute('data-mv'); if(!kind) return;
+  var d=(kind==='c'?{ArrowLeft:-1,ArrowRight:1}:{ArrowUp:-1,ArrowDown:1})[e.key]; if(!d) return;
+  e.preventDefault(); var i=+h.getAttribute('data-i');
+  if(gridMove(kind,i,i+d)) $('szGrid').querySelector('.mv[data-mv="'+kind+'"][data-i="'+(i+d)+'"]').focus();
+});
+$('szGrid').addEventListener('pointerdown',function(e){
+  var h=e.target, kind=h.getAttribute('data-mv'); if(!kind||e.button>0) return;
+  e.preventDefault(); h.focus();
+  var from=+h.getAttribute('data-i'), to=from, id=e.pointerId, box=$('szGrid');
+  function clear(){ [].slice.call(box.querySelectorAll('td')).forEach(function(td){ td.classList.remove('mv-src','mv-l','mv-r','mv-t','mv-b'); }); }
+  function mark(){
+    clear(); mvCells(kind,from).forEach(function(td){ td.classList.add('mv-src'); });
+    if(to===from) return;
+    var cls=kind==='c'?(to>from?'mv-r':'mv-l'):(to>from?'mv-b':'mv-t');
+    mvCells(kind,to).forEach(function(td){ td.classList.add(cls); });
+  }
+  function mv(ev){
+    if(ev.pointerId!==id) return;
+    var br=box.getBoundingClientRect();
+    if(kind==='c'){ if(ev.clientX>br.right-30) box.scrollLeft+=15; else if(ev.clientX<br.left+30) box.scrollLeft-=15; }
+    var p=kind==='c'?ev.clientX:ev.clientY, n=mvCount(kind); to=n-1;
+    for(var i=1;i<n;i++){ var r=mvCells(kind,i)[0].getBoundingClientRect(); if(p<(kind==='c'?r.right:r.bottom)){ to=i; break; } }
+    mark();
+  }
+  function end(ev){
+    if(ev.pointerId!==id) return;
+    document.removeEventListener('pointermove',mv); document.removeEventListener('pointerup',end); document.removeEventListener('pointercancel',end);
+    clear(); if(ev.type==='pointerup') gridMove(kind,from,to);
+  }
+  document.addEventListener('pointermove',mv); document.addEventListener('pointerup',end); document.addEventListener('pointercancel',end);
+  mark();
+});
 /* 실측표의 사이즈 줄 ↔ 사이트 등록 '옵션1 값' 맞추기 */
 function tableSizes(){ return grid.slice(1).map(function(r){ return String(r[0]||'').trim(); }).filter(Boolean); }
 function refreshOptHint(){
   var h=$('szOptHint'), t=$('rT1v'); if(!h||!t) return;
   var a=tableSizes(), b=t.value.split(',').map(function(x){ return x.trim(); }).filter(Boolean);
   if(!a.length){ h.textContent=''; return; }
-  var same=a.length===b.length&&a.every(function(x){ return b.indexOf(x)>=0; });
-  h.textContent=same?'✔ 옵션 1 값과 같아요':'⚠ 옵션 1 값('+(b.join(',')||'비어 있음')+')과 달라요 — 왼쪽 버튼으로 반영';
+  var same=a.join(',')===b.join(',');
+  h.textContent=same?'✔ 옵션 1 값과 같아요':'⚠ 옵션 1 값('+(b.join(',')||'비어 있음')+')과 '+(a.slice().sort().join(',')===b.slice().sort().join(',')?'순서가 ':'')+'달라요 — 왼쪽 버튼으로 반영';
   h.style.color=same?'#0f766e':'#a15c07';
 }
 $('szToOpt').addEventListener('click',function(){
