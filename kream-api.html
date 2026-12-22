@@ -2541,10 +2541,11 @@
   function kDispWrap(core,n,pid){
     if(!KD.busy&&(KD.map===null||Date.now()-KD.at>600000)) kDispLoad();        /* 처음·10분 지나면 한 번 읽는다(화면은 기다리지 않고, 도착하면 아래에서 채운다) */
     var d=kDispOf(n,pid);
-    return '<span class="kopt" data-p="'+(+pid)+'" data-o="'+esc(n)+'">'+core+(d?kDispH(d):'')+'</span>';
+    if(d) return '<span class="kopt kshown" data-p="'+(+pid)+'" data-o="'+esc(n)+'" title="크림 API 이름: '+esc(n)+'">'+esc(d)+'</span>';      /* 12-22 사장님: 크림 화면(어드민)에 보이는 이름만 보인다. API 이름은 마우스를 올리면 */
+    return '<span class="kopt" data-p="'+(+pid)+'" data-o="'+esc(n)+'">'+core+'</span>';
   }
   function kOptL(n,pid){ return kDispWrap(esc(n),n,pid); }                         /* 'US ' 를 떼지 않는 화면용 */
-  function kDispApply(){ var els=document.querySelectorAll('.kopt[data-p]'); for(var i=0;i<els.length;i++){ var el=els[i]; if(el.querySelector('.kdisp')) continue; var d=kDispOf(el.getAttribute('data-o'),el.getAttribute('data-p')); if(d) el.insertAdjacentHTML('beforeend',kDispH(d)); } }
+  function kDispApply(){ var els=document.querySelectorAll('.kopt[data-p]'); for(var i=0;i<els.length;i++){ var el=els[i]; if(el.classList.contains('kshown')) continue; var d=kDispOf(el.getAttribute('data-o'),el.getAttribute('data-p')); if(d){ el.classList.add('kshown'); el.setAttribute('title','크림 API 이름: '+el.getAttribute('data-o')); el.textContent=d; } } }
   function kDispLoad(){ KD.busy=true; return api({action:'option_display'}).then(function(j){ KD.map=j.map||{}; KD.st=j.status||null; KD.at=Date.now(); KD.busy=false; kDispApply(); },function(){ if(KD.map===null) KD.map={}; KD.at=Date.now(); KD.busy=false; }); }
   function mtWon(v){ return v?nf(v)+'원':'없음'; }
   function mtLinkName(l){ return esc(l.style_raw)+(l.width?' <span class="cxd-tag mt-w">'+esc(l.width)+' 발볼</span>':''); }
