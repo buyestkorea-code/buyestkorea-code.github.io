@@ -236,7 +236,26 @@
   .sr-n .hold { background:var(--warn-soft); color:var(--warn); }
   .sr-head .btn { margin-left:auto; padding:7px 14px; font-size:13px; }
   .sr-head .btn ~ .btn { margin-left:0; }
-  .sr-wrap { max-height:420px; overflow:auto; }
+  .sr-wrap { max-height:520px; overflow:auto; }
+  .sr-bar { display:flex; gap:8px 14px; align-items:center; flex-wrap:wrap; padding:9px 14px; border-bottom:1px solid var(--line); font-size:13px; }
+  .sr-filter { display:flex; gap:4px; flex-wrap:wrap; }
+  .sr-filter button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:4px 11px; font-size:12.5px; font-weight:700; color:var(--muted); }
+  .sr-filter button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .sr-bar .sr-send { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  .sr-bar .sr-send .btn { padding:7px 14px; font-size:13px; }
+  .sr-mall { display:flex; gap:10px; align-items:flex-start; padding:9px 14px; border-top:1px solid #eef2ef; background:#fff; }
+  .sr-mall > input, .sr td input { width:17px; height:17px; margin:2px 0 0; accent-color:var(--accent); }
+  .sr-mall .nm { min-width:190px; font-weight:700; font-size:13px; line-height:1.45; }
+  .sr-mall .nm small { display:block; font-weight:400; color:var(--muted); }
+  .sr-mall .why { flex:1; min-width:0; font-size:12.5px; line-height:1.55; }
+  .sr-mall .why div { display:flex; gap:8px; }
+  .sr-mall .why b { white-space:nowrap; min-width:64px; }
+  .sr-mall .why b.r-ng { color:var(--bad); } .sr-mall .why b.r-hold { color:var(--warn); } .sr-mall .why b.r-ex { color:var(--muted); }
+  .sr-mall > button { white-space:nowrap; border:1px solid var(--line); background:#fff; border-radius:6px; padding:3px 10px; font-size:12px; }
+  .sr-mall-rows { background:#fbfcfb; border-top:1px solid #eef2ef; }
+  @media (max-width: 640px) { .sr-mall { flex-wrap:wrap; } .sr-mall .nm { min-width:0; flex:1; } .sr-mall > button { order:1; } .sr-mall .why { order:2; flex:1 0 100%; } .sr-mall-rows table { min-width:520px; } }
+  .sr td.r-ex { color:var(--muted); font-weight:700; white-space:nowrap; }
+  .sr .sr-picked { padding:9px 14px; font-size:13px; font-weight:700; background:var(--accent-soft); color:var(--accent); border-bottom:1px solid var(--line); }
   .sr table { width:100%; border-collapse:collapse; font-size:12.5px; }
   .sr th { position:sticky; top:0; background:#f3f6f4; text-align:left; padding:6px 10px; font-weight:700; color:var(--muted); border-bottom:1px solid var(--line); white-space:nowrap; }
   .sr td { padding:6px 10px; border-top:1px solid #eef2ef; vertical-align:top; line-height:1.45; }
@@ -492,6 +511,9 @@
     STAFF_ONLY:'직원 로그인으로만 할 수 있습니다.',
     WRONG_KIND:'품절 기록과 상품 등록 차수는 서로 다른 단계로 움직입니다. 화면을 새로고침(Ctrl+F5)해 주세요.',
     NO_APPROVED_FILE:'승인할 반영 파일이 서버에 올라가지 않았습니다. 다시 「품절 승인」을 눌러 주세요.',
+    BAD_PICK:'고른 송신 목록을 읽지 못했습니다. 새로고침한 뒤 다시 골라 주세요.',
+    KIT_OLD:'미니PC 프로그램이 아직 새 판이 아니라 선택 송신을 막았습니다 (보낸 것 없음). 미니PC를 켜 두고 몇 분 뒤 다시 눌러 주세요.',
+    PICK_REQUIRED:'화면이 옛 판입니다. 새로고침(Ctrl+F5)한 뒤 보낼 줄을 골라 주세요.',
     NOT_EXTRA_SET:'몰별 설정을 마친 뒤 송신에서 막힌 차수만 「송신부터 다시」를 할 수 있습니다. 「몰별 설정부터 다시」를 눌러 주세요.',
     NO_EXTRA_RESULT:'몰별 설정 반영결과 파일이 없어 송신 단계로 갈 수 없습니다. 「몰별 설정부터 다시」를 눌러 주세요.',
     EXTRA_MISMATCH:'몰별 설정 반영결과에 사방넷 값과 다른 칸이 있어 송신 단계로 갈 수 없습니다. 「몰별 설정부터 다시」를 눌러 주세요.',
@@ -1182,7 +1204,7 @@
       case 'approved_extra': return { cls:'pc', text:'<b>미니PC가 사방넷에 몰별 설정을 넣고 다시 조회하는 중입니다.</b>모두 맞으면 이어서 바로 쇼핑몰 송신을 시작합니다.' };
       case 'extra_set': return { cls:'', text:'<b>사방넷 몰별 설정이 끝났습니다. 반영 결과를 확인하고 쇼핑몰 송신을 승인하세요.</b>승인하면 미니PC가 몰별 설정(가격·상품명)을 쓰도록 골라 대상 쇼핑몰에 송신합니다. 송신 뒤 수정은 몰마다 다시 해야 합니다.', btn:['approved_send', '쇼핑몰 송신 승인'] };
       case 'approved_send': return { cls:'pc', text:'<b>미니PC가 쇼핑몰 송신을 진행합니다.</b>' };
-      case 'sent': return { cls:'done', text:'<b>송신까지 끝난 차수입니다.</b>보류·실패가 있으면 아래 「송신 결과」 표에 나옵니다. 고친 뒤 「다시 송신」을 누르면 그 건만 다시 보냅니다.' };
+      case 'sent': return { cls:'done', text:'<b>송신까지 끝난 차수입니다.</b>실패·보류·제외는 아래 「송신 결과」에 몰별로 나옵니다. 보낼 줄을 골라 「선택 송신」을 누르면 그 건만 보냅니다.' };
     }
     return { cls:'', text:'' };
   }
@@ -1276,6 +1298,7 @@
   };
   function fixHint(memo) {
     const m = String(memo || '');
+    if (/가격 불일치/.test(m)) return '몰별 판매가 확인';
     if (/마이카테고리|연결(이)? ?없|매핑/.test(m)) return '사방넷 마이카테고리 연결 채우기';
     if (/롱\/?숏/.test(m)) return '롱/숏 확인';
     if (/부가정보/.test(m)) return '부가정보 확인';
@@ -1339,6 +1362,16 @@
       say(`제외 ${data.rows.length}건을 엑셀로 받았습니다.`, 'ok');
     } finally { t.disabled = false; }
   }
+  // 12-22 선택 송신: 실패·보류·제외를 몰별로 보고, 고른 줄만 다시 송신 (미니PC는 고른 줄만 계획표에 둠)
+  //  규칙으로 빠진 줄(키즈 등록 안 함·BUYMA 기준가 미만)은 사유만 보이고 고를 수 없음
+  const RULE_OUT = /키즈 등록 안 함|신세계몰 키즈 분류|대상 아님/;
+  const SR_GROUP = { '실패':'실패', '실패 예정':'실패', '보류':'보류', '보류 예정':'보류', '확인 필요':'보류', '제외':'제외' };
+  const SR_CLS = { '실패':'r-ng', '보류':'r-hold', '제외':'r-ex' };
+  let sr = { id:null, sel:new Set(), open:new Set(), filter:'전체' };
+  // 사유 묶음: 금액·앞머리 반복 문구를 빼고 같은 이유끼리 셈
+  const srWhy = (m) => String(m || '사유 비고 없음').replace(/^다시 송신\([^)]*\): 원인 미해결이라 같은 값으로 재송신하지 않음\. 이전 사유: /, '')
+    .replace(/ \/ 원인 그대로라.*$/, '').replace(/[\d,]{4,}원/g, '…원').split(' / ')[0];
+
   async function loadSendRes(b) {
     const f = sendResFile(b), box = $('#sr');
     const rows = parseCsv(await (await api(`/api/files/${encodeURIComponent(b.id)}/out/${encPath(f.path)}`)).text());
@@ -1348,27 +1381,90 @@
     const ci = { code: col('품번코드'), mall: col('몰'), acct: col('계정'), res: col('결과'), memo: col('비고'), kind: col('송신구분') };
     const v = (r, k) => (ci[k] >= 0 ? String(r[ci[k]] || '').trim() : '');
     const cnt = {}; for (const r of rows) { const k = v(r, 'res') || '(빈칸)'; cnt[k] = (cnt[k] || 0) + 1; }
-    const BAD = f.pre ? ['보류 예정', '실패 예정', '확인 필요'] : ['보류', '실패'];
-    const bad = rows.filter((r) => BAD.includes(v(r, 'res')))
-      .sort((a, c) => (v(a, 'res') === '보류' ? 0 : 1) - (v(c, 'res') === '보류' ? 0 : 1) || v(a, 'mall').localeCompare(v(c, 'mall'), 'ko') || v(a, 'code').localeCompare(v(c, 'code')));
-    const cls = { '성공':'ok', '보냄':'ok', '실패':'ng', '실패 예정':'ng', '보류':'hold', '보류 예정':'hold', '확인 필요':'hold' };
-    const chips = (f.pre ? ['보냄', '보류 예정', '실패 예정', '확인 필요', '기존 연동', '제외'] : ['성공', '실패', '보류', '기존 연동', '제외']).filter((k) => cnt[k]).map((k) => `<span class="${cls[k] || ''}">${k} ${cnt[k]}</span>`).join('');
-    const canRetry = !f.pre && b.stage === 'sent' && bad.length;
-    sendBad = { id: b.id, pre: !!f.pre, rows: bad.map((r) => [v(r, 'res'), v(r, 'mall'), v(r, 'acct'), v(r, 'code'), v(r, 'kind'), fixHint(v(r, 'memo')), v(r, 'memo')]) };
-    const excl = rows.filter((r) => v(r, 'res') === '제외')
-      .sort((a, c) => v(a, 'mall').localeCompare(v(c, 'mall'), 'ko') || v(a, 'acct').localeCompare(v(c, 'acct')) || v(a, 'code').localeCompare(v(c, 'code')));
-    sendExcl = { id: b.id, rows: excl.map((r) => [v(r, 'mall'), v(r, 'acct'), v(r, 'code'), v(r, 'memo') || '자동등록 대상이 아닌 몰·상품 (사유 비고 없음)']) };
-    const hasKind = ci.kind >= 0 && bad.some((r) => v(r, 'kind'));
-    box.innerHTML = `<div class="sr-head"><b>${f.pre ? '송신 전 점검 — 이대로 승인하면' : '송신 결과'}</b><div class="sr-n">${chips}</div>
-        ${bad.length ? `<button class="btn" data-act="srXlsx">${f.pre ? '걸리는' : '실패·보류'} ${bad.length}건 엑셀 받기</button>` : ''}
-        ${excl.length ? `<button class="btn" data-act="exclXlsx">제외 ${excl.length}건 엑셀 받기</button>` : ''}
-        ${canRetry ? `<button class="btn primary" data-act="resend" data-n="${bad.length}">보류·실패 ${bad.length}건만 다시 송신</button>` : ''}</div>`
-      + (bad.length ? `<div class="sr-wrap"><table><thead><tr><th>결과</th><th>몰</th><th>계정</th><th>품번코드</th>${hasKind ? '<th>구분</th>' : ''}<th>고칠 것</th><th>사유 (미니PC 비고)</th></tr></thead><tbody>`
-          + bad.map((r) => `<tr><td class="${/실패/.test(v(r, 'res')) ? 'r-ng' : 'r-hold'}">${esc(v(r, 'res'))}</td><td>${esc(v(r, 'mall'))}</td><td>${esc(v(r, 'acct'))}</td><td>${esc(v(r, 'code'))}</td>${hasKind ? `<td>${esc(v(r, 'kind'))}</td>` : ''}<td class="fix">${esc(fixHint(v(r, 'memo')))}</td><td>${esc(v(r, 'memo'))}</td></tr>`).join('')
-          + `</tbody></table></div>`
-          + `<div class="sr-tip">${f.pre ? `이 ${bad.length}건은 송신 때 보내지지 않습니다. 사방넷에서 「고칠 것」을 먼저 고치고 승인하면 함께 나갑니다. 고치지 않아도 나머지는 정상 송신되고, 나중에 「다시 송신」으로 보낼 수 있습니다.` : canRetry ? '「고칠 것」을 사방넷에서 먼저 고친 뒤 「다시 송신」을 누르세요. 이미 몰에 올라간 상품은 미니PC가 확인해서 건너뜁니다.' : b.stage === 'approved_send' ? '미니PC가 다시 송신하는 중입니다. 끝나면 이 표가 새 결과로 바뀝니다.' : '송신이 끝난 뒤 「다시 송신」을 할 수 있습니다.'} 원본 파일: 「미니PC 결과 › ${esc(f.path)}」</div>`
-        : `<div class="sr-empty">${f.pre ? '미리 걸리는 것이 없습니다. 승인하면 모두 송신 대상입니다.' : '보류·실패 없이 모두 처리됐습니다.'}</div>`);
+    const canPick = !f.pre && b.stage === 'sent';
+    const list = rows.filter((r) => SR_GROUP[v(r, 'res')]).map((r) => {
+      const o = { res: v(r, 'res'), mall: v(r, 'mall'), acct: v(r, 'acct'), code: v(r, 'code'), kind: v(r, 'kind'), memo: v(r, 'memo') };
+      o.group = SR_GROUP[o.res];
+      o.key = JSON.stringify([o.code, o.mall, o.acct, o.kind]);
+      o.rule = o.group === '제외' && RULE_OUT.test(o.memo);
+      return o;
+    }).sort((x, y) => x.mall.localeCompare(y.mall, 'ko') || x.acct.localeCompare(y.acct) || x.code.localeCompare(y.code) || x.kind.localeCompare(y.kind, 'ko'));
+    if (sr.id !== b.id) sr = { id: b.id, sel:new Set(), open:new Set(), filter:'전체' };
+    if (!canPick) sr.sel.clear();
+    const pickable = new Set(list.filter((o) => !o.rule).map((o) => o.key));
+    for (const k of [...sr.sel]) if (!pickable.has(k)) sr.sel.delete(k);
+    const bad = list.filter((o) => o.group !== '제외'), excl = list.filter((o) => o.group === '제외');
+    sendBad = { id: b.id, pre: !!f.pre, rows: bad.map((o) => [o.res, o.mall, o.acct, o.code, o.kind, fixHint(o.memo), o.memo]) };
+    sendExcl = { id: b.id, rows: excl.map((o) => [o.mall, o.acct, o.code, o.memo || '자동등록 대상이 아닌 몰·상품 (사유 비고 없음)']) };
+    sr.data = { pre: !!f.pre, path: f.path, stage: b.stage, pick: b.pick || null, canPick, cnt, list, bad, excl };
+    drawSendRes();
   }
+
+  function drawSendRes() {
+    const box = $('#sr'), d = sr.data;
+    if (!box || !d || !current || current.id !== sr.id) return;
+    const top = box.querySelector('.sr-wrap')?.scrollTop || 0;
+    const cls = { '성공':'ok', '보냄':'ok', '실패':'ng', '실패 예정':'ng', '보류':'hold', '보류 예정':'hold', '확인 필요':'hold' };
+    const chips = (d.pre ? ['보냄', '보류 예정', '실패 예정', '확인 필요', '기존 연동', '제외'] : ['성공', '실패', '보류', '기존 연동', '제외']).filter((k) => d.cnt[k]).map((k) => `<span class="${cls[k] || ''}">${k} ${d.cnt[k]}</span>`).join('');
+    const num = (g) => d.list.filter((o) => g === '전체' || o.group === g).length;
+    if (sr.filter !== '전체' && !num(sr.filter)) sr.filter = '전체';
+    const shown = d.list.filter((o) => sr.filter === '전체' || o.group === sr.filter);
+    const malls = new Map();
+    for (const o of shown) { const k = o.mall + ' · ' + o.acct; if (!malls.has(k)) malls.set(k, []); malls.get(k).push(o); }
+    const picked = d.list.filter((o) => sr.sel.has(o.key));
+    const mallHtml = [...malls].map(([name, items], i) => {
+      const can = items.filter((o) => !o.rule), on = can.filter((o) => sr.sel.has(o.key)).length;
+      const why = new Map();
+      for (const o of items) { const k = o.group + '\u0001' + srWhy(o.memo); why.set(k, (why.get(k) || 0) + 1); }
+      const lines = [...why].sort((x, y) => y[1] - x[1]);
+      const open = sr.open.has(name);
+      return `<div class="sr-mall">${d.canPick ? `<input type="checkbox" data-sr-mall="${i}" aria-label="${esc(name)} 전체 고르기" ${can.length ? '' : 'disabled'} ${can.length && on === can.length ? 'checked' : ''} ${on && on < can.length ? 'data-some' : ''}>` : ''}
+          <div class="nm">${esc(items[0].mall)}<small>${esc(items[0].acct)} · ${items.length}건${on ? ` · ${on}건 고름` : ''}</small></div>
+          <div class="why">${lines.slice(0, open ? lines.length : 3).map(([k, n]) => { const [g, t] = k.split('\u0001'); return `<div><b class="${SR_CLS[g]}">${g} ${n}</b><span>${esc(t)}</span></div>`; }).join('')}${!open && lines.length > 3 ? `<div><b></b><span class="muted">다른 사유 ${lines.length - 3}가지</span></div>` : ''}</div>
+          <button type="button" data-act="srOpen" data-mall="${i}" aria-expanded="${open}">${open ? '접기' : '줄 보기'}</button></div>`
+        + (open ? `<div class="sr-mall-rows"><table><tbody>${items.map((o) => `<tr>${d.canPick ? `<td><input type="checkbox" data-sr-row="${esc(o.key)}" aria-label="${esc(o.code)} 고르기" ${o.rule ? 'disabled title="규칙으로 빠진 상품이라 보낼 수 없습니다"' : ''} ${sr.sel.has(o.key) ? 'checked' : ''}></td>` : ''}<td class="${SR_CLS[o.group]}">${esc(o.res)}</td><td>${esc(o.code)}${o.kind ? ` <span class="muted">${esc(o.kind)}</span>` : ''}</td><td class="fix">${esc(o.rule ? '규칙 제외' : fixHint(o.memo))}</td><td>${esc(o.memo)}</td></tr>`).join('')}</tbody></table></div>` : '');
+    }).join('');
+    sr.malls = [...malls];
+    const waiting = d.pick && d.pick.rows && ['approved_send', 'extra_set', 'needs_fix'].includes(d.stage);
+    const tip = d.pre ? '사방넷에서 사유를 먼저 고치고 승인하면 함께 나갑니다. 고치지 않아도 나머지는 정상 송신됩니다.'
+      : d.canPick ? '보낼 줄을 고르고 「선택 송신」을 누르세요. 고른 줄만 보냅니다. 부가정보·카테고리 연결·가격은 미니PC가 송신 직전에 다시 확인하고, 이미 몰에 올라간 상품은 건너뜁니다.'
+      : d.stage === 'approved_send' ? '미니PC가 송신하는 중입니다. 끝나면 이 표가 새 결과로 바뀝니다.' : '송신이 끝난 뒤 골라서 다시 보낼 수 있습니다.';
+    box.innerHTML = `<div class="sr-head"><b>${d.pre ? '송신 전 점검 — 이대로 승인하면' : '송신 결과'}</b><div class="sr-n">${chips}</div>
+        ${d.bad.length ? `<button class="btn" data-act="srXlsx">${d.pre ? '걸리는' : '실패·보류'} ${d.bad.length}건 엑셀 받기</button>` : ''}
+        ${d.excl.length ? `<button class="btn" data-act="exclXlsx">제외 ${d.excl.length}건 엑셀 받기</button>` : ''}
+        ${d.canPick && d.bad.length ? `<button class="btn" data-act="resend">보류·실패 ${d.bad.length}건만 다시 송신</button>` : ''}</div>`
+      + (waiting ? `<div class="sr-picked">${esc(d.pick.by)} 님이 고른 ${d.pick.rows.length}건만 ${d.stage === 'approved_send' ? '송신합니다.' : '송신 대기 중입니다. 다시 승인하면 이 건만 보냅니다.'}</div>` : '')
+      + (d.list.length ? `<div class="sr-bar"><div class="sr-filter" role="group" aria-label="결과로 거르기">${['전체', '실패', '보류', '제외'].filter((g) => num(g)).map((g) => `<button type="button" data-act="srFilter" data-g="${g}" aria-pressed="${sr.filter === g}">${g} ${num(g)}</button>`).join('')}</div>
+          <span class="muted">몰 ${malls.size}곳</span>
+          ${d.canPick ? `<div class="sr-send"><span>${picked.length ? `${picked.length}건 고름 (몰 ${new Set(picked.map((o) => o.mall + o.acct)).size}곳)` : '고른 줄 없음'}</span>
+            ${picked.length ? `<button type="button" class="btn" data-act="srClear">고르기 취소</button>` : ''}
+            <button type="button" class="btn primary" data-act="sendPick" ${picked.length ? '' : 'disabled'}>선택 ${picked.length}건 송신</button></div>` : ''}</div>
+          <div class="sr-wrap">${mallHtml}</div>
+          <div class="sr-tip">${tip} 원본 파일: 「미니PC 결과 › ${esc(d.path)}」</div>`
+        : `<div class="sr-empty">${d.pre ? '미리 걸리는 것이 없습니다. 승인하면 모두 송신 대상입니다.' : '보류·실패·제외 없이 모두 처리됐습니다.'}</div>`);
+    box.querySelectorAll('input[data-some]').forEach((x) => { x.indeterminate = true; });
+    const wrap = box.querySelector('.sr-wrap'); if (wrap) wrap.scrollTop = top;
+  }
+
+  async function sendPicked(items) {
+    if (!items.length) return;
+    const per = new Map();
+    for (const o of items) { const k = o.mall + ' (' + o.acct + ')'; per.set(k, (per.get(k) || 0) + 1); }
+    const lines = [...per].map(([k, n]) => `· ${k} ${n}건`);
+    if (!confirm(`「${current.id}」\n아래 ${items.length}건만 쇼핑몰에 송신합니다.\n\n${lines.slice(0, 14).join('\n')}${lines.length > 14 ? `\n· 그 밖 ${lines.length - 14}곳` : ''}\n\n• 송신 뒤 수정은 몰마다 다시 해야 합니다.\n• 이미 몰에 올라간 상품은 미니PC가 확인해서 건너뜁니다.\n\n진행할까요?`)) return;
+    await api(`/api/batches/${encodeURIComponent(current.id)}/stage`, { method:'POST', json:{ to:'approved_send', from: current.stage, uploader: UPLOAD_ID, note:`선택 ${items.length}건 송신`, pick: items.map((o) => [o.code, o.mall, o.acct, o.kind]) } });
+    sr.sel.clear();
+    say(`고른 ${items.length}건의 송신을 승인했습니다. 미니PC가 곧 시작합니다.`, 'ok');
+    await openBatch(current.id); return loadList();
+  }
+
+  $('#detail').addEventListener('change', (e) => {
+    const t = e.target;
+    if (!sr.data || !t.matches('input[data-sr-row], input[data-sr-mall]')) return;
+    const keys = t.dataset.srRow ? [t.dataset.srRow] : sr.malls[+t.dataset.srMall][1].filter((o) => !o.rule).map((o) => o.key);
+    for (const k of keys) t.checked ? sr.sel.add(k) : sr.sel.delete(k);
+    drawSendRes();
+  });
 
   // ---- 검수 결과: 미니PC 결과표(1차 검수·이카운트 입고수량)를 상품별로 묶어 보여 주고, 고칠 수 있는 건 여기서 바로 ----
   const QC_FILES = ['1차_검수_결과.csv', '이카운트_입고수량.csv'];
@@ -1846,12 +1942,11 @@
       if (act === 'zipOut') return await zipOut(t);
       if (act === 'srXlsx') return await sendResXlsx(t);
       if (act === 'exclXlsx') return await exclResXlsx(t);
-      if (act === 'resend') {
-        if (!confirm(`「${current.id}」\n보류·실패 ${t.dataset.n}건을 다시 송신합니다.\n\n• 미니PC가 계정마다 기존 연동을 조회해서, 이미 몰에 올라간 상품은 건너뜁니다.\n• 표의 「고칠 것」을 사방넷에서 먼저 고치지 않았다면 같은 이유로 다시 보류·실패합니다.\n\n진행할까요?`)) return;
-        await api(`/api/batches/${encodeURIComponent(current.id)}/stage`, { method:'POST', json:{ to:'approved_send', from: current.stage, uploader: UPLOAD_ID, note:'보류·실패만 다시 송신' } });
-        say('다시 송신을 승인했습니다. 미니PC가 곧 시작합니다.', 'ok');
-        await openBatch(current.id); return loadList();
-      }
+      if (act === 'resend') return await sendPicked(sr.data.list.filter((o) => o.group !== '제외'));
+      if (act === 'sendPick') return await sendPicked(sr.data.list.filter((o) => sr.sel.has(o.key)));
+      if (act === 'srClear') { sr.sel.clear(); return drawSendRes(); }
+      if (act === 'srFilter') { sr.filter = t.dataset.g; return drawSendRes(); }
+      if (act === 'srOpen') { const k = sr.malls[+t.dataset.mall][0]; sr.open.has(k) ? sr.open.delete(k) : sr.open.add(k); return drawSendRes(); }
       if (act === 'upRetry') return await retryUploads(current.id);
       if (act === 'upForget') {
         if (!confirm('빠진 파일을 일부러 뺀 것이라면 「확인」을 누르세요.\n이 PC에 남은 「올려야 할 파일 목록」을 지우고, 지금 서버에 있는 파일만으로 진행합니다.')) return;
@@ -1881,7 +1976,9 @@
 
   async function moveStage(to, label) {
     const risky = { approved_extra:'몰별 설정안대로 사방넷에 넣고 다시 조회합니다. 모두 맞으면 바로 대상 쇼핑몰에 송신합니다 (송신 뒤 수정은 몰마다 다시 해야 함). 하나라도 다르면 송신하지 않고 멈춥니다.', registered:'몰별 설정안을 처음부터 다시 만듭니다 (등록·입고는 다시 안 함).', extra_set:'몰별 설정은 그대로 두고 「송신 승인 대기」로 돌립니다. 실제 송신은 「쇼핑몰 송신 승인」을 눌러야 시작합니다. (몰별 설정은 하지 않음)', approved_register:'결과 파일의 입고수량으로 사방넷에 상품을 등록합니다.', approved_send:'몰별 설정(가격·상품명)을 쓰도록 골라 대상 쇼핑몰에 송신합니다. 송신 뒤 수정은 몰마다 다시 해야 합니다.' }[to];
-    if (risky && !confirm(`「${current.id}」\n${label}: 미니PC가 ${risky}\n진행할까요?`)) return;
+    // 처음부터 다시 만들면 골라 둔 선택 송신 목록이 해제됨
+    const drop = to === 'registered' && current.pick && current.pick.rows ? `\n\n⚠ 골라 둔 ${current.pick.rows.length}건 선택은 해제됩니다. 다음 송신은 고른 줄이 아니라 전체 대상입니다.` : '';
+    if (risky && !confirm(`「${current.id}」\n${label}: 미니PC가 ${risky}${drop}\n진행할까요?`)) return;
     if (to === 'uploaded') {
       if (moveStage.busy) return;
       moveStage.busy = true;
