@@ -40,15 +40,14 @@
   .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:600; white-space:nowrap; }
   .t-ok { background:#f0fdf4; color:var(--ok); } .t-warn { background:#fef3c7; color:#92400e; }
   .t-bad { background:#fef2f2; color:var(--bad); } .t-gray { background:#f3f4f6; color:#4b5563; }
-  .kr { min-width:190px; } .kr-item + .kr-item { border-top:1px dashed var(--line); margin-top:6px; padding-top:6px; }
-  .kr a { color:var(--blue); word-break:break-all; }
+  .kr { white-space:nowrap; } .kr a { color:var(--blue); font-size:11.5px; }
   .tablewrap { max-height:62vh; overflow:auto; border:1px solid var(--line); border-radius:8px; }
 </style>
 </head>
 <body>
 <div id="app">
   <h1>상품가격체크</h1>
-  <p class="desc">재고추가 엑셀을 올리고 환율과 추가비용을 넣으면, 원본 양식은 그대로 두고 <b>오른쪽 끝에 원가 · 예상판매가 · 판매상태 · 이카운트 재고 · 최근 판매이력 · 크림 시세</b> 열만 덧붙여 줘요. 판매상태와 판매이력은 「품번 리스트 재고확인」과 같은 데이터를 써요.</p>
+  <p class="desc">재고추가 엑셀을 올리고 환율과 추가비용을 넣으면, 원본 양식은 그대로 두고 <b>오른쪽 끝에 원가 · 예상판매가 · 크림 시세 · 판매상태 · 이카운트 재고 · 최근 판매이력</b> 열만 덧붙여 줘요. 이미 가격체크한 파일을 다시 올리면 예전 열은 새 값으로 바꿔요. 판매상태와 판매이력은 「품번 리스트 재고확인」과 같은 데이터를 써요.</p>
 
   <div class="step">
     <h3>1. 재고추가 파일</h3>
@@ -75,7 +74,7 @@
     <div id="asOf" style="font-size:13px;color:var(--mute);"></div>
     <div class="stats" id="stats"></div>
     <div style="margin:8px 0;"><button class="btn btn-sub" id="dlBtn">원본 양식 + 새 열 엑셀로 받기</button></div>
-    <div class="tablewrap"><table><thead><tr><th>시트 행</th><th>품번 (MODEL)</th><th>UNIT PRICE</th><th>원가</th><th>예상판매가</th><th>판매상태</th><th>이카운트 재고</th><th>최근 판매이력</th><th>크림 시세</th></tr></thead><tbody id="tbody"></tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>시트 행</th><th>품번 (MODEL)</th><th>UNIT PRICE</th><th>원가</th><th>예상판매가</th><th>크림 시세</th><th>판매상태</th><th>이카운트 재고</th><th>최근 판매이력</th></tr></thead><tbody id="tbody"></tbody></table></div>
     <div class="note">판매상태는 바이스트 사이트 기준이에요. 「판매중」은 노출 중이고 살 수 있는 옵션이 있는 상품, 「품절」은 노출 중인데 옵션이 모두 품절, 「미노출」은 사이트에서 숨김, 「미등록」은 사이트에 없는 품번이에요. 판매이력은 이카운트 판매현황(순판매 = 판매 − 반품)이고, 판매현황이 올라간 기간까지만 반영돼요.<br>크림 시세는 크림에 새로 묻지 않고 <b>서버에 저장된 값</b>(대략 하루 이내)을 보여 줘요. 평균은 판매 입찰이 있는 사이즈의 최저가 평균이고, <b>우리 입찰가도 섞여 있어요.</b> 「확인 필요」는 품번 일부만 맞은 것이라 다른 색상·다른 상품일 수 있으니 품번을 눌러 확인해 주세요. 「확인 안 됨」은 판매를 안 한다는 뜻이 아니라 아직 찾아본 적이 없다는 뜻이에요.</div>
   </div>
 </div>
@@ -185,18 +184,17 @@ async function fetchKream(auth, models){
 const KR_STATE = { sale: '판매중', nosale: '판매 없음', nodata: '시세 아직 없음', nolist: '크림에 없음', unknown: '확인 안 됨', many: '후보 너무 많음', fail: '조회 실패' };
 const man = v => (Math.round(v / 1000) / 10).toLocaleString() + '만';
 const krDay = t => { const d = new Date(t * 1000); return `${d.getMonth() + 1}/${d.getDate()} 값`; };
-const krPrice = c => c.avg == null ? (c.at ? '판매 없음' : '시세 아직 없음') : `평균 ${man(c.avg)}`;
+const krPrice = c => c.avg == null ? (c.at ? '판매없음' : '시세없음') : man(c.avg);
 const krDetail = c => c.avg == null ? '' : `${man(c.min)}~${man(c.max)} · ${c.total}개 사이즈 중 ${c.sizes}개 · ${krDay(c.at)}`;
 const krCheck = k => !!(k && !k.sure && k.list.length);   // 품번 일부만 맞음
-function krText(k){
-  if (!k.list.length) return KR_STATE[k.state] || k.state;
-  const one = c => (krCheck(k) ? c.style + ' : ' : '') + krPrice(c) + (c.avg == null ? '' : ` (${krDetail(c)})`);
-  return (krCheck(k) ? '[확인 필요] ' : '') + k.list.map(one).join(' / ') + (k.more ? ` 외 ${k.more}개` : '');
-}
+const KR_SHORT = { nosale: '판매없음', nodata: '시세없음', nolist: '크림없음', unknown: '확인안됨', many: '후보많음', fail: '조회실패' };
+// 엑셀 칸은 좁게: 평균값만. 일부만 맞으면 앞에 '확인', 맞았다고 본 품번은 맨 끝 열에.
+const krText = k => !k.list.length ? (KR_SHORT[k.state] || k.state) : (krCheck(k) ? '확인 ' : '') + krPrice(k.list[0]);
+const krRef = k => !krCheck(k) ? '' : k.list[0].style + (k.list.length + k.more > 1 ? ` 외 ${k.list.length + k.more - 1}` : '');
 function krHtml(k){
   if (!k.list.length) return `<span class="tag t-gray">${esc(KR_STATE[k.state] || k.state)}</span>`;
-  const tag = krCheck(k) ? '<span class="tag t-warn">확인 필요</span> ' : '';
-  return tag + k.list.map(c => `<div class="kr-item"><b>${esc(krPrice(c))}</b> <a href="https://kream.co.kr/products/${c.pid}" target="_blank" rel="noopener">${esc(c.style)}</a><div class="sub">${esc(krDetail(c))}</div></div>`).join('') + (k.more ? `<div class="sub">외 ${k.more}개</div>` : '');
+  const c = k.list[0], n = k.list.length + k.more - 1;
+  return `<span title="${esc(krDetail(c))}">${krCheck(k) ? '<span class="tag t-warn">확인</span> ' : ''}<b>${esc(krPrice(c))}</b></span><br><a href="https://kream.co.kr/products/${c.pid}" target="_blank" rel="noopener" title="${esc(k.list.map(x => x.style + ' ' + krPrice(x)).join(' / '))}">${esc(c.style)}</a>${n > 0 ? ` <span class="sub">외 ${n}</span>` : ''}`;
 }
 
 /* ---------- 실행 ---------- */
@@ -244,8 +242,11 @@ $('runBtn').addEventListener('click', async () => {
     scan.headers.forEach(hh => ws.getRow(hh.row).eachCell({ includeEmpty: false }, (c, n) => { if (KEEP.includes(cellText(c).toUpperCase())) keepCols.add(n); }));
     const hdrRows = new Set(scan.headers.map(x => x.row)), first = scan.headers.length ? scan.headers[0].row : 0;
     ws.eachRow({ includeEmpty: false }, (row, r) => { if (r <= first || hdrRows.has(r)) return; row.eachCell({ includeEmpty: false }, (c, n) => { if (n > 4 && cellText(c) !== '') used.add(n); }); });
+    // 이미 가격체크한 파일을 다시 올린 경우: 예전에 붙인 열 번호
+    const OURS = ['원가', '예상판매가', '크림 시세', '판매상태', '이카운트 재고', '최근 판매이력', '크림 확인 품번'], oldCols = new Set();
+    scan.headers.forEach(hh => ws.getRow(hh.row).eachCell({ includeEmpty: false }, (c, n) => { if (n > hh.priceCol && OURS.includes(cellText(c))) oldCols.add(n); }));
     const hide = []; for (let c = 5; c <= ws.columnCount; c++) if (!used.has(c) && !keepCols.has(c)) hide.push(c);
-    Object.assign(S, { buf0, scan, hide, results, params: { rate, mult, extra, margin, hide, mm: Number((1 + margin / 100).toFixed(6)) }, asOf, salesMeta });
+    Object.assign(S, { buf0, scan, hide, results, params: { rate, mult, extra, margin, hide, old: [...oldCols], mm: Number((1 + margin / 100).toFixed(6)) }, asOf, salesMeta });
     try { localStorage.setItem('buyest.costcheck.params', JSON.stringify({ rate, extra, margin })); } catch(e){}
     renderResult(); setMsg('');
   } catch (e) { setMsg('실패: ' + (e && e.message ? e.message : e), true); }
@@ -260,8 +261,8 @@ function renderResult(){
     .map(([t, n]) => `<span class="chip">${t} <b>${n.toLocaleString()}</b></span>`).join('');
   const sm = S.salesMeta;
   $('asOf').innerHTML = (S.asOf ? `이카운트 재고 기준 ${new Date(S.asOf * 1000).toLocaleString('ko-KR')} · ` : '') + `환율 ${S.params.rate.toLocaleString()} · 추가비용 ${S.params.extra}% · 판매마진 ${S.params.margin}%` + (sm ? ` · 판매현황 기준 <b>${esc(sm.from)} ~ ${esc(sm.to)}</b>` : ' · <span style="color:#b45309">판매현황이 아직 없어요 (「품번 리스트 재고확인」에서 올려 주세요)</span>');
-  $('tbody').innerHTML = R.map(r => `<tr><td class="num">${r.row}</td><td class="code">${esc(r.model)}</td><td class="num">${r.price.toLocaleString()}</td><td class="num">${Math.round(r.cost).toLocaleString()}</td><td class="num"><b>${Math.round(r.sell).toLocaleString()}</b></td>
-    <td><span class="tag ${statusCls(r.status)}">${esc(r.status)}</span></td><td>${esc(r.ec)}</td><td>${esc(r.sale)}</td><td class="kr">${krHtml(r.kr)}</td></tr>`).join('');
+  $('tbody').innerHTML = R.map(r => `<tr><td class="num">${r.row}</td><td class="code">${esc(r.model)}</td><td class="num">${r.price.toLocaleString()}</td><td class="num">${Math.round(r.cost).toLocaleString()}</td><td class="num"><b>${Math.round(r.sell).toLocaleString()}</b></td><td class="kr">${krHtml(r.kr)}</td>
+    <td><span class="tag ${statusCls(r.status)}">${esc(r.status)}</span></td><td>${esc(r.ec)}</td><td>${esc(r.sale)}</td></tr>`).join('');
 }
 
 /* ---------- 원본 양식 그대로 + 오른쪽 열 추가 (엑셀 파일 안의 XML 을 직접 고쳐서 원본의 서식·수식·조건부서식을 그대로 보존) ---------- */
@@ -284,9 +285,23 @@ async function buildXlsx(buf, scan, results, p){
   // 새 열 위치: 원본의 마지막 열 다음부터
   const dim = (sx.match(/<dimension ref="[A-Z]+\d+:([A-Z]+)(\d+)"/) || []);
   const lastColLetters = dim[1] || 'AF';
-  const lastCol = [...lastColLetters].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0);
-  const cCost = lastCol + 1, cSell = lastCol + 2, cStat = lastCol + 3, cEc = lastCol + 4, cSale = lastCol + 5, cKr = lastCol + 6;
-  const L = { cost: colLetter(cCost), sell: colLetter(cSell), stat: colLetter(cStat), ec: colLetter(cEc), sale: colLetter(cSale), kr: colLetter(cKr) };
+  const colNum = a => [...a].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+  let lastCol = colNum(lastColLetters);
+  // 예전에 붙인 열은 지우고 그 자리에 새로 쓴다(두 번 겹쳐 붙지 않게)
+  const old = new Set(p.old || []);
+  if (old.size) {
+    const CELL = /<c r="([A-Z]+)\d+"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g;
+    sx = sx.replace(CELL, (all, c) => old.has(colNum(c)) ? '' : all);
+    const first = Math.min(...old);
+    let other = false; sx.replace(CELL, (all, c) => { if (colNum(c) >= first && /<(v|is|f)\b/.test(all)) other = true; return all; });
+    if (!other) { sx = sx.replace(CELL, (all, c) => colNum(c) >= first ? '' : all); lastCol = first - 1; }
+    // 수식 계산 순서 파일은 지운 칸을 가리키므로 없앤다(엑셀이 다시 만든다)
+    zip.remove('xl/calcChain.xml');
+    zip.file('xl/_rels/workbook.xml.rels', rels.replace(/<Relationship\b[^>]*calcChain[^>]*\/>/, ''));
+    zip.file('[Content_Types].xml', (await zip.file('[Content_Types].xml').async('string')).replace(/<Override\b[^>]*calcChain[^>]*\/>/, ''));
+  }
+  const cCost = lastCol + 1, cSell = lastCol + 2, cKr = lastCol + 3, cStat = lastCol + 4, cEc = lastCol + 5, cSale = lastCol + 6, cRef = lastCol + 7;
+  const L = { cost: colLetter(cCost), sell: colLetter(cSell), kr: colLetter(cKr), stat: colLetter(cStat), ec: colLetter(cEc), sale: colLetter(cSale), ref: colLetter(cRef) };
 
   // 스타일: 원본 UNIT PRICE 칸의 서식을 복제해서 숫자 서식·가운데 정렬만 바꾼 새 서식 만들기
   const m = st.match(/<cellXfs count="(\d+)">([\s\S]*?)<\/cellXfs>/);
@@ -300,15 +315,15 @@ async function buildXlsx(buf, scan, results, p){
   const fontWhite = addTo('fonts', '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="맑은 고딕"/><family val="2"/></font>');
   const fillLight = addTo('fills', '<fill><patternFill patternType="solid"><fgColor rgb="FFC6EFCE"/><bgColor indexed="64"/></patternFill></fill>');
   const fillDark = addTo('fills', '<fill><patternFill patternType="solid"><fgColor rgb="FF548235"/><bgColor indexed="64"/></patternFill></fill>');
-  const makeStyle = (base, numFmtId, horizontal, hi) => {
-    const key = base + '|' + numFmtId + '|' + horizontal + '|' + (hi || '');
+  const makeStyle = (base, numFmtId, horizontal, hi, wrap = 1) => {
+    const key = base + '|' + numFmtId + '|' + horizontal + '|' + (hi || '') + '|' + wrap;
     if (cache.has(key)) return cache.get(key);
     const xf = xfs[base] || xfs[0];
     const mm = xf.match(/^(<xf\b[^>]*?)(\/?)>([\s\S]*)$/);
     let open = mm[1], inner = mm[2] ? '' : mm[3].replace(/<\/xf>\s*$/, '');
     open = setAttr(setAttr(setAttr(open, 'numFmtId', numFmtId), 'applyNumberFormat', 1), 'applyAlignment', 1);
     if (hi) { const fo = hi === 'head' ? fontWhite : fontBold, fi = hi === 'head' ? fillDark : fillLight; open = setAttr(setAttr(setAttr(setAttr(open, 'fontId', fo), 'applyFont', 1), 'fillId', fi), 'applyFill', 1); }
-    inner = inner.replace(/<alignment\b[^>]*\/>/, '') + `<alignment horizontal="${horizontal}" vertical="center" wrapText="1"/>`;
+    inner = inner.replace(/<alignment\b[^>]*\/>/, '') + `<alignment horizontal="${horizontal}" vertical="center" wrapText="${wrap}"/>`;
     newXfs.push(open + '>' + inner + '</xf>');
     const idx = xfs.length + newXfs.length - 1; cache.set(key, idx); return idx;
   };
@@ -323,26 +338,28 @@ async function buildXlsx(buf, scan, results, p){
   scan.headers.forEach(h => {
     const base = cellStyle(rowsXml.get(h.row) || '', pcol(h.priceCol)), s = makeStyle(base, 0, 'center');
     const sHead = makeStyle(base, 0, 'center', 'head');
-    [[L.cost, '원가'], [L.sell, '예상판매가'], [L.stat, '판매상태'], [L.ec, '이카운트 재고'], [L.sale, '최근 판매이력'], [L.kr, '크림 시세']].forEach(([c, t]) => put(h.row, `<c r="${c}${h.row}" s="${t === '예상판매가' ? sHead : s}" t="inlineStr"><is><t>${xmlEsc(t)}</t></is></c>`));
+    [[L.cost, '원가'], [L.sell, '예상판매가'], [L.kr, '크림 시세'], [L.stat, '판매상태'], [L.ec, '이카운트 재고'], [L.sale, '최근 판매이력'], [L.ref, '크림 확인 품번']].forEach(([c, t]) => put(h.row, `<c r="${c}${h.row}" s="${t === '예상판매가' ? sHead : s}" t="inlineStr"><is><t>${xmlEsc(t)}</t></is></c>`));
   });
   results.forEach(r => {
     const x = pcol(r.hdr.priceCol), base = cellStyle(rowsXml.get(r.row) || '', x);
-    const sNum = makeStyle(base, 3, 'right'), sSell = makeStyle(base, 3, 'right', 'hi'), sCtr = makeStyle(base, 0, 'center'), sLeft = makeStyle(base, 0, 'left');
+    const sNum = makeStyle(base, 3, 'right'), sSell = makeStyle(base, 3, 'right', 'hi'), sCtr = makeStyle(base, 0, 'center'), sLeft = makeStyle(base, 0, 'left'), sOne = makeStyle(base, 0, 'center', '', 0);
     put(r.row, `<c r="${L.cost}${r.row}" s="${sNum}"><f>${x}${r.row}*${p.rate}*${p.mult}</f><v>${r.cost}</v></c>`
       + `<c r="${L.sell}${r.row}" s="${sSell}"><f>${L.cost}${r.row}*${p.mm}</f><v>${r.sell}</v></c>`
-      + `<c r="${L.stat}${r.row}" s="${sCtr}" t="inlineStr"><is><t>${xmlEsc(r.status)}</t></is></c>`
+      + `<c r="${L.kr}${r.row}" s="${sOne}" t="inlineStr"><is><t>${xmlEsc(krText(r.kr))}</t></is></c>`
+      + `<c r="${L.stat}${r.row}" s="${sCtr}" t="inlineStr"><is><t>${xmlEsc(r.status.startsWith('미등록 (') ? '미등록(타컬러)' : r.status)}</t></is></c>`
       + `<c r="${L.ec}${r.row}" s="${sLeft}" t="inlineStr"><is><t>${xmlEsc(r.ec)}</t></is></c>`
       + `<c r="${L.sale}${r.row}" s="${sLeft}" t="inlineStr"><is><t>${xmlEsc(r.sale)}</t></is></c>`
-      + `<c r="${L.kr}${r.row}" s="${sLeft}" t="inlineStr"><is><t>${xmlEsc(krText(r.kr))}</t></is></c>`);
+      + `<c r="${L.ref}${r.row}" s="${sOne}" t="inlineStr"><is><t>${xmlEsc(krRef(r.kr))}</t></is></c>`);
   });
 
   // 시트 XML 에 반영
   sx = sx.replace(/<row r="(\d+)"([^>]*?)(\/>|>([\s\S]*?)<\/row>)/g, (all, r, attrs, tail, inner) => {
     const a = add.get(Number(r)); if (!a) return all;
     attrs = attrs.replace(/\sspans="[^"]*"/, '');
+    if (old.size && !/customHeight="1"/.test(attrs)) attrs = attrs.replace(/\sht="[^"]*"/, '');   // 예전 긴 글자 때문에 커진 줄 높이 되돌리기
     return `<row r="${r}"${attrs}>${inner || ''}${a}</row>`;
   });
-  sx = sx.replace(/<dimension ref="([A-Z]+\d+):[A-Z]+(\d+)"/, `<dimension ref="$1:${L.kr}$2"`);
+  sx = sx.replace(/<dimension ref="([A-Z]+\d+):[A-Z]+(\d+)"/, `<dimension ref="$1:${L.ref}$2"`);
   // 열 폭 + 비어 있는 열 숨기기 (삭제가 아니라 숨김이라 수식은 그대로)
   const hide = new Set(p.hide || []);
   const defs = {}; let tail = ' style="4"';
@@ -360,8 +377,8 @@ async function buildXlsx(buf, scan, results, p){
     if (run && run.at === at && run.hid === hid) run.b = c; else { flush(); run = { a: c, b: c, at, hid }; }
   }
   flush();
-  const newCols = [[cCost, 14], [cSell, 15], [cStat, 14], [cEc, 30], [cSale, 40], [cKr, 45]].map(([c, w]) => `<col min="${c}" max="${c}" width="${w}" customWidth="1"${tail.replace(/\s(width|customWidth|bestFit)="[^"]*"/g, '')}/>`).join('');
-  const colsXml = `<cols>${out.join('')}${newCols}<col min="${cKr + 1}" max="16384"${tail}/></cols>`;
+  const newCols = [[cCost, 14], [cSell, 15], [cKr, 13], [cStat, 15], [cEc, 30], [cSale, 40], [cRef, 28]].map(([c, w]) => `<col min="${c}" max="${c}" width="${w}" customWidth="1"${tail.replace(/\s(width|customWidth|bestFit)="[^"]*"/g, '')}/>`).join('');
+  const colsXml = `<cols>${out.join('')}${newCols}<col min="${cRef + 1}" max="16384"${tail}/></cols>`;
   sx = colsM ? sx.replace(colsM[0], colsXml) : sx.replace(/(<sheetData>)/, colsXml + '$1');
   sx = sx.replace(/<sheetView\b[^>]*>/, tag => tag.replace(/\s(zoomScale|zoomScaleNormal)="[^"]*"/g, '').replace(/^<sheetView/, '<sheetView zoomScale="85" zoomScaleNormal="85"'));
   st = st.replace(m[0], `<cellXfs count="${xfs.length + newXfs.length}">${m[2]}${newXfs.join('')}</cellXfs>`);
@@ -377,7 +394,7 @@ $('dlBtn').addEventListener('click', async () => {
     const blob = await buildXlsx(S.buf0, S.scan, S.results, S.params);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = S.file.name.replace(/\.xlsx$/i, '') + '_가격체크.xlsx'; document.body.appendChild(a); a.click(); a.remove();
+    a.download = S.file.name.replace(/\.xlsx$/i, '').replace(/(_가격체크)+$/, '') + '_가격체크.xlsx'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch (e) { setMsg('엑셀 만들기 실패: ' + (e && e.message ? e.message : e), true); }
   $('dlBtn').disabled = false;
