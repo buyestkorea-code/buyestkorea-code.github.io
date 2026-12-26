@@ -124,12 +124,12 @@
 (function(){
   'use strict';
   // 비밀 채팅방 화면. 서버(buyest.co.kr/toolkit_chat_api.php)가 buyest/buyest1 계정만 받아주고,
-  // buyest1 은 30분, buyest 는 화면을 벗어나면 바로 — 이 화면에서 신호가 없으면 서버가 입장 상태를 끊는다. 끊기면 툴킷 메인으로 돌려보낸다.
+  // buyest1 은 20분, buyest 는 화면을 벗어나면 바로 — 이 화면에서 신호가 없으면 서버가 입장 상태를 끊는다. 끊기면 툴킷 메인으로 돌려보낸다.
   var API = 'https://buyest.co.kr/toolkit_chat_api.php';
   var POLL_MS = 150;        // 서버가 새 메시지가 올 때까지(최대 8초) 붙잡고 있다가 바로 돌려주므로, 응답 직후 곧바로 다시 요청 → 거의 실시간
   var POLL_WAIT = 8;
   var POLL_RETRY_MS = 2000; // 오류 났을 때만 천천히 재시도
-  var IDLE_LIMIT_MS = 30 * 60 * 1000;   // buyest1: 30분 자리비움까지 유지 (buyest 는 화면을 벗어나면 즉시 로그아웃)
+  var IDLE_LIMIT_MS = 20 * 60 * 1000;   // buyest1: 20분 자리비움까지 유지 (buyest 는 화면을 벗어나면 즉시 로그아웃)
   var TTL_MS = 24 * 60 * 60 * 1000;
   var ALLOWED = ['buyest', 'buyest1'];
   var STRICT_USER = 'buyest';
@@ -464,7 +464,7 @@
     })();
   });
 
-  // 폰 잠금/앱 전환 시 즉시 가리고, 30분(buyest1) 넘게 지나 돌아오면 로그아웃(→ 툴킷 메인)
+  // 폰 잠금/앱 전환 시 즉시 가리고, 20분(buyest1) 넘게 지나 돌아오면 로그아웃(→ 툴킷 메인)
   // buyest 계정만: 이 화면을 벗어나는 순간 무조건 로그아웃(유예 없음) → 툴킷 메인으로. 서버도 20초 넘게 신호가 없으면 끊는다.
   function strictLogout(){
     var tok = getToken();
