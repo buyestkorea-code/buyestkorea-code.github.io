@@ -2183,9 +2183,9 @@
       pgDraw('cxLogMore',j.total,CXL.per,CXL.page,'건');
     }).catch(function(e){ if(seq!==CXL.seq) return; $('cxLogBody').innerHTML='<tr><td colspan="7"><div class="empty">기록을 불러오지 못했어요.<br>'+esc(e.message)+'</div></td></tr>'; $('cxLogMore').hidden=true; });
   }
-  var CXV={zero:['취소 필요 · 재고 0','bad'],excess:['취소 필요 · 목표 수보다 많음','bad'],keep:['유지 · 재고 있음','ok'],review:['아직 비교 못 함','warn'],inventory:['보관판매 · 취소 대상 아님','gray']};
+  var CXV={zero:['취소 필요 · 재고 0','bad'],excess:['취소 필요 · 목표 수보다 많음','bad'],keep:['유지 · 재고 있음','ok'],surplus:['유지 · 목표보다 많지만 재고 이내','ok'],review:['아직 비교 못 함','warn'],inventory:['보관판매 · 취소 대상 아님','gray']};
   var CXR={unlinked:['품번 연결 전','우리 품번을 연결해 주세요'],unconfirmed:['후보 연결','후보로만 연결돼 있어요. 맞는지 확인해 주세요'],size_none:['사이즈 못 맞춤','우리 사이즈 중에 맞는 표기가 없어요'],size_many:['사이즈 여러 개','비슷한 사이즈 표기에 재고가 있어요. 어느 것인지 확인해 주세요'],no_stock_item:['이카운트 품목 없음','이 품번의 품목이 없거나 사용중단이에요'],blank_size:['사이즈 빈 재고','이카운트에 사이즈가 비어 있는 재고가 있어요'],other_style:['다른 품번에 재고','같은 크림 모델번호의 다른 품번에 재고가 있어요'],staged:['거래 진행 중','구매결정 대기 상태라 건드리지 않아요']};
-  var CXC=[['target','취소 필요'],['zero','└ 재고 0'],['excess','└ 목표 수보다 많음'],['review','아직 비교 못 함'],['keep','유지'],['inventory','보관판매'],['all','전체']];
+  var CXC=[['target','취소 필요'],['zero','└ 재고 0'],['excess','└ 목표 수보다 많음'],['review','아직 비교 못 함'],['keep','유지'],['surplus','목표 초과(재고 이내)'],['inventory','보관판매'],['all','전체']];
   function cxActive(j){ return !!j&&(j.status==='queued'||j.status==='running'); }
   function cxSummary(){
     cxLogLoad();
@@ -2285,6 +2285,7 @@
   function cxWhy(r){
     if(r.verdict==='zero') return '이카운트 재고가 없어요';
     if(r.verdict==='excess') return '재고 '+nf(r.our_qty)+'개에 입찰 '+nf(r.slot_asks)+'건. 비싼 입찰부터 넘는 만큼';
+    if(r.verdict==='surplus') return '재고 '+nf(r.our_qty)+'개에 입찰 '+nf(r.slot_asks)+'건. 목표 수보다 많지만 재고 안이라 그대로 둬도 돼요(재고보다 많아지면 취소 필요로 바뀌어요)';
     if(r.verdict==='review'&&r.reason==='other_style'&&r.other_note) return '연결 안 된 다른 품번에 재고가 있어요: '+r.other_note+'. 같은 상품이면 보조 연결로 추가하고, 다른 상품이면 그대로 두세요(이 입찰은 계속 보류돼요)';
     if(r.verdict==='review') return (CXR[r.reason]||['',r.reason])[1];
     if(r.verdict==='inventory') return '물건이 크림 창고에 있어요';
