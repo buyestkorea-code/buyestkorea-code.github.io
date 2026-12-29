@@ -2251,6 +2251,7 @@
       var dup=g.opts.filter(function(o){ return o.n>1; }), dupN=dup.reduce(function(a,o){ return a+o.n-1; },0);
       var link=pid?'<button type="button" class="mini'+(g.reason==='unlinked'||g.reason==='unconfirmed'?' pri':'')+'" data-cxl="'+pid+'">'+(g.reason==='unlinked'?'우리 품번 연결':(g.reason==='unconfirmed'?'연결 확인':'연결 보기'))+'</button>':'';
       if(pid&&(g.reason==='size_none'||g.reason==='size_many')) link+='<button type="button" class="mini pri" data-cxsz="'+pid+'">사이즈 맞추기</button>';
+      link+=cxNsBtns(r,pid);
       var can=g.rows.filter(cxPickable), busy=g.rows.filter(cxBusy).length, done=g.rows.filter(function(x){ return x.del_status==='done'; }).length, bad=g.rows.filter(function(x){ return x.del_status==='failed'||x.del_status==='unknown'; }).length;
       var del=can.length?'<button type="button" class="mini del" data-cxgd="'+pid+'">이 상품 입찰 '+nf(can.length)+'건 취소</button>':'';
       var st=(busy?'<div class="cx-delst run">취소 처리 중 '+nf(busy)+'건</div>':'')+(done?'<div class="cx-delst done">취소됨 '+nf(done)+'건</div>':'')+(bad?'<div class="cx-delst bad">취소 실패·확인 필요 '+nf(bad)+'건</div>':'');
@@ -2276,6 +2277,10 @@
       var last=Math.ceil(j.total/cxPer())||1; if(CX.page>last){ CX.page=last; return cxList(keep); }
       cxKeepSel(j.rows,keep); CX.rows=j.rows; CX.total=j.total; cxRows();
     });
+  }
+  function cxNsBtns(r,pid){   // 12-29 "다른 상품이에요": 연결 안 된 다른 품번이 정말 다른 상품이면 그 품번을 비교에서 뺀다
+    if(!pid||r.verdict!=='review'||r.reason!=='other_style') return '';
+    return (r.other_items||[]).map(function(x){ return '<button type="button" class="mini" data-cxns="'+pid+'" data-cxnn="'+esc(x.style_norm)+'" data-cxnr="'+esc(x.style_raw)+'">'+esc(x.style_raw)+' 은 다른 상품이에요</button>'; }).join('');
   }
   function cxWhy(r){
     if(r.verdict==='zero') return '이카운트 재고가 없어요';
@@ -2305,6 +2310,7 @@
       var id=+r.ask_id;
       var link=pid?'<button type="button" class="mini'+(r.reason==='unlinked'||r.reason==='unconfirmed'?' pri':'')+'" data-cxl="'+pid+'">'+(r.reason==='unlinked'?'우리 품번 연결':(r.reason==='unconfirmed'?'연결 확인':'연결 보기'))+'</button>':'';
       if(pid&&r.verdict==='review'&&(r.reason==='size_none'||r.reason==='size_many')) link+='<button type="button" class="mini pri" data-cxsz="'+pid+'">사이즈 맞추기</button>';
+      link+=cxNsBtns(r,pid);
       var del=cxCan(r)&&r.del_status!=='done'?'<button type="button" class="mini del" data-cxd="'+id+'"'+(cxBusy(r)||cxLocked(r)?' disabled':'')+'>'+(cxBusy(r)?'취소 중':(cxLocked(r)?'취소 잠김':(r.del_status?'다시 취소':'입찰 취소')))+'</button>':'';
       return '<tr><td class="ck">'+(cxPickable(r)?'<input type="checkbox" data-cxck="'+id+'"'+(CX.sel[id]?' checked':'')+' aria-label="'+esc((r.name_kr||r.style_code)+' '+r.option_name+' 입찰 선택')+'">':'')+'</td><td><span class="big" style="font-size:14px">'+esc(r.name_kr||r.style_code)+'</span><span class="code">'+esc(r.style_code)+'</span>'
         +(r.style_raw?'<div class="why2">우리 품번 '+esc(r.style_raw)+'</div>':'')
@@ -2437,6 +2443,9 @@
         else b+=l.status==='mapped'?'<button type="button" class="mini" data-cxu="'+esc(l.style_norm)+'">연결 해제</button>':'<button type="button" class="mini" data-cxr="'+esc(l.style_norm)+'">이 상품 아니에요</button>';
         return '<div class="cxd-row"><div><b>'+mtLinkName(l)+'</b><span class="cxd-tag'+(done?'':' other')+'">'+(done?'확정됨':(l.status==='mapped'&&l.source==='api'?'자동 연결 · 비교 중':'확정 전 · 비교 안 함'))+'</span><div class="nm">'+esc(l.name||'')+'</div></div><div class="cxd-btns">'+b+'</div></div>';
       }).join(''):'';
+      if(j.not_same&&j.not_same.length) $('cxdLinks').innerHTML+='<div class="cxd-h" style="margin-top:12px">다른 상품이라고 표시한 품번</div><p class="cxd-msg" style="margin:0 0 8px">이 품번은 재고가 있어도 이 크림 상품과 비교하지 않아요.</p>'+j.not_same.map(function(n){
+        return '<div class="cxd-row"><div><b>'+esc(n.style_raw)+'</b><div class="nm">표시한 사람 '+esc(n.set_by||'-')+'</div></div><div class="cxd-btns"><button type="button" class="mini" data-cxnu="'+esc(n.style_norm)+'">되돌리기</button></div></div>';
+      }).join('');
       return j;
     });
   }
@@ -2494,9 +2503,27 @@
     var seq=CX.lseq;
     return api(body).then(function(j){ toast(j.list_stale?CXSTALE:done); pageReload(); if(seq===CX.lseq) return cxdInfo(); }).catch(function(e){ if(seq===CX.lseq) cxdMsg(e.message,true); else toast(e.message); });
   }
+  function cxNotSame(btn){
+    var pid=+btn.dataset.cxns, norm=btn.dataset.cxnn, raw=btn.dataset.cxnr;
+    if(!confirm(raw+' 은(는) 이 크림 상품과 다른 상품인가요?\n\n표시하면 이 품번의 재고는 이 크림 상품과 비교하지 않아요.\n입찰이 바로 다시 판정되고, 목록에서 되돌릴 수 있어요(연결 보기).')) return;
+    btn.disabled=true;
+    api({action:'notsame_set',kream_product_id:pid,style_norm:norm}).then(function(j){
+      var v=j.verdicts;
+      toast(j.list_stale?'표시는 저장했지만 목록은 아직 옛 판정이에요. 지금 다시 확인을 눌러 주세요.':(j.already?'이미 표시한 품번이에요.':'다른 상품으로 표시했어요.'+(v?' 이 상품 입찰: 취소 필요 '+nf(v.zero+v.excess)+' · 유지 '+nf(v.keep)+' · 비교 못 함 '+nf(v.review):'')));
+      return pageReload();
+    }).catch(function(e){ btn.disabled=false; toast(e.message); });
+  }
+  $('cxdLinks').addEventListener('click',function(e){
+    var u=e.target.closest('[data-cxnu]'); if(!u) return;
+    var pid=CX.link.pid, seq=CX.lseq; u.disabled=true;
+    api({action:'notsame_undo',kream_product_id:pid,style_norm:u.dataset.cxnu}).then(function(j){
+      toast(j.list_stale?CXSTALE:'되돌렸어요. 이 품번의 재고를 다시 비교해요.'); pageReload(); if(seq===CX.lseq) return cxdInfo();
+    }).catch(function(x){ u.disabled=false; if(seq===CX.lseq) cxdMsg(x.message,true); else toast(x.message); });
+  });
   $('cxdForm').addEventListener('submit',function(e){ e.preventDefault(); cxdSearch(); });
   $('cxBody').addEventListener('click',function(e){
     var b=e.target.closest('[data-cxl]'); if(b){ cxdOpen(+b.dataset.cxl); return; }
+    var ns=e.target.closest('[data-cxns]'); if(ns){ cxNotSame(ns); return; }
     var z=e.target.closest('[data-cxsz]'); if(z){ mtOpenPid(+z.dataset.cxsz); return; }
     var gd=e.target.closest('[data-cxgd]'); if(gd){ var g=CX.groups.filter(function(x){ return +x.kream_product_id===+gd.dataset.cxgd; })[0]; if(!g) return; var rs=g.rows.filter(cxPickable); if(rs.length>CXMAX){ toast('한 번에 '+CXMAX+'건까지 취소할 수 있어요. 먼저 '+CXMAX+'건을 취소하고 다시 눌러 주세요.'); rs=rs.slice(0,CXMAX); } cxdelOpen(rs); return; }
     var d=e.target.closest('[data-cxd]'); if(d) cxdelOpen(CX.rows.filter(function(r){ return +r.ask_id===+d.dataset.cxd; }));
