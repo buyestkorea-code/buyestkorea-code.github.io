@@ -213,7 +213,7 @@ function setMode(m) {
   document.querySelectorAll('.mtab').forEach(b => { const on = b.dataset.m === mode; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
   const fm = document.getElementById('fileMsg'); if (fm) { fm.className = 'msg'; fm.textContent = FILE_HINT[mode]; }
 }
-const STATUS = { ok:['찾음','#0f766e'], multi:['후보 여러 개','#a15c07'], nosize:['사이즈 없음','#b42318'], nostyle:['품번 못 찾음','#b42318'] };
+const STATUS = { ok:['찾음','#0f766e'], multi:['후보 여러 개','#a15c07'], nosize:['사이즈 없음','#b42318'], nostyle:['품번 못 찾음','#b42318'], check:['품목코드 확인','#b42318'] };
 
 /* ── 줄 배치 (택 50×90mm 실제 사진을 재서 정한 기본값) ──
    k=값 종류, a=l(왼쪽 기준)/c(가운데 기준), bar=바코드(w,h mm) */
@@ -369,7 +369,7 @@ $('file').addEventListener('change', async e => {
     if (!d.ok) throw new Error(d.error || '조회에 실패했어요.');
     if (d.now) skew = d.now - Math.floor(Date.now() / 1000);
     const added = d.rows.map(x => Object.assign({ src: rows[x.i], qty: rows[x.i].qty }, x));
-    await fixByCode(added, a);
+    const badCode = await fixByCode(added, a);
     if (man) added.forEach(x => { x.manual = true; x.price = rows[x.i].price; });   // 판매가는 엑셀 값만, 이카운트 가격은 쓰지 않는다
     const kept = items.filter(x => x.from === 'search');          // 검색으로 담은 것은 두고, 이전 엑셀 줄만 바꾼다
     items = kept.concat(added);
@@ -377,25 +377,42 @@ $('file').addEventListener('change', async e => {
     const miss = c('nosize') + c('nostyle');
     const old = man ? 0 : added.filter(x => x.synced && isOld(x.synced, x.ec_name)).length;
     const noPrice = man ? added.filter(x => !x.price).length : 0;
-    msg(added.length + '줄 중 ' + c('ok') + '줄을 찾았어요.' + (c('multi') ? ' 후보가 여러 개인 ' + c('multi') + '줄은 직접 골라주세요.' : '') + (miss ? ' 못 찾은 ' + miss + '줄은 칸을 직접 채우거나 ×로 빼세요.' : '') + (old ? ' 정보를 받은 지 오래된 ' + old + '줄(주황색)은 인쇄 전에 판매가를 확인하세요.' : '') + (noPrice ? ' 판매가가 비어 있는 ' + noPrice + '줄은 판매가 칸에 직접 넣어 주세요.' : '') + (kept.length ? ' 검색으로 담은 ' + kept.length + '개는 그대로 있어요.' : ''), c('ok') === added.length && !old && !noPrice ? 'ok' : '');
+    msg(added.length + '줄 중 ' + c('ok') + '줄을 찾았어요.' + (c('multi') ? ' 후보가 여러 개인 ' + c('multi') + '줄은 직접 골라주세요.' : '') + (miss ? ' 못 찾은 ' + miss + '줄은 칸을 직접 채우거나 ×로 빼세요.' : '') + (old ? ' 정보를 받은 지 오래된 ' + old + '줄(주황색)은 인쇄 전에 판매가를 확인하세요.' : '') + (badCode ? ' 품목코드로 확인이 안 된 ' + badCode + '줄(빨간색)은 인쇄에서 뺐어요. 코드를 확인해 주세요.' : '') + (noPrice ? ' 판매가가 비어 있는 ' + noPrice + '줄은 판매가 칸에 직접 넣어 주세요.' : '') + (kept.length ? ' 검색으로 담은 ' + kept.length + '개는 그대로 있어요.' : ''), c('ok') === added.length && !old && !noPrice ? 'ok' : '');
     loadSync();
     drawList();
   } catch (err) { msg(err.message, 'bad'); }
 });
 
-/* 엑셀에 품목코드가 있는데 이름·사이즈 매칭이 못 찾았거나 다른 코드를 골랐으면, 코드로 다시 찾는다 (한 번에 최대 60줄) */
+/* 엑셀에 품목코드가 있으면 그 코드의 상품만 쓴다. 이름 매칭이 다른 코드를 골랐고 코드로도 확인이 안 되면
+   잘못된 택이 나가지 않게 바코드를 비워 인쇄에서 뺀다. */
+function codeOk(code, want) { return !!code && (code === want || (!/^0/.test(want) && ncode(code) === ncode(want))); }   // 엑셀이 앞자리 0 을 지운 경우만 0 무시
+function pickByCode(list, want) {
+  const exact = list.find(y => y.code === want);
+  if (exact) return exact;
+  const near = list.filter(y => codeOk(y.code, want));   // 8·10자리 코드가 겹치면 고르지 않는다
+  return near.length === 1 ? near[0] : null;
+}
 async function fixByCode(added, a) {
-  const todo = added.filter(x => x.src.code && ncode(x.code) !== ncode(x.src.code)).slice(0, 60);
-  for (const x of todo) {
-    try {
-      const r = await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ user: a.id, pass: a.pass, search: x.src.code }) });
-      const d = await r.json();
-      const hit = d.ok && d.match === 'exact' && d.items.find(y => ncode(y.code) === ncode(x.src.code));
-      if (!hit) continue;
-      Object.assign(x, { status:'ok', code:hit.code, ec_name:hit.ec_name, style:hit.style, size:hit.size, price:hit.price, barcode:hit.barcode, brand:hit.brand || x.brand, origin:hit.origin || x.origin, synced:hit.synced });
+  const todo = added.filter(x => x.src.code && !codeOk(x.code, x.src.code));
+  let asked = 0, bad = 0;
+  for (let n = 0; n < todo.length; n++) {
+    const x = todo[n], want = x.src.code;
+    let hit = x.cands ? pickByCode(x.cands, want) : null, full = false;   // 후보 안에 있으면 다시 묻지 않는다
+    if (!hit && asked < 60) {
+      asked++; msg('품목코드로 확인하는 중이에요… ' + (n + 1) + '/' + todo.length);
+      try {
+        const r = await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ user: a.id, pass: a.pass, search: want }) });
+        const d = await r.json();
+        if (d.ok && d.match === 'exact') { hit = pickByCode(d.items, want); full = true; }
+      } catch (e) { /* 아래에서 '품목코드 확인' 줄로 표시 */ }
+    }
+    if (hit) {
+      Object.assign(x, { status:'ok', code:hit.code, ec_name:hit.ec_name, size:hit.size, price:hit.price, barcode:hit.barcode, synced:hit.synced, byCode:true });
+      if (full) Object.assign(x, { style:hit.style, brand:hit.brand || x.brand, origin:hit.origin || x.origin });
       delete x.cands;
-    } catch (e) { /* 코드 조회 실패 줄은 이름 매칭 결과 그대로 둔다 */ }
+    } else if (x.status !== 'multi') { Object.assign(x, { status:'check', code:'', barcode:'', price:'' }); bad++; }
   }
+  return bad;
 }
 
 /* ── 판매가 엑셀로 바꾸기 (이카운트 코드 + 판매가, 이 컴퓨터에만 기억) ──
@@ -539,7 +556,7 @@ function drawList() {
     const cand = it.status === 'multi' ? '<select data-c="' + i + '"><option value="">후보 고르기</option>' + it.cands.map((c, k) => '<option value="' + k + '">' + esc(c.ec_name) + ' / ' + esc(c.size) + ' / ' + esc(c.code) + '</option>').join('') + '</select>' : '';
     const inp = k => '<td><input type="text" data-i="' + i + '" data-k="' + k + '" value="' + esc(it[k]) + '" style="width:' + (k === 'style' ? 150 : k === 'barcode' ? 100 : 90) + 'px"></td>';
     return '<tr><td style="color:' + st[1] + ';font-weight:700;white-space:nowrap;">' + st[0] + '</td>' +
-      '<td style="min-width:220px;">' + esc(it.src.name) + '<br><span style="color:var(--sub)">' + esc(it.src.size) + (it.code ? ' → ' + esc(it.size) : '') + '</span>' + (it.manual ? (String(it.price || '').trim() ? '<span class="when man">수동 입력 판매가 ' + esc(fmtPrice(it.price)) + '원</span>' : '<span class="when noprice">판매가 없음 — 판매가 칸에 넣어 주세요</span>') : it._ov && ovrFor(it) && fmtPrice(it.price) === fmtPrice(ovrFor(it).price) ? '<span class="when ovr">엑셀로 올린 판매가 ' + esc(fmtPrice(it.price)) + '원</span>' : whenLine(it)) + cand + '</td>' +
+      '<td style="min-width:220px;">' + esc(it.src.name) + '<br><span style="color:var(--sub)">' + esc(it.src.size) + (it.code ? ' → ' + esc(it.size) : '') + '</span>' + (it.byCode ? '<span class="when">품목코드 ' + esc(it.code) + ' 상품: ' + esc(it.ec_name) + '</span>' : it.status === 'check' ? '<span class="when noprice">엑셀 품목코드 ' + esc(it.src.code) + ' 상품을 확인하지 못했어요</span>' : '') + (it.manual ? (String(it.price || '').trim() ? '<span class="when man">수동 입력 판매가 ' + esc(fmtPrice(it.price)) + '원</span>' : '<span class="when noprice">판매가 없음 — 판매가 칸에 넣어 주세요</span>') : it._ov && ovrFor(it) && fmtPrice(it.price) === fmtPrice(ovrFor(it).price) ? '<span class="when ovr">엑셀로 올린 판매가 ' + esc(fmtPrice(it.price)) + '원</span>' : whenLine(it)) + cand + '</td>' +
       ['brand', 'style', 'origin', 'price', 'barcode'].map(inp).join('') +
       '<td><input type="number" min="0" max="999" value="' + it.qty + '" data-q="' + i + '"></td><td><button class="x" data-d="' + i + '" title="빼기" aria-label="빼기">×</button></td></tr>';
   }).join('');
