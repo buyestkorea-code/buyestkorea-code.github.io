@@ -2458,9 +2458,10 @@
       cxdMsg(j.rows.length?(j.more?'결과가 많아 20개만 보여요. 품번을 더 입력해 보세요.':''):'찾은 품번이 없어요. 품번 일부나 상품명으로 다시 찾아 보세요.');
       $('cxdResults').innerHTML=j.rows.map(function(r){
         var here=r.linked_pid===pid, other=r.linked_pid&&!here;
+        var linkedDone=here&&((CX.link.info&&CX.link.info.links)||[]).some(function(l){ return l.style_raw===r.style_raw&&l.status==='mapped'&&l.source==='manual'; });   // 이미 확정한 품번에는 확정 버튼을 또 보이지 않는다
         return '<div class="cxd-row"><div><b>'+esc(r.style_raw)+'</b>'+(r.model_match?'<span class="cxd-tag">모델번호 일치</span>':'')+(other?'<span class="cxd-tag other">크림 '+(+r.linked_pid)+'에 연결됨</span>':'')
           +'<div class="nm">'+esc(r.name)+'</div><div class="cxd-sizes">재고 합계 <b>'+nf(r.total_qty)+'</b> &nbsp; '+r.sizes.map(function(s){ return '<span'+(s.qty?'':' class="z"')+'>'+esc(s.size||'(사이즈 없음)')+' : '+nf(s.qty)+'</span>'; }).join('')+'</div></div>'
-          +'<div class="cxd-btns"><button type="button" class="mini pri" data-cxs="'+esc(r.style_raw)+'"'+(other?' disabled title="다른 크림 상품에 연결된 품번이에요. 그 상품에서 먼저 연결을 해제해 주세요"':'')+'>'+(here?'다시 확정':'이 품번 연결')+'</button></div></div>';
+          +'<div class="cxd-btns">'+(linkedDone?'<span class="cxd-tag">이미 연결·확정됨</span>':'<button type="button" class="mini pri" data-cxs="'+esc(r.style_raw)+'"'+(other?' disabled title="다른 크림 상품에 연결된 품번이에요. 그 상품에서 먼저 연결을 해제해 주세요"':'')+'>'+(here?'다시 확정':'이 품번 연결')+'</button>')+'</div></div>';
       }).join('');
     }).catch(function(e){ if(seq===CX.lseq&&mine===CX.link.sseq) cxdMsg(e.message,true); });
   }
