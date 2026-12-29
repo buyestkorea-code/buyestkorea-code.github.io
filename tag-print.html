@@ -126,13 +126,17 @@
     </div>
     <div class="pick2">
       <label class="f" for="file">엑셀로 여러 개 담기</label>
-      <input type="file" id="file" accept=".xlsx,.xls,.csv">
-      <div class="msg" id="fileMsg">첫 번째 열은 상품명, 두 번째 열은 사이즈여야 합니다. (제목 줄이 있어도 됩니다)</div>
+      <div class="row">
+        <input type="file" id="file" accept=".xlsx,.xls,.csv">
+        <button class="btn btn-out" type="button" id="btnTpl">기본 양식 받기</button>
+      </div>
+      <div class="msg" id="fileMsg">기본 양식을 받아 채워 올리세요. 제목 줄에 상품명·사이즈가 있으면 다른 엑셀도 열 순서와 상관없이 읽어요.</div>
     </div>
     <div class="pick2 only-ec">
       <label class="f" for="priceFile">판매가 엑셀로 바꾸기 — 이카운트에서 방금 고친 가격을 바로 쓸 때</label>
       <div class="row">
         <input type="file" id="priceFile" accept=".xlsx,.xls,.csv">
+        <button class="btn btn-out" type="button" id="btnPriceTpl">판매가 양식 받기</button>
         <button class="btn btn-out" type="button" id="btnPriceClear" hidden>올린 판매가 지우기</button>
       </div>
       <div class="msg" id="priceMsg">이카운트 코드와 판매가 두 열만 있으면 돼요(제목 줄 있어도 됨). 목록에 담긴 상품과 앞으로 담는 상품의 판매가가 엑셀 값으로 바뀌어요. 이 컴퓨터에만 기억되고, 서버가 이카운트에서 더 새 정보를 받으면 그 값이 쓰여요.</div>
@@ -201,7 +205,7 @@ const MODE_LS = 'buyest.tagMode';
 let mode = 'ec';
 try { mode = localStorage.getItem(MODE_LS) === 'manual' ? 'manual' : 'ec'; } catch (e) {}
 const isMan = () => mode === 'manual';
-const FILE_HINT = { ec: '첫 번째 열은 상품명, 두 번째 열은 사이즈여야 합니다. (제목 줄이 있어도 됩니다)', manual: '첫 번째 열 상품명, 두 번째 열 사이즈, 세 번째 열 판매가. 판매가는 이카운트에서 받지 않고 엑셀 값을 그대로 씁니다. (제목 줄이 있어도 됩니다)' };
+const FILE_HINT = { ec: '기본 양식을 받아 채워 올리세요. 제목 줄에 상품명·사이즈가 있으면 다른 엑셀도 열 순서와 상관없이 읽어요.', manual: '기본 양식을 받아 상품명·사이즈·판매가를 채워 올리세요. 판매가는 이카운트에서 받지 않고 엑셀 값을 그대로 씁니다.' };
 function setMode(m) {
   mode = m === 'manual' ? 'manual' : 'ec';
   try { localStorage.setItem(MODE_LS, mode); } catch (e) {}
@@ -258,6 +262,56 @@ function readSheet(file) {
     fr.readAsArrayBuffer(file);
   });
 }
+/* 금액 읽기: "1,150,000.00" → 1150000 */
+function money(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^\d.]/g, '')); return isFinite(n) && n > 0 ? Math.round(n) : 0; }
+/* 올린 엑셀에서 열 찾기: 앞 20줄에서 '상품명/품목명' 제목 칸이 있는 줄을 제목 줄로 본다. 없으면 A·B·C열 순서(예전 방식). */
+function parseRows(aoa) {
+  const cell = v => String(v == null ? '' : v).trim(), key = v => cell(v).replace(/\s+/g, '');
+  let col = { name:0, size:1, price:2, qty:-1, code:-1 }, start = 0, header = false;
+  for (let r = 0; r < Math.min(20, aoa.length); r++) {
+    const h = Array.from(aoa[r] || [], key);
+    const find = re => h.findIndex(v => re.test(v));
+    const name = find(/^(상품명|품목명|품명|제품명)/);
+    if (name < 0) continue;
+    col = { name, size: find(/^(사이즈|규격|size)/i), price: find(/^(판매가|출고단가|단가|가격)/), qty: find(/^(수량|매수|장수)/), code: find(/^(이카운트코드|품목코드)/) };
+    start = r + 1; header = true; break;
+  }
+  const rows = [];
+  aoa.slice(start).forEach(r => {
+    const get = i => i < 0 ? '' : cell(r[i]);
+    let name = get(col.name), size = get(col.size);
+    if (!name || /^(합계|총계|소계)$/.test(name)) return;
+    if (!size) { const m = name.match(/\[([^\[\]]{1,12})\]\s*$/); if (m) size = m[1].trim(); }   // 상품명 끝 [38]
+    const p = money(get(col.price)), q = parseInt(get(col.qty).replace(/,/g, ''), 10);
+    rows.push({ name, size, price: p ? String(p) : '', qty: col.qty < 0 || !get(col.qty) || !(q >= 0) ? 1 : Math.min(q, 999), code: get(col.code) });
+  });
+  return { rows, col, header };
+}
+/* 기본 양식: 첫 시트는 제목 줄과 빈칸(글자 서식), 설명은 둘째 시트 — 예시가 택으로 뽑히지 않게 */
+function downloadTpl(file, heads, widths, guide) {
+  const ws = XLSX.utils.aoa_to_sheet([heads]);
+  for (let r = 1; r <= 500; r++) heads.forEach((h, c) => { ws[XLSX.utils.encode_cell({ r, c })] = { t:'s', v:'', z:'@' }; });
+  ws['!ref'] = XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:500, c:heads.length - 1 } });
+  ws['!cols'] = widths.map(w => ({ wch:w }));
+  const g = XLSX.utils.aoa_to_sheet(guide); g['!cols'] = [{ wch:16 }, { wch:70 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '입력'); XLSX.utils.book_append_sheet(wb, g, '작성 방법');
+  XLSX.writeFile(wb, file);
+}
+$('btnTpl').addEventListener('click', () => {
+  const man = isMan();
+  const heads = man ? ['상품명', '사이즈', '판매가', '수량', '품목코드'] : ['상품명', '사이즈', '수량', '품목코드'];
+  const guide = [['항목', '적는 법'],
+    ['상품명', '이카운트 품목명을 그대로 붙여넣으세요. 끝에 품번이 와야 찾아요. 품번만 적어도 돼요.'],
+    ['사이즈', '이카운트 규격 그대로 (예: 40, M, TU). 비우면 FREE로 찾아요.']]
+    .concat(man ? [['판매가', '택에 찍을 금액. 여기 적은 값이 그대로 인쇄돼요.']] : [])
+    .concat([['수량', '뽑을 장수. 비우면 1장.'], ['품목코드', '선택. 적으면 같은 이름이 여러 개여도 이 코드의 상품을 골라요.'],
+    ['', ''], ['작성 예', '상품명: 25FW 트리오페 틴 니노백 탄 118112 FRH 04LU / 사이즈: TU / 수량: 1'], ['주의', "'입력' 시트에 한 줄에 상품 하나씩, 500줄까지. 이 '작성 방법' 시트는 읽지 않아요."]]);
+  downloadTpl(man ? '택출력_양식_가격수동입력.xlsx' : '택출력_양식.xlsx', heads, man ? [62, 10, 14, 8, 16] : [62, 10, 8, 16], guide);
+});
+$('btnPriceTpl').addEventListener('click', () => downloadTpl('택출력_양식_판매가.xlsx', ['이카운트 코드', '판매가'], [18, 14],
+  [['항목', '적는 법'], ['이카운트 코드', '품목코드. 앞자리 0이 빠져도 찾아요.'], ['판매가', '새 판매가 (숫자)']]));
+
 function msg(t, cls) { $('fileMsg').className = 'msg ' + (cls || ''); $('fileMsg').textContent = t; }
 
 /* ── 이카운트 품목 정보 갱신 시각 (한국시간) ── */
@@ -305,16 +359,17 @@ $('file').addEventListener('change', async e => {
   try {
     const aoa = await readSheet(f);
     const man = isMan();
-    let rows = aoa.map(r => ({ name: String(r[0] || '').trim(), size: String(r[1] || '').trim(), price: String(r[2] == null ? '' : r[2]).replace(/[^\d]/g, '') })).filter(r => r.name);
-    if (rows.length && /^(상품명|품목명)/.test(rows[0].name)) rows = rows.slice(1);
-    if (!rows.length) { msg('상품명이 있는 줄을 못 찾았어요. 첫 번째 열에 상품명을 넣어주세요.', 'bad'); return; }
+    const parsed = parseRows(aoa), rows = parsed.rows;
+    if (!rows.length) { msg('상품명이 있는 줄을 못 찾았어요. 「기본 양식 받기」로 받은 파일에 채워서 올려주세요.', 'bad'); return; }
+    if (parsed.header && parsed.col.size < 0 && !rows.some(x => x.size)) { msg('제목 줄에서 사이즈(규격) 열을 못 찾았어요. 「기본 양식 받기」 파일을 사용해 주세요.', 'bad'); return; }
     if (rows.length > 500) { msg('한 번에 500줄까지 조회할 수 있어요. 나눠서 올려주세요.', 'bad'); return; }
     msg(rows.length + '줄을 조회하는 중이에요…');
     const r = await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ user: a.id, pass: a.pass, rows: rows.map(x => ({ name:x.name, size:x.size })) }) });
     const d = await r.json();
     if (!d.ok) throw new Error(d.error || '조회에 실패했어요.');
     if (d.now) skew = d.now - Math.floor(Date.now() / 1000);
-    const added = d.rows.map(x => Object.assign({ src: rows[x.i], qty: 1 }, x));
+    const added = d.rows.map(x => Object.assign({ src: rows[x.i], qty: rows[x.i].qty }, x));
+    await fixByCode(added, a);
     if (man) added.forEach(x => { x.manual = true; x.price = rows[x.i].price; });   // 판매가는 엑셀 값만, 이카운트 가격은 쓰지 않는다
     const kept = items.filter(x => x.from === 'search');          // 검색으로 담은 것은 두고, 이전 엑셀 줄만 바꾼다
     items = kept.concat(added);
@@ -327,6 +382,21 @@ $('file').addEventListener('change', async e => {
     drawList();
   } catch (err) { msg(err.message, 'bad'); }
 });
+
+/* 엑셀에 품목코드가 있는데 이름·사이즈 매칭이 못 찾았거나 다른 코드를 골랐으면, 코드로 다시 찾는다 (한 번에 최대 60줄) */
+async function fixByCode(added, a) {
+  const todo = added.filter(x => x.src.code && ncode(x.code) !== ncode(x.src.code)).slice(0, 60);
+  for (const x of todo) {
+    try {
+      const r = await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ user: a.id, pass: a.pass, search: x.src.code }) });
+      const d = await r.json();
+      const hit = d.ok && d.match === 'exact' && d.items.find(y => ncode(y.code) === ncode(x.src.code));
+      if (!hit) continue;
+      Object.assign(x, { status:'ok', code:hit.code, ec_name:hit.ec_name, style:hit.style, size:hit.size, price:hit.price, barcode:hit.barcode, brand:hit.brand || x.brand, origin:hit.origin || x.origin, synced:hit.synced });
+      delete x.cands;
+    } catch (e) { /* 코드 조회 실패 줄은 이름 매칭 결과 그대로 둔다 */ }
+  }
+}
 
 /* ── 판매가 엑셀로 바꾸기 (이카운트 코드 + 판매가, 이 컴퓨터에만 기억) ──
    서버 캐시는 가격만 고친 품목을 몇 시간 뒤에 받으므로, 직원이 올린 값을 먼저 쓴다.
