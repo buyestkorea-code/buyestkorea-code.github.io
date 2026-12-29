@@ -2280,6 +2280,7 @@
   function cxWhy(r){
     if(r.verdict==='zero') return '이카운트 재고가 없어요';
     if(r.verdict==='excess') return '재고 '+nf(r.our_qty)+'개에 입찰 '+nf(r.slot_asks)+'건. 비싼 입찰부터 넘는 만큼';
+    if(r.verdict==='review'&&r.reason==='other_style'&&r.other_note) return '연결 안 된 다른 품번에 재고가 있어요: '+r.other_note+'. 같은 상품이면 보조 연결로 추가하고, 다른 상품이면 그대로 두세요(이 입찰은 계속 보류돼요)';
     if(r.verdict==='review') return (CXR[r.reason]||['',r.reason])[1];
     if(r.verdict==='inventory') return '물건이 크림 창고에 있어요';
     return '';
