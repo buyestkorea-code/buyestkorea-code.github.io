@@ -184,7 +184,8 @@ function parsePsd(buf){
          (세로로 긴 사진은 레이어 범위가 표 글자와 겹쳐도 사진이다) */
       var inside=texts.filter(function(t){ return t.left>=l.left-4 && t.right<=l.right+4 && t.top>=l.top-4 && t.bottom<=l.bottom+4; }).length;
       var notice=/안내|주의|교환|반품|배송/.test(l._path||'') || l.top===lastTop;
-      var fx=isFixed(w,h,notice) || (inside>=2 && h<600) || (h>=3000 && h>=psd.height*0.5);   /* 페이지 절반 넘게 긴 이미지 = 툴킷이 저장한 전체 바탕 — 사진 아님 */
+      var fx=isFixed(w,h,notice) || /BUYEST\s*섹션/i.test(l._path||'') ||   /* 맨 위 BUYEST 소개 이미지('최상단_BUYEST 섹션') — 크기가 상품 사진과 비슷해 이름으로 구분 */
+        (inside>=2 && h<600) || (h>=3000 && h>=psd.height*0.5);   /* 페이지 절반 넘게 긴 이미지 = 툴킷이 저장한 전체 바탕 — 사진 아님 */
       return {canvas:l.canvas,w:w,h:h,top:l.top,name:l.name,dup:dup,fixed:fx,use:!fx,hash:hs};
     });
     return {width:psd.width,height:psd.height,fields:rf.fields,table:table,photos:photos};
