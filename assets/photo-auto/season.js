@@ -127,7 +127,8 @@ function readTableAt(texts, skip, hd){
     var raw=String(textOf(t)).replace(/\r\n?|\n/g,'\n').split('\n'), out=[];
     raw.forEach(function(line){
       line=line.replace(/^\s+|\s+$/g,''); if(!line) return;
-      var c=line.split(/\s{2,}/); if(c.length<2) c=line.split(/\s+/);
+      /* 괄호 안 공백('사이즈(Brand Size)')은 열 구분이 아니다 */
+      var c=line.split(/\s{2,}/); if(c.length<2) c=line.split(/\s+(?![^()（）]*[\)）])/);
       c=c.map(function(x){ return x.trim(); });
       /* '사이즈 (IT)'·'SIZE (US)' 처럼 괄호 붙은 머리글은 한 칸이다 — 공백으로 쪼개면 '(IT)' 가 가짜 열이 되어 MM 열을 못 찾는다 */
       c=c.reduce(function(a,x){
