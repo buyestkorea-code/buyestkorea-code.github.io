@@ -243,6 +243,13 @@
   .sr-filter button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#fff; }
   .sr-bar .sr-send { margin-left:auto; display:flex; gap:8px; align-items:center; }
   .sr-bar .sr-send .btn { padding:7px 14px; font-size:13px; }
+  .sr-why { display:flex; flex-direction:column; gap:3px; padding:8px 14px; border-bottom:1px solid var(--line); max-height:250px; overflow:auto; background:#fbfcfb; }
+  .sr-why button { display:flex; gap:8px; align-items:flex-start; width:100%; text-align:left; border:1px solid var(--line); background:#fff; border-radius:6px; padding:5px 10px; font-size:12.5px; line-height:1.5; }
+  .sr-why button b { white-space:nowrap; min-width:64px; }
+  .sr-why button b.r-ng { color:var(--bad); } .sr-why button b.r-hold { color:var(--warn); } .sr-why button b.r-ex { color:var(--muted); }
+  .sr-why button[aria-pressed="true"] { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); background:var(--accent-soft); }
+  .sr-all { display:flex; gap:6px; align-items:center; font-weight:700; cursor:pointer; }
+  .sr .sr-all input { width:17px; height:17px; margin:0; accent-color:var(--accent); }
   .sr-mall { display:flex; gap:10px; align-items:flex-start; padding:9px 14px; border-top:1px solid #eef2ef; background:#fff; }
   .sr-mall > input, .sr td input { width:17px; height:17px; margin:2px 0 0; accent-color:var(--accent); }
   .sr-mall .nm { min-width:190px; font-weight:700; font-size:13px; line-height:1.45; }
@@ -1372,7 +1379,7 @@
   const RULE_OUT = /키즈 등록 안 함|신세계몰 키즈 분류|대상 아님/;
   const SR_GROUP = { '실패':'실패', '실패 예정':'실패', '보류':'보류', '보류 예정':'보류', '확인 필요':'보류', '제외':'제외' };
   const SR_CLS = { '실패':'r-ng', '보류':'r-hold', '제외':'r-ex' };
-  let sr = { id:null, sel:new Set(), open:new Set(), filter:'전체', gone:false };
+  let sr = { id:null, sel:new Set(), open:new Set(), filter:'전체', why:'', gone:false };
   // 사유 묶음: 금액·앞머리 반복 문구를 빼고 같은 이유끼리 셈
   const srWhy = (m) => String(m || '사유 비고 없음').replace(/^다시 송신\([^)]*\): 원인 미해결이라 같은 값으로 재송신하지 않음\. 이전 사유: /, '')
     .replace(/ \/ 원인 그대로라.*$/, '').replace(/[\d,]{4,}원/g, '…원').split(' / ')[0];
@@ -1399,7 +1406,7 @@
     const list = all.filter((o) => !hid.has(o.key));
     const gone = all.filter((o) => hid.has(o.key)).map((o) => Object.assign({}, o, hid.get(o.key)));
     for (const o of gone) { const k = o.res; if (--cnt[k] <= 0) delete cnt[k]; }
-    if (sr.id !== b.id) sr = { id: b.id, sel:new Set(), open:new Set(), filter:'전체', gone:false };
+    if (sr.id !== b.id) sr = { id: b.id, sel:new Set(), open:new Set(), filter:'전체', why:'', gone:false };
     const canDel = !f.pre && b.stage !== 'approved_send';
     if (!canDel) sr.sel.clear();
     const pickable = new Set(list.map((o) => o.key));
@@ -1414,12 +1421,22 @@
   function drawSendRes() {
     const box = $('#sr'), d = sr.data;
     if (!box || !d || !current || current.id !== sr.id) return;
-    const top = box.querySelector('.sr-wrap')?.scrollTop || 0;
+    const top = box.querySelector('.sr-wrap')?.scrollTop || 0, whyTop = box.querySelector('.sr-why')?.scrollTop || 0;
     const cls = { '성공':'ok', '보냄':'ok', '실패':'ng', '실패 예정':'ng', '보류':'hold', '보류 예정':'hold', '확인 필요':'hold' };
     const chips = (d.pre ? ['보냄', '보류 예정', '실패 예정', '확인 필요', '기존 연동', '제외'] : ['성공', '실패', '보류', '기존 연동', '제외']).filter((k) => d.cnt[k]).map((k) => `<span class="${cls[k] || ''}">${k} ${d.cnt[k]}</span>`).join('');
     const num = (g) => d.list.filter((o) => g === '전체' || o.group === g).length;
     if (sr.filter !== '전체' && !num(sr.filter)) sr.filter = '전체';
-    const shown = d.list.filter((o) => sr.filter === '전체' || o.group === sr.filter);
+    const inFilter = d.list.filter((o) => sr.filter === '전체' || o.group === sr.filter);
+    // 12-30 같은 사유끼리 골라 보기: 지금 거른 줄을 사유별로 세어 위에 늘어놓음
+    const whyKey = (o) => o.group + '\u0001' + srWhy(o.memo);
+    const reasons = new Map();
+    for (const o of inFilter) reasons.set(whyKey(o), (reasons.get(whyKey(o)) || 0) + 1);
+    if (!reasons.has(sr.why)) sr.why = '';
+    const shown = sr.why ? inFilter.filter((o) => whyKey(o) === sr.why) : inFilter;
+    sr.shown = shown;
+    const shownOn = shown.filter((o) => sr.sel.has(o.key)).length;
+    sr.whys = [...reasons].sort((x, y) => y[1] - x[1]);
+    const whyHtml = sr.whys.length > 1 ? `<div class="sr-why" role="group" aria-label="같은 사유끼리 보기"><button type="button" data-act="srWhy" data-i="-1" aria-pressed="${!sr.why}"><b>전체 ${inFilter.length}</b><span>모든 사유</span></button>${sr.whys.map(([k, n], i) => { const [g, t] = k.split('\u0001'); return `<button type="button" data-act="srWhy" data-i="${i}" aria-pressed="${sr.why === k}"><b class="${SR_CLS[g]}">${g} ${n}</b><span>${esc(t)}</span></button>`; }).join('')}</div>` : '';
     const malls = new Map();
     for (const o of shown) { const k = o.mall + ' · ' + o.acct; if (!malls.has(k)) malls.set(k, []); malls.get(k).push(o); }
     const picked = d.list.filter((o) => sr.sel.has(o.key));
@@ -1451,15 +1468,18 @@
           ${sr.gone ? `<div class="sr-mall-rows"><table><tbody>${d.gone.map((o, i) => `<tr><td class="${SR_CLS[o.group]}">${esc(o.res)}</td><td>${esc(o.mall)} <span class="muted">${esc(o.acct)}</span></td><td>${esc(o.code)}${o.kind ? ` <span class="muted">${esc(o.kind)}</span>` : ''}</td><td class="muted">${esc(o.by)} · ${esc(new Date(o.at).toLocaleString('ko-KR', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' }))}</td><td>${esc(o.memo)}</td><td>${d.canDel ? `<button type="button" data-act="srRestore" data-i="${i}">되살리기</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>` : '')
       + (d.list.length ? `<div class="sr-bar"><div class="sr-filter" role="group" aria-label="결과로 거르기">${['전체', '실패', '보류', '제외'].filter((g) => num(g)).map((g) => `<button type="button" data-act="srFilter" data-g="${g}" aria-pressed="${sr.filter === g}">${g} ${num(g)}</button>`).join('')}</div>
           <span class="muted">몰 ${malls.size}곳</span>
+          ${d.canDel ? `<label class="sr-all"><input type="checkbox" data-sr-all ${shownOn === shown.length ? 'checked' : ''} ${shownOn && shownOn < shown.length ? 'data-some' : ''}>보이는 ${shown.length}건 전체 선택</label>` : ''}
           ${d.canDel ? `<div class="sr-send"><span>${picked.length ? `${picked.length}건 고름 (몰 ${new Set(picked.map((o) => o.mall + o.acct)).size}곳)` : '고른 줄 없음'}</span>
             ${picked.length ? `<button type="button" class="btn" data-act="srClear">고르기 취소</button>
             <button type="button" class="btn" data-act="srDel">선택 ${picked.length}건 삭제</button>` : ''}
             ${d.canPick ? `<button type="button" class="btn primary" data-act="sendPick" ${sendable.length ? '' : 'disabled'}>선택 ${sendable.length}건 송신</button>` : ''}</div>` : ''}</div>
+          ${whyHtml}
           <div class="sr-wrap">${mallHtml}</div>
           <div class="sr-tip">${tip} 원본 파일: 「미니PC 결과 › ${esc(d.path)}」</div>`
         : `<div class="sr-empty">${d.gone.length ? '남은 줄이 없습니다. 삭제한 줄은 위에서 되살릴 수 있습니다.' : d.pre ? '미리 걸리는 것이 없습니다. 승인하면 모두 송신 대상입니다.' : '보류·실패·제외 없이 모두 처리됐습니다.'}</div>`);
     box.querySelectorAll('input[data-some]').forEach((x) => { x.indeterminate = true; });
     const wrap = box.querySelector('.sr-wrap'); if (wrap) wrap.scrollTop = top;
+    const whyBox = box.querySelector('.sr-why'); if (whyBox) whyBox.scrollTop = whyTop;
   }
 
   // 12-23 「삭제」 = 이 화면에서만 숨김 (사방넷·쇼핑몰·결과 파일은 그대로). 직원 모두에게 같게 보임
@@ -1489,8 +1509,8 @@
 
   $('#detail').addEventListener('change', (e) => {
     const t = e.target;
-    if (!sr.data || !t.matches('input[data-sr-row], input[data-sr-mall]')) return;
-    const keys = t.dataset.srRow ? [t.dataset.srRow] : sr.malls[+t.dataset.srMall][1].map((o) => o.key);
+    if (!sr.data || !t.matches('input[data-sr-row], input[data-sr-mall], input[data-sr-all]')) return;
+    const keys = t.dataset.srRow ? [t.dataset.srRow] : (t.hasAttribute('data-sr-all') ? sr.shown : sr.malls[+t.dataset.srMall][1]).map((o) => o.key);
     for (const k of keys) t.checked ? sr.sel.add(k) : sr.sel.delete(k);
     drawSendRes();
   });
@@ -1979,7 +1999,8 @@
       if (act === 'srRestoreAll') return await hideRows(sr.data.gone, true);
       if (act === 'srGone') { sr.gone = !sr.gone; return drawSendRes(); }
       if (act === 'srClear') { sr.sel.clear(); return drawSendRes(); }
-      if (act === 'srFilter') { sr.filter = t.dataset.g; return drawSendRes(); }
+      if (act === 'srFilter') { sr.filter = t.dataset.g; sr.why = ''; sr.sel.clear(); return drawSendRes(); }
+      if (act === 'srWhy') { sr.why = sr.whys[+t.dataset.i]?.[0] || ''; sr.sel.clear(); return drawSendRes(); }
       if (act === 'srOpen') { const k = sr.malls[+t.dataset.mall][0]; sr.open.has(k) ? sr.open.delete(k) : sr.open.add(k); return drawSendRes(); }
       if (act === 'upRetry') return await retryUploads(current.id);
       if (act === 'upForget') {
