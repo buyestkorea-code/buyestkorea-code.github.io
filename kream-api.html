@@ -1403,7 +1403,7 @@
       renderChips(); return loadList(false);
     }).catch(function(e){ M.loaded=false; fail(e); });
   }
-  function reload(){ M.page=1; M.bkey=null; return Promise.all([loadSummary(),loadList(false)]).catch(fail); }
+  function reload(){ M.bkey=null; return Promise.all([loadSummary(),loadList(false)]).catch(fail); }   // 12-31 수정 뒤에도 보던 쪽 유지(조건을 바꿀 때만 1쪽, 쪽이 줄면 마지막 쪽)
   /* 자동 찾기: 버튼은 요청만 넣는다. 크림 조회(GET)는 서버 워커가 하고, 화면은 진행 상황만 보여 준다. */
   var FD={timer:0,watching:false,max:500};
   function nf(n){ return (+n||0).toLocaleString('ko-KR'); }
@@ -1613,7 +1613,7 @@
   }
   function skFail(e){ $('stkBody').innerHTML='<tr><td colspan="9"><div class="empty">재고별 목록을 불러오지 못했습니다.<br>'+esc(e.message)+'</div></td></tr>'; $('stkMore').hidden=true; }
   function skBoot(){ SK.loaded=true; bidState(); skSummary().then(function(){ return skList(false); }).then(function(){ fdPoll(); }).catch(function(e){ SK.loaded=false; skFail(e); }); }
-  function skReload(){ SK.page=1; return Promise.all([skSummary(),skList(false)]).catch(skFail); }
+  function skReload(){ return Promise.all([skSummary(),skList(false)]).catch(skFail); }
 
   /* 송신 대기함(담아 두기만, 송신 잠김) */
   function obRows(){
@@ -1796,7 +1796,7 @@
     clearTimeout(BID.timer); if(!BID.op) return;
     api({action:'bid_status',op_id:BID.op}).then(function(j){
       if(!j.op) return; $('bidBody').innerHTML=bidResultHtml(j);
-      if(j.finished){ $('bidFoot').textContent='끝났어요.'; SK.ob.page=1; obLoad(false).catch(function(){}); skSummary().catch(function(){}); bidState(); return; }
+      if(j.finished){ $('bidFoot').textContent='끝났어요.'; obLoad(false).catch(function(){}); skSummary().catch(function(){}); bidState(); return; }
       if(++BID.polls<180) BID.timer=setTimeout(bidPoll,4000);
     }).catch(function(){ if(++BID.polls<180) BID.timer=setTimeout(bidPoll,8000); });
   }
@@ -1940,7 +1940,7 @@
     if(e.target.closest('#bgGoOut')){ skTab('out'); $('stkTabs').scrollIntoView({block:'start'}); return; }
     var rm=e.target.closest('.obrm'); if(rm){
       var p=rm.dataset.k.split('|'); rm.disabled=true;
-      api({action:'outbox_remove',items:[{style_norm:p[0],option_key:p.slice(1).join('|')}]}).then(function(){ SK.ob.page=1; return Promise.all([obLoad(false),skSummary()]); }).catch(function(er){ rm.disabled=false; toast(er.message); });
+      api({action:'outbox_remove',items:[{style_norm:p[0],option_key:p.slice(1).join('|')}]}).then(function(){ return Promise.all([obLoad(false),skSummary()]); }).catch(function(er){ rm.disabled=false; toast(er.message); });
     }
   });
   document.addEventListener('change',function(e){
@@ -2428,7 +2428,7 @@
     }).catch(function(e){ CX.dbusy=false; $('cxDelStat').className='fstat err'; $('cxDelStat').textContent='진행 상태를 확인하지 못했어요('+e.message+'). 잠시 뒤 다시 확인해요.'; CX.dtimer=setTimeout(cxDelPoll,8000); });
   }
   function cxFail(e){ $('cxBody').innerHTML='<tr><td colspan="8"><div class="empty">목록을 불러오지 못했어요.<br>'+esc(e.message)+'</div></td></tr>'; $('cxMore').hidden=true; if($('cxInfo').textContent.indexOf('불러오는 중')===0) $('cxInfo').textContent=e.message; }
-  function cxReload(){ CX.page=1; return cxSummary().then(function(){ return cxList(false); }).catch(cxFail); }
+  function cxReload(){ return cxSummary().then(function(){ return cxList(false); }).catch(cxFail); }
   function cxJobRender(j){
     var el=$('cxStat'); el.className='fstat'; $('cxGo').disabled=cxActive(j);
     if(!j||j.status==='done'){ el.textContent=''; return; }
