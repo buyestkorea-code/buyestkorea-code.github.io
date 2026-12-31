@@ -684,7 +684,8 @@ function renderItems(styleCode, name, items, truncated, meta) {
       const qtyLabel = (it.qty === null || it.qty === undefined) ? '조회안됨' : it.qty;
       const pq = popupQtyForSize(styleCode, it.size);
       const chip = pq ? `<span class="pop-chip">🎪 ${pq}</span>` : '';
-      return `<tr class="${cls}${pq ? ' at-popup' : ''}"><td class="sz">${escHtml(it.size || '-')}${chip}</td><td class="qty">${escHtml(qtyLabel)}</td></tr>`;
+      const season = items.filter(x => x.size === it.size).length > 1 ? ((String(it.name || '').match(/\d{2}(SS|FW)/) || [''])[0]) : '';   // 같은 사이즈가 시즌별로 두 줄일 때만 표시
+      return `<tr class="${cls}${pq ? ' at-popup' : ''}"><td class="sz">${escHtml(it.size || '-')}${season ? ' · ' + escHtml(season) : ''}${chip}</td><td class="qty">${escHtml(qtyLabel)}</td></tr>`;
     }).join('');
     body = `<table class="size-tbl"><thead><tr><th>사이즈</th><th>재고</th></tr></thead><tbody>${rows}</tbody></table>`
       + (truncated ? `<div class="truncate-note">일치 품목이 많아 상위 60개만 표시했어요.</div>` : '');
@@ -702,7 +703,7 @@ function addHistory(styleCode, name, items, errMsg) {
   else if (!items || !items.length) { summary = '일치없음'; cls = 'warn'; }
   else {
     const total = items.reduce((s, it) => s + (typeof it.qty === 'number' ? it.qty : 0), 0);
-    summary = `${items.length}사이즈 · 합계 ${total}`;
+    summary = `${new Set(items.map(it => it.size)).size}사이즈 · 합계 ${total}`;
     cls = total > 0 ? 'ok' : 'zero';
   }
   if (popupInfoFor(styleCode)) summary += ' · 🎪반입';
